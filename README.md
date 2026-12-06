@@ -123,3 +123,15 @@ Publication also requires every compact row to match the 19-field schema, with a
 Orbit Census catalogue provenance distinguishes successful SATCAT enrichment from GP-only fallback. A missing or empty SATCAT map sets satcat:false and explicitly labels types as inferred from names. This does not prove successful acquisition or imply SATCAT ran merely because Pages deployed.
 External link checks validate each redirect hop before requesting it: HTTPS only, no embedded credentials, bounded hops and no loops. Confirmed 404/410 and unsafe redirects fail; access blocks and network failures remain explicitly unverified.
 Built SEO additionally binds JSON-LD to the current page URL and RSS links/dates to their original editorial source rows. Mutation tests reject unrelated schema graphs and fabricated RSS freshness without changing source dates.
+
+## Sitemap dates and optional analytics
+
+Update the affected `<lastmod>` entries in the tracked `sitemap.xml` when a page
+changes materially. Use its content revision date in YYYY-MM-DD format. The
+build checks the dates and matches the entries to the published routes.
+
+To enable cookieless page-view counts on the main studio pages, register or
+confirm the studio’s GoatCounter site and set `goatcounterSite` in
+`site.config.json` to its public site code. Use aggregate reporting and leave
+individual page-view storage disabled. The build adds the counter, scoped CSP
+directives and privacy disclosure together. An empty code keeps analytics off.

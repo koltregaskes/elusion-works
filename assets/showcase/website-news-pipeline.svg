@@ -1,53 +1,30 @@
-<svg width="1200" height="900" viewBox="0 0 1200 900" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1200" height="900" fill="#0B0D10"/>
-  <rect x="28" y="28" width="1144" height="844" rx="34" stroke="#24282D" stroke-width="4"/>
-  <g opacity="0.32">
-    <path d="M88 164H1112" stroke="#1F2328"/>
-    <path d="M88 284H1112" stroke="#1F2328"/>
-    <path d="M88 404H1112" stroke="#1F2328"/>
-    <path d="M88 524H1112" stroke="#1F2328"/>
-    <path d="M88 644H1112" stroke="#1F2328"/>
-    <path d="M88 764H1112" stroke="#1F2328"/>
-  </g>
-  <text x="88" y="102" fill="#B7AEA3" font-family="'IBM Plex Mono', monospace" font-size="22" letter-spacing="5">ELUSION WORKS / TOOL TRACK</text>
-  <text x="88" y="186" fill="#F2ECE3" font-family="'Newsreader', Georgia, serif" font-size="94" letter-spacing="-2">Website News Pipeline</text>
-  <text x="88" y="242" fill="#B7AEA3" font-family="'Manrope', sans-serif" font-size="28">Shared publishing flow for collecting, filtering, routing, and releasing updates across the estate.</text>
-  <rect x="88" y="316" width="252" height="300" rx="28" fill="#12161B" stroke="#2B3138" stroke-width="3"/>
-  <rect x="394" y="316" width="252" height="300" rx="28" fill="#12161B" stroke="#2B3138" stroke-width="3"/>
-  <rect x="700" y="316" width="412" height="300" rx="28" fill="#12161B" stroke="#2B3138" stroke-width="3"/>
-  <rect x="128" y="374" width="172" height="48" rx="24" fill="#1A1F25"/>
-  <rect x="128" y="446" width="140" height="18" rx="9" fill="#222931"/>
-  <rect x="128" y="480" width="160" height="18" rx="9" fill="#222931"/>
-  <rect x="128" y="514" width="122" height="18" rx="9" fill="#222931"/>
-  <circle cx="520" cy="438" r="80" fill="url(#paint0_radial)"/>
-  <circle cx="520" cy="438" r="44" fill="#12161B" stroke="#D9A36E" stroke-width="3"/>
-  <path d="M462 438H578" stroke="#D9A36E" stroke-width="3"/>
-  <path d="M520 380V496" stroke="#D9A36E" stroke-width="3"/>
-  <path d="M475 393L565 483" stroke="#D9A36E" stroke-width="3"/>
-  <path d="M565 393L475 483" stroke="#D9A36E" stroke-width="3"/>
-  <rect x="748" y="372" width="318" height="54" rx="20" fill="#1A1F25"/>
-  <rect x="748" y="452" width="244" height="22" rx="11" fill="#20272E"/>
-  <rect x="748" y="490" width="286" height="22" rx="11" fill="#20272E"/>
-  <rect x="748" y="528" width="200" height="22" rx="11" fill="#20272E"/>
-  <path d="M340 466H394" stroke="#8FD0A6" stroke-width="4" stroke-linecap="round"/>
-  <path d="M646 466H700" stroke="#8FD0A6" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="340" cy="466" r="9" fill="#8FD0A6"/>
-  <circle cx="394" cy="466" r="9" fill="#8FD0A6"/>
-  <circle cx="646" cy="466" r="9" fill="#8FD0A6"/>
-  <circle cx="700" cy="466" r="9" fill="#8FD0A6"/>
-  <text x="128" y="352" fill="#D9A36E" font-family="'IBM Plex Mono', monospace" font-size="20" letter-spacing="4">INTAKE</text>
-  <text x="458" y="352" fill="#D9A36E" font-family="'IBM Plex Mono', monospace" font-size="20" letter-spacing="4">FILTER</text>
-  <text x="748" y="352" fill="#D9A36E" font-family="'IBM Plex Mono', monospace" font-size="20" letter-spacing="4">ROUTE / PUBLISH</text>
-  <text x="88" y="720" fill="#F2ECE3" font-family="'IBM Plex Mono', monospace" font-size="20" letter-spacing="5">COLLECT</text>
-  <text x="244" y="720" fill="#8AA0AD" font-family="'IBM Plex Mono', monospace" font-size="20" letter-spacing="5">FILTER</text>
-  <text x="390" y="720" fill="#8FD0A6" font-family="'IBM Plex Mono', monospace" font-size="20" letter-spacing="5">PRIORITIZE</text>
-  <text x="610" y="720" fill="#D9A36E" font-family="'IBM Plex Mono', monospace" font-size="20" letter-spacing="5">PUBLISH</text>
-  <path d="M88 748H1112" stroke="#24282D" stroke-width="3"/>
-  <text x="88" y="804" fill="#B7AEA3" font-family="'Manrope', sans-serif" font-size="24">Shared tooling intended to support multiple public sites without turning the front door into infrastructure jargon.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 650" width="1200" height="650">
   <defs>
-    <radialGradient id="paint0_radial" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(520 438) rotate(90) scale(80)">
-      <stop stop-color="#D9A36E" stop-opacity="0.34"/>
-      <stop offset="1" stop-color="#D9A36E" stop-opacity="0"/>
-    </radialGradient>
+    <linearGradient id="paper" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#f6bb6b"/>
+      <stop offset="1" stop-color="#c26d3d"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#5f3932" stroke-width="1"/>
+    </pattern>
   </defs>
+  <path fill="#291c27" d="M0 0h1200v650H0z"/>
+  <path fill="url(#grid)" d="M0 0h1200v650H0z"/>
+  <g fill="none" stroke="#f7a97c" stroke-width="8">
+    <path d="M275 220h105q30 0 47 24l42 61h68M275 325h262M275 430h105q30 0 47-24l42-61h68"/>
+    <path d="M668 325h68l53-64h94m-147 64 53 64h94"/>
+  </g>
+  <g fill="#f5c98d">
+    <rect x="151" y="181" width="155" height="76" rx="8"/>
+    <rect x="151" y="287" width="155" height="76" rx="8"/>
+    <rect x="151" y="393" width="155" height="76" rx="8"/>
+  </g>
+  <path d="M180 207h88m-88 24h54m-54 82h88m-88 24h54m-54 82h88m-88 24h54" stroke="#7a3b38" stroke-width="8"/>
+  <circle cx="607" cy="325" r="91" fill="url(#paper)" stroke="#ffe0a3" stroke-width="4"/>
+  <path d="M569 303h76l-29 29v26l-18 8v-34z" fill="#351f2a"/>
+  <g fill="#f5c98d" stroke="#ffdfa9" stroke-width="3">
+    <rect x="871" y="207" width="170" height="108" rx="8"/>
+    <rect x="871" y="335" width="170" height="108" rx="8"/>
+  </g>
+  <path d="M871 233h170m-170 128h170m-141-102h65m-65 26h109m-109 102h65m-65 26h109" stroke="#7a3b38" stroke-width="7"/>
 </svg>

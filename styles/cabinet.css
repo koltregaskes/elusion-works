@@ -722,3 +722,17 @@ html:not([data-theme="light"]) { --fg-4: #92929b; }
 
 .ew-plate-media > img { display:block; max-width:100%; width:100%; height:auto; }
 .ew-ticker[data-editorial-age="archive"] .ew-live-dot { animation: none; box-shadow: none; }
+
+.ew-plate--pipeline .ew-plate-media {
+  flex: 1 1 0;
+}
+
+.ew-plate-frame .ew-pipeline-poster {
+  display: block;
+  transform: none;
+}
+
+.ew-plate[data-status="internal"] .ew-plate-blurb {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+}
