@@ -1452,3 +1452,44 @@ main {
 footer.studio-info {
   border-top: 1px solid var(--line-strong);
 }
+
+.studio-info-header {
+  padding-top: clamp(16px, 4vw, 42px);
+  padding-bottom: 12px;
+}
+
+.studio-info-header a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+main.studio-info {
+  padding-top: clamp(28px, 5vw, 64px);
+  padding-bottom: clamp(36px, 7vw, 80px);
+  overflow-wrap: anywhere;
+}
+
+main.studio-info h1 {
+  max-width: 22ch;
+  margin: 0 0 24px;
+  font-size: clamp(2.15rem, 6vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+main.studio-info h2 {
+  margin: 32px 0 10px;
+  font-size: clamp(1.25rem, 3vw, 1.7rem);
+  line-height: 1.2;
+}
+
+main.studio-info p,
+main.studio-info ul {
+  max-width: 70ch;
+}

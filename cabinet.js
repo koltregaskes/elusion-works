@@ -1,31 +1,8 @@
-import { editorialStamp } from "./editorial-age.js";
 import { estateItems } from "./data/estate.js";
-
-const fallbackFeed = {
-  stats: { sites: 8, tools: 3, games: 2 },
-  ticker: [
-    {
-      kind: "BUILDING",
-      text: "Creative Radar - permission-first directory v0.2",
-      tag: "ON THE BENCH",
-      href: "/creative-radar/",
-      timestamp: "2026-05-16T09:00:00Z",
-    },
-  ],
-};
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
 const root = document.documentElement;
-
-function escapeHtml(value) {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
 
 function normaliseHref(href) {
   if (!href) return "#";
@@ -250,115 +227,6 @@ function setupSplitHeading() {
   }
 }
 
-async function loadFeed() {
-  try {
-    const response = await fetch("data/feed.json", { cache: "no-cache" });
-    if (!response.ok) throw new Error(`Feed request failed: ${response.status}`);
-    const payload = await response.json();
-    return {
-      stats: payload.stats ?? fallbackFeed.stats,
-      ticker: Array.isArray(payload.ticker) && payload.ticker.length ? payload.ticker : fallbackFeed.ticker,
-    };
-  } catch (error) {
-    console.warn("Elusion Works feed fallback used.", error);
-    return fallbackFeed;
-  }
-}
-
-function renderTicker(lines) {
-  const ticker = document.querySelector("[data-ticker]");
-  const windowEl = document.querySelector("[data-ticker-window]");
-  const tagEl = document.querySelector("[data-ticker-tag]");
-  const progressEl = document.querySelector("[data-ticker-progress]");
-  const miniTrack = document.querySelector("[data-mini-marquee]");
-  if (!ticker || !windowEl || !tagEl || !progressEl) return;
-
-  const sorted = [...lines]
-    .sort((a, b) => Date.parse(b.timestamp ?? "") - Date.parse(a.timestamp ?? ""))
-    .slice(0, 6);
-
-  windowEl.innerHTML = sorted
-    .map((line, index) => `
-      <div class="ew-ticker-line" data-ticker-line="${index}">
-        <span class="ew-mono ew-ticker-kicker">${escapeHtml(line.kind)} / ${escapeHtml(editorialStamp(line.timestamp))}</span>
-        <span class="ew-ticker-text">${escapeHtml(line.text)}</span>
-      </div>
-    `)
-    .join("");
-
-  progressEl.innerHTML = sorted.map((_, index) => `<span data-ticker-dot="${index}"></span>`).join("");
-
-  if (miniTrack) {
-    const doubled = [...sorted, ...sorted];
-    miniTrack.innerHTML = doubled
-      .map((line) => `
-        <span class="ew-mini-marquee-item">
-          <span class="ew-live-dot" aria-hidden="true"></span>
-          <span class="ew-mono">${escapeHtml(line.kind)} / ${escapeHtml(editorialStamp(line.timestamp))}</span>
-          <span>${escapeHtml(line.text)}</span>
-          <span class="ew-marquee-sep" aria-hidden="true">::</span>
-        </span>
-      `)
-      .join("");
-  }
-
-  let current = 0;
-  let paused = false;
-
-  function show(index) {
-    current = index % sorted.length;
-    const active = sorted[current];
-    const lineEls = windowEl.querySelectorAll("[data-ticker-line]");
-    const dotEls = progressEl.querySelectorAll("[data-ticker-dot]");
-
-    lineEls.forEach((lineEl, lineIndex) => {
-      const offset = lineIndex < current ? "-110%" : "110%";
-      lineEl.style.transform = lineIndex === current ? "translateY(0%)" : `translateY(${offset})`;
-      lineEl.style.opacity = lineIndex === current ? "1" : "0";
-    });
-
-    dotEls.forEach((dotEl, dotIndex) => {
-      dotEl.classList.toggle("on", dotIndex === current);
-    });
-
-    ticker.dataset.editorialAge = editorialStamp(active.timestamp).startsWith("Editorial archive") ? "archive" : "dated";
-    tagEl.textContent = active.tag ?? "Studio";
-    tagEl.setAttribute("href", normaliseHref(active.href));
-    if (isExternalHref(active.href ?? "")) {
-      tagEl.setAttribute("target", "_blank");
-      tagEl.setAttribute("rel", "noopener noreferrer");
-    } else {
-      tagEl.removeAttribute("target");
-      tagEl.removeAttribute("rel");
-    }
-  }
-
-  show(0);
-
-  if (!reducedMotion.matches && sorted.length > 1) {
-    ticker.addEventListener("mouseenter", () => { paused = true; });
-    ticker.addEventListener("mouseleave", () => { paused = false; });
-    ticker.addEventListener("focusin", () => { paused = true; });
-    ticker.addEventListener("focusout", () => { paused = false; });
-
-    window.setInterval(() => {
-      if (!paused) show(current + 1);
-    }, 3200);
-  }
-}
-
-function setupCountUps(stats) {
-  const counters = document.querySelectorAll("[data-count-to]");
-  const values = [stats.sites, stats.tools, stats.games].filter((value) => Number.isFinite(Number(value)));
-
-  counters.forEach((counter, index) => {
-    const fallback = Number(counter.getAttribute("data-count-to") ?? "0");
-    const target = Number(values[index] ?? fallback);
-    counter.setAttribute("data-count-to", String(target));
-    counter.textContent = String(target);
-  });
-}
-
 function setupPointerEffects() {
   if (reducedMotion.matches || !finePointer.matches) return;
 
@@ -474,7 +342,7 @@ function setupPlateTilt() {
   });
 }
 
-async function boot() {
+function boot() {
   renderEstatePlates();
   setupThemeToggle();
   setupSplitHeading();
@@ -482,12 +350,6 @@ async function boot() {
   setupScrollProgress();
   setupMagnetics();
   setupPlateTilt();
-
-  if (document.querySelector("[data-ticker], [data-count-to]")) {
-    const feed = await loadFeed();
-    renderTicker(feed.ticker);
-    setupCountUps(feed.stats);
-  }
 }
 
 boot();

@@ -1,0 +1,13 @@
+{
+  "items": [
+    {"project": "Ghost in the Models", "title": "Wait for the Pages artifact before deploying", "href": "https://github.com/koltregaskes/ghost-in-the-models/pull/57", "timestamp": "2026-12-05T15:56:18Z"},
+    {"project": "StackScout", "title": "Keep activity cards within the screen on mobile", "href": "https://github.com/koltregaskes/stackscout/pull/42", "timestamp": "2026-12-05T15:56:15Z"},
+    {"project": "KT Photography", "title": "Keep Instagram links when rate limiting interrupts the link check", "href": "https://github.com/koltregaskes/kol-tregaskes-photography/pull/52", "timestamp": "2026-12-05T15:56:11Z"},
+    {"project": "Axy Lusion", "title": "Rebuild the news digest index", "href": "https://github.com/koltregaskes/axylusion/pull/140", "timestamp": "2026-12-05T15:36:21Z"},
+    {"project": "Kol’s Korner", "title": "Repair links in archived news digests", "href": "https://github.com/koltregaskes/kols-korner/pull/78", "timestamp": "2026-12-05T15:36:18Z"},
+    {"project": "AI Resource Hub", "title": "Update the GPT-6.2 reference pages with sourced model details", "href": "https://github.com/koltregaskes/ai-resource-hub/pull/183", "timestamp": "2026-12-05T03:35:54Z"},
+    {"project": "Elusion Works", "title": "Refresh the Orbit Census catalogue independently of site deploys", "href": "https://github.com/koltregaskes/elusion-works/pull/156", "timestamp": "2026-11-25T16:55:37Z"},
+    {"project": "Repo Foundry", "title": "Clarify discovery feed relevance and report source coverage", "href": "https://github.com/koltregaskes/repo-foundry/pull/32", "timestamp": "2026-11-16T09:56:08Z"},
+    {"project": "GameTrackDaily", "title": "Refresh the studio game lineup from its project repositories", "href": "https://github.com/koltregaskes/gametrackdaily/pull/35", "timestamp": "2026-11-16T09:05:58Z"}
+  ]
+}

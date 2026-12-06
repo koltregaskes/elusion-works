@@ -6,6 +6,8 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
 import json, re, shutil, subprocess, sys, uuid
 import xml.etree.ElementTree as ET
+from studio_activity import load_activity, render_activity
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / '_site'
 BASE = 'https://elusionworks.com/'
@@ -31,6 +33,11 @@ for name in ['assets','styles','about','contact','experiments','creative-radar',
     shutil.copytree(ROOT / name, OUT / name, ignore=ignore)
 (OUT / 'data').mkdir()
 for name in ['estate.js','feed.json']: shutil.copy2(ROOT / 'data' / name, OUT / 'data' / name)
+activity = load_activity()
+(OUT / 'data/studio-activity.json').write_text(
+    json.dumps({"latestActivity": activity[0]["timestamp"], "items": activity}, ensure_ascii=False, indent=2) + "\n",
+    encoding='utf-8',
+)
 # One configured public destination, retained until its replacement is verified.
 config = json.loads((ROOT / 'site.config.json').read_text(encoding='utf-8'))
 contact = config['contactUrl']
@@ -68,6 +75,10 @@ analytics_navigation = (
 )
 for page in OUT.rglob('*.html'):
     text = page.read_text(encoding='utf-8-sig').replace('{{CONTACT_URL}}', escape(contact, quote=True))
+    if page == OUT / 'index.html':
+        marker = '<!-- studio activity -->'
+        assert text.count(marker) == 1, 'Homepage must have one studio activity slot'
+        text = text.replace(marker, render_activity(activity))
     if '<!-- studio analytics -->' in text:
         if goatcounter:
             policy = "script-src 'self'; connect-src 'self';"

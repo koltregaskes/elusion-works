@@ -33,7 +33,7 @@ jobs:
     runs-on: windows-latest
     env:
       PLAYWRIGHT_CHANNEL: msedge
-    timeout-minutes: 5
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
@@ -49,6 +49,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: python -m pip install tzdata==2026.6
       - run: python scripts/build-site.py
       - run: node scripts/test-editorial-render.mjs
       - run: node scripts/launch-browser.mjs --width=${{ matrix.width }} --shard=${{ matrix.shard }}/4
