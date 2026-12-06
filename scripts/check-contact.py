@@ -35,6 +35,8 @@ primary = [
     'index.html', '404.html', 'about/index.html', 'contact/index.html',
     'privacy.html', 'demos/index.html', 'creative-radar/index.html',
     'remix-relay/index.html', 'design-notes/index.html',
+    'demos/last-cartridge/index.html', 'demos/nexus-aetherial/index.html',
+    'demos/solar-system/index.html',
 ]
 primary.extend(p.relative_to(OUT).as_posix() for p in (OUT / 'experiments').rglob('index.html'))
 studio_links = {BASE + path for path in ('about/', 'contact/', 'privacy.html')}
