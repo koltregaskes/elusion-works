@@ -1,0 +1,12 @@
+{
+  "site": "elusion-works",
+  "name": "Elusion Works",
+  "url": "https://elusionworks.com/",
+  "queue": "content/queue",
+  "format": "static",
+  "landing": "index.html",
+  "topic_source": "data/feed.json",
+  "cadence": "weekly-thu",
+  "auto_publish": false,
+  "pangram_max_ai_probability": null
+}
