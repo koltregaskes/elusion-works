@@ -47,8 +47,7 @@ export const estateItems = [
     sectionOrder: 4,
     media: {
       src: "assets/showcase/axylusion-site.jpg",
-      alt: "Axy Lusion homepage with a cinematic hero for AI art, video, and music.",
-      position: "50% 44%",
+      alt: "Comic-style artwork and its caption in Axy Lusion’s Recent image journey.",
     },
   },
   {
@@ -76,13 +75,12 @@ export const estateItems = [
     family: "Kol Tregaskes",
     status: "live",
     url: "https://koltregaskesphotography.com/",
-    blurb: "Photography notes and news by Kol Tregaskes. The photo gallery is still being prepared.",
+    blurb: "Photography notes and a curated news desk by Kol Tregaskes.",
     tags: ["photography", "portfolio", "news"],
     sectionOrder: 6,
     media: {
       src: "assets/showcase/kol-tregaskes-photography-site.jpg",
-      alt: "Kol Tregaskes Photography homepage with the Seeing quietly tagline.",
-      position: "50% 40%",
+      alt: "The photography news desk showing dated stories and its topic filters.",
     },
   },
   {

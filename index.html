@@ -138,7 +138,7 @@
             "name": "Kol Tregaskes Photography",
             "url": "https://koltregaskesphotography.com/",
             "image": "https://elusionworks.com/assets/img/frontdoor/kt-photography-site.jpg",
-            "description": "Photography notes and news by Kol Tregaskes. The photo gallery is still being prepared.",
+            "description": "Photography notes and a curated news desk by Kol Tregaskes.",
             "creativeWorkStatus": "Live",
             "isPartOf": { "@id": "https://elusionworks.com/#website" }
           },
@@ -301,20 +301,6 @@
             the index to see what is live, building, or still being tested.
           </p>
 
-          <section class="ew-ticker ew-ticker-slide" aria-label="Studio archive" aria-live="polite" data-ticker>
-            <div class="ew-ticker-left">
-              <span class="ew-live-dot" aria-hidden="true"></span>
-              <span class="ew-mono ew-ticker-kind" data-ticker-label>Studio archive</span>
-            </div>
-            <div class="ew-ticker-window" data-ticker-window>
-              <div class="ew-ticker-line">
-                <span class="ew-mono ew-ticker-kicker">Building / Editorial date: 16 May 2026</span>
-                <span class="ew-ticker-text">Creative Radar - permission-first directory v0.2</span>
-              </div>
-            </div>
-            <a class="ew-pill ew-pill-copper" href="creative-radar/" data-ticker-tag>On the bench</a>
-            <div class="ew-ticker-progress" data-ticker-progress aria-hidden="true"></div>
-          </section>
         </div>
       </section>
 
@@ -332,20 +318,18 @@
             <span class="ew-count" data-count-to="2">2</span>
             <span class="ew-stat-label">Game and experiment plates</span>
           </div>
-          <div class="ew-stat ew-stat-marquee">
-            <span class="ew-stat-label">Studio archive</span>
-            <div class="ew-mini-marquee">
-              <div class="ew-mini-marquee-track" data-mini-marquee>
-                <span class="ew-mini-marquee-item">
-                  <span class="ew-live-dot" aria-hidden="true"></span>
-                  <span class="ew-mono">Building</span>
-                  <span>Creative Radar - permission-first directory v0.2</span>
-                  <span class="ew-marquee-sep" aria-hidden="true">::</span>
-                </span>
-              </div>
-            </div>
-          </div>
         </div>
+      </section>
+
+      <section class="ew-activity" aria-labelledby="studio-activity">
+        <div class="ew-activity-head">
+          <div>
+            <h2 class="ew-section-title" id="studio-activity">Recent studio activity</h2>
+            <p>Selected changes merged across the studio’s public websites.</p>
+          </div>
+          <a class="ew-pill" href="/feed.xml">RSS feed</a>
+        </div>
+        <!-- studio activity -->
       </section>
 
       <section class="ew-cabinet" id="cabinet" aria-labelledby="cabinet-heading">
@@ -435,7 +419,7 @@
             <a class="ew-plate-link" href="https://axylusion.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Axy Lusion"></a>
             <div class="ew-plate-media">
               <div class="ew-plate-frame">
-                <img src="assets/img/frontdoor/axylusion-site.jpg" alt="" width="1600" height="900" loading="lazy" decoding="async" style="object-position: 50% 44%;" />
+                <img src="assets/img/frontdoor/axylusion-site.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async" />
                 <span class="ew-plate-shade"></span>
                 <span class="ew-plate-sheen" aria-hidden="true"></span>
               </div>
@@ -459,7 +443,7 @@
             <a class="ew-plate-link" href="https://koltregaskesphotography.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Kol Tregaskes Photography"></a>
             <div class="ew-plate-media">
               <div class="ew-plate-frame">
-                <img src="assets/img/frontdoor/kt-photography-site.jpg" alt="" width="1600" height="900" loading="lazy" decoding="async" style="object-position: 50% 40%;" />
+                <img src="assets/img/frontdoor/kt-photography-site.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async" />
                 <span class="ew-plate-shade"></span>
                 <span class="ew-plate-sheen" aria-hidden="true"></span>
               </div>
@@ -470,7 +454,7 @@
                 <span class="ew-status ew-status-live">Status: Live</span>
               </div>
               <h3 class="ew-plate-name">KT Photography</h3>
-              <p class="ew-plate-blurb">Photography notes and news by Kol Tregaskes. The photo gallery is still being prepared.</p>
+              <p class="ew-plate-blurb">Photography notes and a curated news desk by Kol Tregaskes.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Kol Tregaskes</span>
                 <span class="ew-plate-cta">Open <span class="ew-cta-arrow">-&gt;</span></span>
@@ -581,11 +565,11 @@
             </div>
           </article>
 
-          <article class="ew-plate" data-status="internal" data-kind="tool" style="grid-column: span 2; grid-row: span 1;">
+          <article class="ew-plate ew-plate--pipeline" data-status="internal" data-kind="tool" style="grid-column: span 2; grid-row: span 1;">
             <span class="ew-plate-halo" aria-hidden="true"></span>
             <div class="ew-plate-media">
               <div class="ew-plate-frame">
-                <img src="assets/img/frontdoor/shared-website-tools.svg" alt="" width="1200" height="900" loading="lazy" decoding="async" />
+                <img class="ew-pipeline-poster" src="assets/img/frontdoor/shared-website-tools.svg" alt="" width="1200" height="650" loading="lazy" decoding="async" />
                 <span class="ew-plate-sheen" aria-hidden="true"></span>
               </div>
             </div>
@@ -594,10 +578,7 @@
                 <span class="ew-mono ew-plate-kind">Tool</span>
               </div>
               <h3 class="ew-plate-name">Shared Website Tools</h3>
-              <p class="ew-plate-blurb">An internal collection of components, publishing automation and quality checks for the studio’s websites.</p>
-              <div class="ew-plate-footer">
-                <span class="ew-mono ew-plate-family">Shared estate</span>
-              </div>
+              <p class="ew-plate-blurb">Reusable components, publishing automation and quality checks for the studio’s sites.</p>
             </div>
           </article>
 
@@ -629,7 +610,7 @@
             <a class="ew-plate-link" href="experiments/" aria-label="Open Elusion Works experiments"></a>
             <div class="ew-plate-media">
               <div class="ew-plate-frame">
-                <img src="assets/img/frontdoor/interactive-experiments.svg" alt="" width="1200" height="900" loading="lazy" decoding="async" />
+                <img class="ew-experiments-poster" src="assets/img/frontdoor/interactive-experiments.svg" alt="" width="1200" height="650" loading="lazy" decoding="async" />
                 <span class="ew-plate-sheen" aria-hidden="true"></span>
               </div>
             </div>

@@ -95,6 +95,7 @@ jobs:
           grep -qx 'elusionworks.com' _site/CNAME
           test -f _site/data/estate.js
           test -f _site/data/feed.json
+          test -s _site/data/studio-activity.json
           test -f _site/styles/cabinet.css
           test -f _site/styles/motion.css
           test -f _site/cabinet.js
