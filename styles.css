@@ -1437,3 +1437,18 @@ main {
     grid-template-columns: 1fr;
   }
 }
+
+.studio-info {
+  max-width: 900px;
+  padding: 24px 20px;
+  line-height: 1.7;
+}
+
+.studio-info a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+footer.studio-info {
+  border-top: 1px solid var(--line-strong);
+}

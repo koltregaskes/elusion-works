@@ -2,7 +2,7 @@ import { editorialStamp } from "./editorial-age.js";
 import { estateItems } from "./data/estate.js";
 
 const fallbackFeed = {
-  stats: { sites: 8, tools: 4, games: 2 },
+  stats: { sites: 8, tools: 3, games: 2 },
   ticker: [
     {
       kind: "BUILDING",
@@ -38,12 +38,11 @@ function isExternalHref(href) {
 
 function estateStatusLabel(item) {
   if (item.status === "live") return item.type === "game" ? "Playable" : "Live";
-  if (item.status === "in-progress") return "In build";
-  return "Coming soon";
+  return item.status === "internal" ? "Studio workflow" : "In development";
 }
 
 function estateActionLabel(item) {
-  if (!item.url) return item.status === "coming-soon" ? "Coming later" : "In progress";
+  if (!item.url) return "";
   if (item.type === "game") return item.status === "live" ? "Begin" : "Preview";
   return item.status === "live" ? "Open" : "Preview";
 }
