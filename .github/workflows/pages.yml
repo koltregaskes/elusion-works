@@ -42,6 +42,12 @@ jobs:
       - name: Assemble and validate the launch bundle
         run: python scripts/build-site.py
 
+      - name: Include published articles
+        run: python3 scripts/article-queue.py copy-public _site
+
+      - name: Include published articles
+        run: python3 scripts/article-queue.py copy-public _site
+
       # Orbit Census data refreshes in its own workflow (orbit-census-data.yml), which saves each
       # catalogue that passes the strict gate to the cache. The deploy takes the newest of those,
       # or else the catalogue already live, and never fetches CelesTrak itself. An upstream outage
