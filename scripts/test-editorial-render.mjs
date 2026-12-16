@@ -26,13 +26,33 @@ try {
  const cabinet = page.locator('.ew-cabinet-grid .ew-plate');
  assert.equal(await cabinet.count(), 13);
  for (const width of [390, 768, 1440]) {
-  await page.setViewportSize({width, height: 900});
+  const height = width === 390 ? 844 : 900;
+  await page.setViewportSize({width, height});
+  await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const overlaps = await cabinet.evaluateAll(cards => cards.flatMap(card => {
    const frame = card.querySelector('.ew-plate-frame').getBoundingClientRect();
    const copy = card.querySelector('.ew-plate-meta').getBoundingClientRect();
-   return frame.bottom > copy.top + 1 ? [card.querySelector('.ew-plate-name').textContent] : [];
+   const horizontal = Math.min(frame.right, copy.right) - Math.max(frame.left, copy.left);
+   const vertical = Math.min(frame.bottom, copy.bottom) - Math.max(frame.top, copy.top);
+   return horizontal > 1 && vertical > 1 ? [card.querySelector('.ew-plate-name').textContent] : [];
   }));
   assert.deepEqual(overlaps, [], `Card media overlaps text at ${width}px`);
+  const first = cabinet.first();
+  const cover = first.locator('img');
+  assert.ok(await cover.evaluate(async image => {
+   await image.decode();
+   return image.naturalWidth > 0 && getComputedStyle(image).objectFit === 'contain';
+  }), `First preview loads in its frame at ${width}px`);
+  if (width === 390 || width === 1440) {
+   const action = await first.locator('.ew-plate-cta').evaluate(element => ({
+    top: element.getBoundingClientRect().top,
+    bottom: element.getBoundingClientRect().bottom,
+    size: Number.parseFloat(getComputedStyle(element).fontSize),
+   }));
+   assert.ok(action.top >= 0 && action.bottom <= height, `First Open action fits in the initial ${width}px viewport`);
+   assert.ok(action.size >= 14, `Open text is readable at ${width}px`);
+  }
  }
  const posterFit = await cabinet.locator('.ew-experiments-poster').evaluate(image => getComputedStyle(image).objectFit);
  assert.equal(posterFit, 'contain', 'Interactive Experiments shows the whole artwork');
