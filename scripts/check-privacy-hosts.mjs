@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {fileURLToPath,pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
 import {sourceReferences,referenceContexts} from './privacy-source-references.mjs';
 import {backstopHosts,validateMentions} from './privacy-backstop.mjs';
 import {decodeDataURL,MAX_DOCUMENT_DEPTH} from './privacy-data-documents.mjs';
@@ -111,7 +111,8 @@ export async function inspectPrivacyHosts(root,{onFile=()=>{}}={}) {
   for(const m of mentions)if(!used.has(m))errors.push(m.file+': unused or active non-request mention entry '+m.host);
   return {files:files.length,hosts:allowed.size,errors,observed:Object.fromEntries(Object.entries(observed).map(([k,v])=>[k,[...v].sort()]))};
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+const entryPath = process.argv[1] ? await fs.realpath(process.argv[1]).catch(() => null) : null;
+if(entryPath === fileURLToPath(import.meta.url)){
   try {const r=await inspectPrivacyHosts(path.resolve(process.argv[2]||path.join(path.dirname(fileURLToPath(import.meta.url)),'../_site')));
     console.log(`Privacy host check: ${r.files} public files, ${r.hosts} resource hosts, ${r.errors.length} failures`);
     if(r.errors.length){console.error(r.errors.join('\n'));process.exitCode=1;}

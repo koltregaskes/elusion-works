@@ -22,6 +22,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=low
+      - run: node --test scripts/privacy-backstop.test.mjs
       - run: python scripts/build-site.py
       - name: Install checksum-pinned Gitleaks
         run: |
