@@ -42,7 +42,7 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles/cabinet.css?v=20260725b" />
+    <link rel="stylesheet" href="styles/cabinet.css?v=20261216e" />
     <link rel="stylesheet" href="styles/motion.css?v=20260725b" />
     <script type="application/ld+json">
       {
@@ -85,11 +85,11 @@
               { "@type": "ListItem", "position": 6, "item": { "@id": "https://elusionworks.com/#gametrackdaily" } },
               { "@type": "ListItem", "position": 7, "item": { "@id": "https://elusionworks.com/#stackscout" } },
               { "@type": "ListItem", "position": 8, "item": { "@id": "https://elusionworks.com/#repo-foundry" } },
-              { "@type": "ListItem", "position": 9, "item": { "@id": "https://elusionworks.com/#website-news-pipeline" } },
-              { "@type": "ListItem", "position": 10, "item": { "@id": "https://elusionworks.com/#gallery-pipeline" } },
-              { "@type": "ListItem", "position": 11, "item": { "@id": "https://elusionworks.com/#shared-website-tools" } },
-              { "@type": "ListItem", "position": 12, "item": { "@id": "https://elusionworks.com/#games-in-development" } },
-              { "@type": "ListItem", "position": 13, "item": { "@id": "https://elusionworks.com/#interactive-experiments" } }
+              { "@type": "ListItem", "position": 9, "item": { "@id": "https://elusionworks.com/#games-in-development" } },
+              { "@type": "ListItem", "position": 10, "item": { "@id": "https://elusionworks.com/#interactive-experiments" } },
+              { "@type": "ListItem", "position": 11, "item": { "@id": "https://elusionworks.com/#website-news-pipeline" } },
+              { "@type": "ListItem", "position": 12, "item": { "@id": "https://elusionworks.com/#gallery-pipeline" } },
+              { "@type": "ListItem", "position": 13, "item": { "@id": "https://elusionworks.com/#shared-website-tools" } }
             ]
           },
           {
@@ -138,7 +138,7 @@
             "name": "Kol Tregaskes Photography",
             "url": "https://koltregaskesphotography.com/",
             "image": "https://elusionworks.com/assets/img/frontdoor/kt-photography-site.jpg",
-            "description": "Photography notes and news by Kol Tregaskes. The photo gallery is still being prepared.",
+            "description": "Photography notes and a curated news desk by Kol Tregaskes.",
             "creativeWorkStatus": "Live",
             "isPartOf": { "@id": "https://elusionworks.com/#website" }
           },
@@ -220,7 +220,7 @@
             "name": "Interactive Experiments",
             "applicationCategory": "DesignApplication",
             "url": "https://elusionworks.com/experiments/",
-            "image": "https://elusionworks.com/assets/img/frontdoor/interactive-experiments.svg",
+            "image": "https://elusionworks.com/demos/exploded-views/thumbnail.webp",
             "description": "Small interactive demos, motion studies, and browser experiments.",
             "creativeWorkStatus": "Live",
             "isPartOf": { "@id": "https://elusionworks.com/#website" }
@@ -252,112 +252,41 @@
           <a class="ew-magnet" href="#hello">Hello</a>
         </nav>
 
-        <div class="ew-header-actions">
-          <a class="ew-pill ew-pill-ghost ew-index-link ew-magnet" href="#cabinet" aria-label="Studio index, 13 items">
-            <span>Studio index</span>
-            <span class="ew-index-count" aria-hidden="true">13</span>
-          </a>
-        </div>
+        <button class="ew-pill ew-pill-ghost ew-header-theme"
+                type="button" data-theme-toggle aria-label="Switch colour theme">
+          <span class="ew-theme-toggle-label">Theme</span>
+        </button>
       </div>
     </header>
-
-    <button
-      class="ew-pill ew-pill-ghost ew-theme-toggle ew-magnet"
-      type="button"
-      data-theme-toggle
-        aria-label="Switch colour theme"
-    >
-      <span class="ew-theme-toggle-icon" aria-hidden="true"></span>
-      <span class="ew-theme-toggle-label">Theme</span>
-    </button>
 
     <div class="ew-cursor" aria-hidden="true">
       <div class="ew-cursor-dot"></div>
       <div class="ew-cursor-ring"></div>
     </div>
     <div class="ew-spotlight" aria-hidden="true"></div>
-    <div class="ew-scroll-rail" aria-hidden="true">
-      <div class="ew-scroll-rail-fill"></div>
-      <div class="ew-scroll-rail-tick">
-        <span class="ew-mono">Scroll</span>
-      </div>
-    </div>
-
     <main id="main-content">
       <section class="ew-hero" aria-labelledby="frontdoor-heading">
         <div class="ew-hero-grid" aria-hidden="true"></div>
         <div class="ew-hero-glow" aria-hidden="true"></div>
         <div class="ew-hero-inner">
           <div class="ew-hero-meta">
-            <span class="ew-mono ew-eyebrow">Elusion Works / Working studio</span>
-            <span class="ew-pill ew-pill-ghost">Sites / systems / experiments</span>
+            <span class="ew-mono ew-eyebrow">Independent web studio</span>
           </div>
-          <h1 class="ew-hero-h1" id="frontdoor-heading" data-split-heading>
-            Sites that publish. <em>Tools that work. Worlds still forming.</em>
+          <h1 class="ew-hero-h1" id="frontdoor-heading">
+            Sites, tools and <em>experiments.</em>
           </h1>
           <p class="ew-hero-sub">
-            Elusion Works is Kol Tregaskes' working cabinet: eight public sites, the
-            systems behind them, and a growing shelf of interactive experiments. Open
-            the index to see what is live, building, or still being tested.
+            Explore the studio’s websites, creative work and playable demos.
           </p>
-
-          <section class="ew-ticker ew-ticker-slide" aria-label="Studio archive" aria-live="polite" data-ticker>
-            <div class="ew-ticker-left">
-              <span class="ew-live-dot" aria-hidden="true"></span>
-              <span class="ew-mono ew-ticker-kind" data-ticker-label>Studio archive</span>
-            </div>
-            <div class="ew-ticker-window" data-ticker-window>
-              <div class="ew-ticker-line">
-                <span class="ew-mono ew-ticker-kicker">Building / Editorial date: 16 May 2026</span>
-                <span class="ew-ticker-text">Creative Radar - permission-first directory v0.2</span>
-              </div>
-            </div>
-            <a class="ew-pill ew-pill-copper" href="creative-radar/" data-ticker-tag>On the bench</a>
-            <div class="ew-ticker-progress" data-ticker-progress aria-hidden="true"></div>
-          </section>
-        </div>
-      </section>
-
-      <section class="ew-stats" aria-label="Studio stats">
-        <div class="ew-stats-inner">
-          <div class="ew-stat">
-            <span class="ew-count" data-count-to="8">8</span>
-            <span class="ew-stat-label">Sites in the cabinet</span>
-          </div>
-          <div class="ew-stat">
-            <span class="ew-count" data-count-to="3">3</span>
-            <span class="ew-stat-label">Studio workflows</span>
-          </div>
-          <div class="ew-stat">
-            <span class="ew-count" data-count-to="2">2</span>
-            <span class="ew-stat-label">Game and experiment plates</span>
-          </div>
-          <div class="ew-stat ew-stat-marquee">
-            <span class="ew-stat-label">Studio archive</span>
-            <div class="ew-mini-marquee">
-              <div class="ew-mini-marquee-track" data-mini-marquee>
-                <span class="ew-mini-marquee-item">
-                  <span class="ew-live-dot" aria-hidden="true"></span>
-                  <span class="ew-mono">Building</span>
-                  <span>Creative Radar - permission-first directory v0.2</span>
-                  <span class="ew-marquee-sep" aria-hidden="true">::</span>
-                </span>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
       <section class="ew-cabinet" id="cabinet" aria-labelledby="cabinet-heading">
         <div class="ew-cabinet-head">
-          <div>
-            <span class="ew-mono ew-eyebrow">All plates</span>
-            <h2 id="cabinet-heading" class="ew-section-title">The estate, weighted by what matters now.</h2>
-          </div>
-          <span class="ew-cabinet-hint">Move across a plate / scroll to reveal / click to open</span>
+          <h2 id="cabinet-heading" class="ew-section-title">Studio projects</h2>
         </div>
 
-        <div class="ew-cabinet-grid">
+        <div class="ew-cabinet-grid ew-project-grid">
           <article class="ew-plate" id="sites" data-status="live" data-kind="website" style="grid-column: span 4; grid-row: span 2;">
             <span class="ew-plate-halo" aria-hidden="true"></span>
             <a class="ew-plate-link" href="https://theairesourcehub.com/" target="_blank" rel="noopener noreferrer" aria-label="Open AI Resource Hub"></a>
@@ -377,7 +306,7 @@
               <p class="ew-plate-blurb">Reference hub for models, benchmarks, pricing, and dated AI updates.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Open <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Open <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -401,7 +330,7 @@
               <p class="ew-plate-blurb">Essays, AI digest archives, and commentary with a sharper editorial tone.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Kol Tregaskes</span>
-                <span class="ew-plate-cta">Open <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Open <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -425,7 +354,7 @@
               <p class="ew-plate-blurb">Editorial publishing experiments around agents, autonomy, and machine culture.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Open <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Open <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -435,7 +364,7 @@
             <a class="ew-plate-link" href="https://axylusion.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Axy Lusion"></a>
             <div class="ew-plate-media">
               <div class="ew-plate-frame">
-                <img src="assets/img/frontdoor/axylusion-site.jpg" alt="" width="1600" height="900" loading="lazy" decoding="async" style="object-position: 50% 44%;" />
+                <img src="assets/img/frontdoor/axylusion-site.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async" />
                 <span class="ew-plate-shade"></span>
                 <span class="ew-plate-sheen" aria-hidden="true"></span>
               </div>
@@ -449,7 +378,7 @@
               <p class="ew-plate-blurb">AI art, music, and video portfolio with a cinematic visual direction.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Open <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Open <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -459,7 +388,7 @@
             <a class="ew-plate-link" href="https://koltregaskesphotography.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Kol Tregaskes Photography"></a>
             <div class="ew-plate-media">
               <div class="ew-plate-frame">
-                <img src="assets/img/frontdoor/kt-photography-site.jpg" alt="" width="1600" height="900" loading="lazy" decoding="async" style="object-position: 50% 40%;" />
+                <img src="assets/img/frontdoor/kt-photography-site.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async" />
                 <span class="ew-plate-shade"></span>
                 <span class="ew-plate-sheen" aria-hidden="true"></span>
               </div>
@@ -470,10 +399,10 @@
                 <span class="ew-status ew-status-live">Status: Live</span>
               </div>
               <h3 class="ew-plate-name">KT Photography</h3>
-              <p class="ew-plate-blurb">Photography notes and news by Kol Tregaskes. The photo gallery is still being prepared.</p>
+              <p class="ew-plate-blurb">Photography notes and a curated news desk by Kol Tregaskes.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Kol Tregaskes</span>
-                <span class="ew-plate-cta">Open <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Open <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -496,7 +425,7 @@
               <p class="ew-plate-blurb">A watch desk for game releases, events, coverage and the E-lusion Studios slate.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">E-lusion Studios</span>
-                <span class="ew-plate-cta">Visit <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Visit <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -519,7 +448,7 @@
               <p class="ew-plate-blurb">Curated scout desk for builder tools, APIs, MCPs, CLIs, and services.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Visit <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Visit <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -542,61 +471,7 @@
               <p class="ew-plate-blurb">Curated foundry floor for high-signal open-source repositories and operator notes.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Visit <span class="ew-cta-arrow">-&gt;</span></span>
-              </div>
-            </div>
-          </article>
-
-          <article class="ew-plate ew-plate--pipeline" id="tools" data-status="internal" data-kind="tool" style="grid-column: span 2; grid-row: span 1;">
-            <span class="ew-plate-halo" aria-hidden="true"></span>
-            <div class="ew-plate-media">
-              <div class="ew-plate-frame">
-                <img class="ew-pipeline-poster" src="assets/img/frontdoor/website-news-pipeline.svg" alt="" width="1200" height="650" loading="lazy" decoding="async" />
-                <span class="ew-plate-sheen" aria-hidden="true"></span>
-              </div>
-            </div>
-            <div class="ew-plate-meta">
-              <div class="ew-plate-meta-row">
-                <span class="ew-mono ew-plate-kind">Tool</span>
-              </div>
-              <h3 class="ew-plate-name">Website News Pipeline</h3>
-              <p class="ew-plate-blurb">An internal workflow for collecting, filtering and routing updates to studio websites.</p>
-            </div>
-          </article>
-
-          <article class="ew-plate ew-plate--pipeline" data-status="internal" data-kind="tool" style="grid-column: span 2; grid-row: span 1;">
-            <span class="ew-plate-halo" aria-hidden="true"></span>
-            <div class="ew-plate-media">
-              <div class="ew-plate-frame">
-                <img class="ew-pipeline-poster" src="assets/img/frontdoor/published-gallery-pipeline.svg" alt="" width="1200" height="650" loading="lazy" decoding="async" />
-                <span class="ew-plate-sheen" aria-hidden="true"></span>
-              </div>
-            </div>
-            <div class="ew-plate-meta">
-              <div class="ew-plate-meta-row">
-                <span class="ew-mono ew-plate-kind">Tool</span>
-              </div>
-              <h3 class="ew-plate-name">Gallery Pipeline</h3>
-              <p class="ew-plate-blurb">An internal workflow for preparing, archiving and delivering published visual work.</p>
-            </div>
-          </article>
-
-          <article class="ew-plate" data-status="internal" data-kind="tool" style="grid-column: span 2; grid-row: span 1;">
-            <span class="ew-plate-halo" aria-hidden="true"></span>
-            <div class="ew-plate-media">
-              <div class="ew-plate-frame">
-                <img src="assets/img/frontdoor/shared-website-tools.svg" alt="" width="1200" height="900" loading="lazy" decoding="async" />
-                <span class="ew-plate-sheen" aria-hidden="true"></span>
-              </div>
-            </div>
-            <div class="ew-plate-meta">
-              <div class="ew-plate-meta-row">
-                <span class="ew-mono ew-plate-kind">Tool</span>
-              </div>
-              <h3 class="ew-plate-name">Shared Website Tools</h3>
-              <p class="ew-plate-blurb">An internal collection of components, publishing automation and quality checks for the studio’s websites.</p>
-              <div class="ew-plate-footer">
-                <span class="ew-mono ew-plate-family">Shared estate</span>
+                <span class="ew-plate-cta">Visit <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -619,7 +494,7 @@
               <p class="ew-plate-blurb">Carry three signals across a curved neon city in a compact browser-first delivery game.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Begin <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Begin <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -629,7 +504,7 @@
             <a class="ew-plate-link" href="experiments/" aria-label="Open Elusion Works experiments"></a>
             <div class="ew-plate-media">
               <div class="ew-plate-frame">
-                <img src="assets/img/frontdoor/interactive-experiments.svg" alt="" width="1200" height="900" loading="lazy" decoding="async" />
+                <img class="ew-experiments-poster" src="demos/exploded-views/thumbnail.webp" alt="" width="1200" height="675" loading="lazy" decoding="async" />
                 <span class="ew-plate-sheen" aria-hidden="true"></span>
               </div>
             </div>
@@ -642,12 +517,81 @@
               <p class="ew-plate-blurb">Try browser experiments in motion, data and interactive storytelling.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Open <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Open <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
         </div>
         <div class="ew-march" aria-hidden="true"></div>
+      </section>
+
+      <section class="ew-cabinet ew-workflows" id="tools" aria-labelledby="workflow-heading">
+        <div class="ew-cabinet-head">
+          <h2 id="workflow-heading" class="ew-section-title">Studio workflows</h2>
+        </div>
+        <div class="ew-cabinet-grid ew-project-grid ew-workflow-grid">
+          <article class="ew-plate ew-plate--pipeline" data-status="internal" data-kind="tool">
+            <span class="ew-plate-halo" aria-hidden="true"></span>
+            <div class="ew-plate-media">
+              <div class="ew-plate-frame">
+                <img class="ew-pipeline-poster" src="assets/img/frontdoor/website-news-pipeline.svg" alt="" width="1200" height="650" loading="lazy" decoding="async" />
+                <span class="ew-plate-sheen" aria-hidden="true"></span>
+              </div>
+            </div>
+            <div class="ew-plate-meta">
+              <div class="ew-plate-meta-row">
+                <span class="ew-mono ew-plate-kind">Tool</span>
+              </div>
+              <h3 class="ew-plate-name">Website News Pipeline</h3>
+              <p class="ew-plate-blurb">An internal workflow for collecting, filtering and routing updates to studio websites.</p>
+            </div>
+          </article>
+
+          <article class="ew-plate ew-plate--pipeline" data-status="internal" data-kind="tool">
+            <span class="ew-plate-halo" aria-hidden="true"></span>
+            <div class="ew-plate-media">
+              <div class="ew-plate-frame">
+                <img class="ew-pipeline-poster" src="assets/img/frontdoor/published-gallery-pipeline.svg" alt="" width="1200" height="650" loading="lazy" decoding="async" />
+                <span class="ew-plate-sheen" aria-hidden="true"></span>
+              </div>
+            </div>
+            <div class="ew-plate-meta">
+              <div class="ew-plate-meta-row">
+                <span class="ew-mono ew-plate-kind">Tool</span>
+              </div>
+              <h3 class="ew-plate-name">Gallery Pipeline</h3>
+              <p class="ew-plate-blurb">An internal workflow for preparing, archiving and delivering published visual work.</p>
+            </div>
+          </article>
+
+          <article class="ew-plate ew-plate--pipeline" data-status="internal" data-kind="tool">
+            <span class="ew-plate-halo" aria-hidden="true"></span>
+            <div class="ew-plate-media">
+              <div class="ew-plate-frame">
+                <img class="ew-pipeline-poster" src="assets/img/frontdoor/shared-website-tools.svg" alt="" width="1200" height="650" loading="lazy" decoding="async" />
+                <span class="ew-plate-sheen" aria-hidden="true"></span>
+              </div>
+            </div>
+            <div class="ew-plate-meta">
+              <div class="ew-plate-meta-row">
+                <span class="ew-mono ew-plate-kind">Tool</span>
+              </div>
+              <h3 class="ew-plate-name">Shared Website Tools</h3>
+              <p class="ew-plate-blurb">Reusable components, publishing automation and quality checks for the studio’s sites.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="ew-activity" aria-labelledby="studio-activity">
+        <div class="ew-activity-head">
+          <div>
+            <h2 class="ew-section-title" id="studio-activity">Recent studio activity</h2>
+            <p>Selected changes merged across the studio’s public websites.</p>
+          </div>
+          <a class="ew-pill" href="/feed.xml">RSS feed</a>
+        </div>
+        <!-- studio activity -->
       </section>
     </main>
 
@@ -690,7 +634,7 @@
       </div>
     </footer>
 
-    <script type="module" src="cabinet.js?v=20260725b"></script>
+    <script type="module" src="cabinet.js?v=20261216b"></script>
     <script src="cross-site-nav.js?v=20260725b" defer></script>
   </body>
 </html>

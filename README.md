@@ -135,3 +135,12 @@ confirm the studio’s GoatCounter site and set `goatcounterSite` in
 `site.config.json` to its public site code. Use aggregate reporting and leave
 individual page-view storage disabled. The build adds the counter, scoped CSP
 directives and privacy disclosure together. An empty code keeps analytics off.
+
+## Studio activity
+
+Update `data/studio-activity.json` with selected public changes when they merge.
+Use the pull request permalink and its actual `mergedAt` timestamp. Keep one
+recent, relevant change per project and use a factual description. The build
+sorts the records and publishes the homepage list, RSS and a JSON timestamp
+for freshness checks. The original studio notes remain in the RSS archive.
+On Windows, install `tzdata==2026.6` with Python to render UK calendar dates.
