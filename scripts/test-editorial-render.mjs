@@ -52,6 +52,20 @@ try {
    }),
   );
   assert.ok(workflowRatios.every(ratio => Math.abs(ratio - 1200 / 650) < 0.04), `Workflow frames match their diagrams at ${width}px`);
+  if (width === 390) {
+   const clippedDescriptions = await cabinet.evaluateAll(cards => cards.flatMap(card => {
+    const blurb = card.querySelector('.ew-plate-blurb');
+    const cardBounds = card.getBoundingClientRect();
+    const textBounds = blurb.getBoundingClientRect();
+    const text = document.createRange();
+    text.selectNodeContents(blurb);
+    const lines = [...text.getClientRects()];
+    const fits = lines.length > 0
+     && lines.every(line => line.bottom <= Math.min(textBounds.bottom, cardBounds.bottom) + 1);
+    return fits ? [] : [card.querySelector('.ew-plate-name').textContent];
+   }));
+   assert.deepEqual(clippedDescriptions, [], 'Mobile descriptions fit in their cards without clipping');
+  }
   const first = cabinet.first();
   const cover = first.locator('img');
   assert.ok(await cover.evaluate(async image => {
