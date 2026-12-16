@@ -786,3 +786,25 @@ html:not([data-theme="light"]) { --fg-4: #92929b; }
   .ew-project-grid .ew-plate-footer { justify-content: flex-start; margin-top: auto; }
   .ew-project-grid .ew-plate-family { display: none; }
 }
+
+/* The diagrams fill their own aspect ratio without clipping labels or connections. */
+.ew-project-grid .ew-plate--pipeline .ew-plate-media {
+  align-self: center;
+  flex: none;
+  width: 100%;
+  max-width: 28rem;
+}
+.ew-project-grid .ew-plate--pipeline .ew-plate-media .ew-plate-frame {
+  aspect-ratio: 1200 / 650;
+  height: auto;
+  min-height: 0;
+}
+.ew-project-grid .ew-plate--pipeline .ew-pipeline-poster {
+  position: absolute;
+  inset: 0;
+  object-position: center !important;
+}
+
+@media (min-width: 721px) {
+  .ew-project-grid .ew-plate--pipeline { justify-content: center; }
+}

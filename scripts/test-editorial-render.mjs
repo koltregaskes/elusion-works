@@ -1,11 +1,13 @@
 import {chromium} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {readFile} from 'node:fs/promises';
 const root=path.resolve('_site');
 const browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL||'msedge'});
 try {
- const page=await browser.newPage({reducedMotion: 'reduce'});
+ const context = await browser.newContext({reducedMotion: 'reduce'});
+ const page = await context.newPage();
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url());
   if(u.hostname!=='ew.test')return route.abort();
@@ -15,6 +17,7 @@ try {
  });
  await page.goto('https://ew.test/',{waitUntil:'load',timeout:20000});
  const feed = JSON.parse(await readFile(path.join(root, 'data/studio-activity.json'), 'utf8'));
+ assert.equal(new Set(feed.items.map(item => item.project)).size, feed.items.length, 'One studio activity per project');
  const section = page.getByRole('region', {name: 'Recent studio activity'});
  assert.equal(await section.locator('time').first().getAttribute('datetime'), feed.latestActivity);
  assert.equal(await section.getByRole('link', {name: 'RSS feed'}).getAttribute('href'), '/feed.xml');
@@ -42,6 +45,13 @@ try {
    images => images.map(image => getComputedStyle(image).objectFit),
   );
   assert.deepEqual(workflowFits, ['contain', 'contain', 'contain'], `Workflow illustrations stay in frame at ${width}px`);
+  const workflowRatios = await cabinet.locator('.ew-plate--pipeline .ew-plate-frame').evaluateAll(
+   frames => frames.map(frame => {
+    const {width, height} = frame.getBoundingClientRect();
+    return width / height;
+   }),
+  );
+  assert.ok(workflowRatios.every(ratio => Math.abs(ratio - 1200 / 650) < 0.04), `Workflow frames match their diagrams at ${width}px`);
   const first = cabinet.first();
   const cover = first.locator('img');
   assert.ok(await cover.evaluate(async image => {
@@ -65,6 +75,16 @@ try {
  await theme.focus();
  await page.keyboard.press('Enter');
  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+ for (const width of [390, 1440]) {
+  await page.setViewportSize({width, height: 900});
+  const audit = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert.deepEqual(
+   audit.violations.filter(rule => ['critical', 'serious'].includes(rule.impact)).map(rule => rule.id),
+   [],
+   `No serious light-theme accessibility violations at ${width}px`,
+  );
+  console.log(`Light-theme homepage accessibility verified at ${width}px`);
+ }
  const experiment = page.getByRole('link', {name: 'Open Elusion Works experiments'});
  await experiment.focus();
  await Promise.all([page.waitForURL('https://ew.test/experiments/'), page.keyboard.press('Enter')]);
