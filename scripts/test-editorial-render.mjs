@@ -16,6 +16,7 @@ try {
   try {await route.fulfill({path:file});}catch{await route.fulfill({status:404,body:''});}
  });
  await page.goto('https://ew.test/',{waitUntil:'load',timeout:20000});
+ const cabinetStylesheet = await page.locator('link[href^="styles/cabinet.css?"]').evaluate(link => link.href);
  const feed = JSON.parse(await readFile(path.join(root, 'data/studio-activity.json'), 'utf8'));
  assert.equal(new Set(feed.items.map(item => item.project)).size, feed.items.length, 'One studio activity per project');
  const section = page.getByRole('region', {name: 'Recent studio activity'});
@@ -106,11 +107,34 @@ try {
 
  await page.setViewportSize({width: 390, height: 844});
  await page.goto('https://ew.test/demos/', {waitUntil: 'load'});
+ assert.equal(
+  await page.locator('link[href^="../styles/cabinet.css?"]').evaluate(link => link.href),
+  cabinetStylesheet,
+  'Demos and the homepage load the same cabinet stylesheet revision',
+ );
  const golden = page.locator('.ew-demo-card img[src^="golden/"]');
  const cartridge = page.locator('.ew-demo-card img[src^="last-cartridge/"]');
  assert.equal(await golden.evaluate(image => getComputedStyle(image).objectPosition), '50% 30%');
  assert.equal(await cartridge.evaluate(image => getComputedStyle(image).objectPosition), '50% 12%');
  assert.equal(await golden.evaluate(image => getComputedStyle(image.closest('.ew-plate')).display), 'flex');
+ for (const width of [390, 1440]) {
+  await page.setViewportSize({width, height: 900});
+  const card = page.locator('.ew-demos-grid .ew-demo-card').first();
+  const bounds = await card.evaluate(element => ({
+   cardTop: element.getBoundingClientRect().top,
+   frameTop: element.querySelector('.ew-plate-frame').getBoundingClientRect().top,
+   headingBottom: document.querySelector('#demo-index .ew-cabinet-head').getBoundingClientRect().bottom,
+  }));
+  assert.ok(bounds.frameTop >= bounds.cardTop && bounds.cardTop >= bounds.headingBottom,
+   `The first demo preview stays in its card, below the heading at ${width}px`);
+ }
+ await page.setViewportSize({width: 768, height: 900});
+ assert.equal(
+  await page.locator('.ew-demos-grid').evaluate(grid => getComputedStyle(grid).gridAutoRows),
+  '200px',
+  'The homepage does not change Demos tablet row heights',
+ );
+ await page.setViewportSize({width: 390, height: 844});
 
  await page.addInitScript(() => {
   Object.defineProperty(window, 'localStorage', {

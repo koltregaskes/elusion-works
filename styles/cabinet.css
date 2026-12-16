@@ -224,6 +224,7 @@ button.ew-pill {
   pointer-events: none;
 }
 .ew-hero-meta { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+html[data-theme="light"] .ew-hero-meta .ew-eyebrow { color: #7a4f25; }
 .ew-hero-h1 {
   font-family: "Outfit", system-ui; font-weight: 500; letter-spacing: -0.05em;
   font-size: clamp(2.6rem, 5.2vw, 4.8rem);
@@ -294,13 +295,16 @@ button.ew-pill {
 /* Cabinet grid */
 .ew-cabinet {
   position: relative; z-index: 1;
-  margin: 30px auto; max-width: var(--max-w); padding: 0 var(--gutter);
+  margin: 36px auto; max-width: var(--max-w); padding: 0 var(--gutter);
   scroll-margin-top: 140px;
 }
+#cabinet,
+.ew-workflows { margin-block: 30px; }
 .ew-cabinet-head {
   display: flex; justify-content: space-between; align-items: baseline;
   margin: 0 0 22px;
 }
+.ew-cabinet-hint { font-family: "Outfit", system-ui; color: var(--fg-3); font-size: 0.95rem; }
 .ew-section-title {
   margin: 8px 0 0;
   color: var(--fg-1);
@@ -317,7 +321,11 @@ button.ew-pill {
   grid-auto-flow: dense;
   perspective: 1400px;
 }
-@media (max-width: 980px) { .ew-cabinet-grid { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 220px; } }
+@media (max-width: 1100px) { .ew-cabinet-grid { grid-auto-rows: 190px; } }
+@media (max-width: 980px) { .ew-cabinet-grid { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 200px; } }
+@media (min-width: 721px) and (max-width: 1100px) {
+  .ew-cabinet-grid.ew-project-grid { grid-auto-rows: 220px; }
+}
 
 /* Plate */
 .ew-plate {
@@ -699,6 +707,8 @@ html:not([data-theme="light"]) { --fg-4: #92929b; }
 .ew-project-grid .ew-plate {
   animation: none !important;
   transform: none;
+  transform-style: flat;
+  will-change: auto;
 }
 
 .ew-project-grid .ew-plate-frame img {
