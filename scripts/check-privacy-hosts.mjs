@@ -112,8 +112,9 @@ export async function inspectPrivacyHosts(root,{onFile=()=>{}}={}) {
   return {files:files.length,hosts:allowed.size,errors,observed:Object.fromEntries(Object.entries(observed).map(([k,v])=>[k,[...v].sort()]))};
 }
 const entryPath = process.argv[1] ? await fs.realpath(process.argv[1]).catch(() => null) : null;
-if(entryPath === fileURLToPath(import.meta.url)){
-  try {const r=await inspectPrivacyHosts(path.resolve(process.argv[2]||path.join(path.dirname(fileURLToPath(import.meta.url)),'../_site')));
+const modulePath = entryPath === null ? null : await fs.realpath(fileURLToPath(import.meta.url));
+if(entryPath !== null && entryPath === modulePath){
+  try {const r=await inspectPrivacyHosts(path.resolve(process.argv[2]||path.join(path.dirname(modulePath),'../_site')));
     console.log(`Privacy host check: ${r.files} public files, ${r.hosts} resource hosts, ${r.errors.length} failures`);
     if(r.errors.length){console.error(r.errors.join('\n'));process.exitCode=1;}
   }catch{console.error('Privacy host check failed: cannot inspect public references');process.exitCode=1;}

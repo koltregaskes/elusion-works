@@ -24,6 +24,18 @@ async function fixture(file,source,base='https://site.invalid/',allowedHosts=['f
 function cli(dir,script=checker) {return spawnSync(process.execPath,[script,dir],{encoding:'utf8',timeout:20000});}
 function assertRedacted(result) {assert.doesNotMatch(result.stdout+result.stderr,/https?:|\/\/|sample-reader|example-only|@/i);}
 
+test('the checker runs through an entry alias preserved by Node', async () => {
+    const dir = await fixture('page.html', footer);
+    const aliasRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'ew-privacy-alias-'));
+    const alias = path.join(aliasRoot, 'scripts');
+    await fs.symlink(path.dirname(checker), alias, 'junction');
+    const result = spawnSync(process.execPath, [
+        '--preserve-symlinks-main', path.join(alias, path.basename(checker)), dir,
+    ], {encoding: 'utf8', timeout: 20000});
+    assert.equal(result.status, 0, result.stderr || result.error?.message);
+    assert.match(result.stdout, /Privacy host check: 3 public files, 1 resource hosts, 0 failures/);
+});
+
 const active=[
     ['image-set','site.css','a{background:image-set("https://evil.invalid/x" 1x)}'],
     ['webkit-image-set','site.css','a{background:-webkit-image-set("https://evil.invalid/x" 1x)}'],
