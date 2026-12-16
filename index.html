@@ -42,7 +42,7 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles/cabinet.css?v=20260725b" />
+    <link rel="stylesheet" href="styles/cabinet.css?v=20261216a" />
     <link rel="stylesheet" href="styles/motion.css?v=20260725b" />
     <script type="application/ld+json">
       {
@@ -220,7 +220,7 @@
             "name": "Interactive Experiments",
             "applicationCategory": "DesignApplication",
             "url": "https://elusionworks.com/experiments/",
-            "image": "https://elusionworks.com/assets/img/frontdoor/interactive-experiments.svg",
+            "image": "https://elusionworks.com/demos/exploded-views/thumbnail.webp",
             "description": "Small interactive demos, motion studies, and browser experiments.",
             "creativeWorkStatus": "Live",
             "isPartOf": { "@id": "https://elusionworks.com/#website" }
@@ -252,37 +252,18 @@
           <a class="ew-magnet" href="#hello">Hello</a>
         </nav>
 
-        <div class="ew-header-actions">
-          <a class="ew-pill ew-pill-ghost ew-index-link ew-magnet" href="#cabinet" aria-label="Studio index, 13 items">
-            <span>Studio index</span>
-            <span class="ew-index-count" aria-hidden="true">13</span>
-          </a>
-        </div>
+        <button class="ew-pill ew-pill-ghost ew-header-theme"
+                type="button" data-theme-toggle aria-label="Switch colour theme">
+          <span class="ew-theme-toggle-label">Theme</span>
+        </button>
       </div>
     </header>
-
-    <button
-      class="ew-pill ew-pill-ghost ew-theme-toggle ew-magnet"
-      type="button"
-      data-theme-toggle
-        aria-label="Switch colour theme"
-    >
-      <span class="ew-theme-toggle-icon" aria-hidden="true"></span>
-      <span class="ew-theme-toggle-label">Theme</span>
-    </button>
 
     <div class="ew-cursor" aria-hidden="true">
       <div class="ew-cursor-dot"></div>
       <div class="ew-cursor-ring"></div>
     </div>
     <div class="ew-spotlight" aria-hidden="true"></div>
-    <div class="ew-scroll-rail" aria-hidden="true">
-      <div class="ew-scroll-rail-fill"></div>
-      <div class="ew-scroll-rail-tick">
-        <span class="ew-mono">Scroll</span>
-      </div>
-    </div>
-
     <main id="main-content">
       <section class="ew-hero" aria-labelledby="frontdoor-heading">
         <div class="ew-hero-grid" aria-hidden="true"></div>
@@ -325,7 +306,7 @@
               <p class="ew-plate-blurb">Reference hub for models, benchmarks, pricing, and dated AI updates.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Open <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Open <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -349,7 +330,7 @@
               <p class="ew-plate-blurb">Essays, AI digest archives, and commentary with a sharper editorial tone.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Kol Tregaskes</span>
-                <span class="ew-plate-cta">Open <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Open <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -373,7 +354,7 @@
               <p class="ew-plate-blurb">Editorial publishing experiments around agents, autonomy, and machine culture.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Open <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Open <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -397,7 +378,7 @@
               <p class="ew-plate-blurb">AI art, music, and video portfolio with a cinematic visual direction.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Open <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Open <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -421,7 +402,7 @@
               <p class="ew-plate-blurb">Photography notes and a curated news desk by Kol Tregaskes.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Kol Tregaskes</span>
-                <span class="ew-plate-cta">Open <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Open <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -444,7 +425,7 @@
               <p class="ew-plate-blurb">A watch desk for game releases, events, coverage and the E-lusion Studios slate.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">E-lusion Studios</span>
-                <span class="ew-plate-cta">Visit <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Visit <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -467,7 +448,7 @@
               <p class="ew-plate-blurb">Curated scout desk for builder tools, APIs, MCPs, CLIs, and services.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Visit <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Visit <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -490,7 +471,7 @@
               <p class="ew-plate-blurb">Curated foundry floor for high-signal open-source repositories and operator notes.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Visit <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Visit <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -564,7 +545,7 @@
               <p class="ew-plate-blurb">Carry three signals across a curved neon city in a compact browser-first delivery game.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Begin <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Begin <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>
@@ -574,7 +555,7 @@
             <a class="ew-plate-link" href="experiments/" aria-label="Open Elusion Works experiments"></a>
             <div class="ew-plate-media">
               <div class="ew-plate-frame">
-                <img class="ew-experiments-poster" src="assets/img/frontdoor/interactive-experiments.svg" alt="" width="1200" height="650" loading="lazy" decoding="async" />
+                <img class="ew-experiments-poster" src="demos/exploded-views/thumbnail.webp" alt="" width="1200" height="675" loading="lazy" decoding="async" />
                 <span class="ew-plate-sheen" aria-hidden="true"></span>
               </div>
             </div>
@@ -587,7 +568,7 @@
               <p class="ew-plate-blurb">Try browser experiments in motion, data and interactive storytelling.</p>
               <div class="ew-plate-footer">
                 <span class="ew-mono ew-plate-family">Elusion Works</span>
-                <span class="ew-plate-cta">Open <span class="ew-cta-arrow">-&gt;</span></span>
+                <span class="ew-plate-cta">Open <span class="ew-cta-arrow" aria-hidden="true">→</span></span>
               </div>
             </div>
           </article>

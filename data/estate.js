@@ -197,8 +197,8 @@ export const estateItems = [
     tags: ["prototypes", "interactive", "future"],
     sectionOrder: 2,
     media: {
-      src: "assets/showcase/interactive-experiments.svg",
-      alt: "Abstract poster for Interactive Experiments with layered prototype scenes.",
+      src: "demos/exploded-views/thumbnail.webp",
+      alt: "Exploded Views experiment showing the stages of a turbofan teardown.",
     },
   },
 ];

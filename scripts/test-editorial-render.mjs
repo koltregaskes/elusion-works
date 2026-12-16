@@ -42,7 +42,7 @@ try {
   const cover = first.locator('img');
   assert.ok(await cover.evaluate(async image => {
    await image.decode();
-   return image.naturalWidth > 0 && getComputedStyle(image).objectFit === 'contain';
+   return image.naturalWidth > 0 && getComputedStyle(image).objectFit === 'cover';
   }), `First preview loads in its frame at ${width}px`);
   if (width === 390 || width === 1440) {
    const action = await first.locator('.ew-plate-cta').evaluate(element => ({
@@ -54,6 +54,10 @@ try {
    assert.ok(action.size >= 14, `Open text is readable at ${width}px`);
   }
  }
- const posterFit = await cabinet.locator('.ew-experiments-poster').evaluate(image => getComputedStyle(image).objectFit);
- assert.equal(posterFit, 'contain', 'Interactive Experiments shows the whole artwork');
+ const experimentPreview = cabinet.locator('.ew-experiments-poster');
+ assert.equal(await experimentPreview.getAttribute('src'), 'demos/exploded-views/thumbnail.webp');
+ const theme = page.getByRole('button', {name: 'Switch colour theme'});
+ assert.equal(await theme.evaluate(button => button.closest('header') !== null), true, 'Theme control stays inside the header');
+ await theme.click();
+ assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
 } finally {await browser.close();}
