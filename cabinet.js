@@ -88,7 +88,8 @@ function renderEstatePlate(plate, item) {
   action.append(`${estateActionLabel(item)} `);
   const arrow = document.createElement("span");
   arrow.className = "ew-cta-arrow";
-  arrow.textContent = "->";
+  arrow.setAttribute("aria-hidden", "true");
+  arrow.textContent = "→";
   action.append(arrow);
   footer.append(family, action);
 
@@ -106,7 +107,11 @@ function renderEstatePlates() {
 function applyTheme(theme) {
   const next = theme === "light" ? "light" : "dark";
   root.setAttribute("data-theme", next);
-  localStorage.setItem("ew-theme", next);
+  try {
+    localStorage.setItem("ew-theme", next);
+  } catch {
+    // The theme remains usable when the browser blocks storage.
+  }
 
   const button = document.querySelector("[data-theme-toggle]");
   const icon = button?.querySelector(".ew-theme-toggle-icon");
@@ -123,7 +128,12 @@ function applyTheme(theme) {
 }
 
 function setupThemeToggle() {
-  const saved = localStorage.getItem("ew-theme");
+  let saved;
+  try {
+    saved = localStorage.getItem("ew-theme");
+  } catch {
+    // Fall back to the default theme when preferences cannot be read.
+  }
   applyTheme(saved === "light" ? "light" : "dark");
 
   const button = document.querySelector("[data-theme-toggle]");

@@ -9,7 +9,7 @@ try {
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url());
   if(u.hostname!=='ew.test')return route.abort();
-  const file=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));
+  const file=path.resolve(root,'.'+(u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname));
   if(!file.startsWith(root+path.sep))return route.abort();
   try {await route.fulfill({path:file});}catch{await route.fulfill({status:404,body:''});}
  });
@@ -23,7 +23,7 @@ try {
  assert.deepEqual(links, feed.items.map(row => row.href));
  console.log('Rendered studio activity links, date and archive controls agree with the published feed.');
 
- const cabinet = page.locator('.ew-cabinet-grid .ew-plate');
+ const cabinet = page.locator('.ew-project-grid .ew-plate');
  assert.equal(await cabinet.count(), 13);
  for (const width of [390, 768, 1440]) {
   const height = width === 390 ? 844 : 900;
@@ -38,6 +38,10 @@ try {
    return horizontal > 1 && vertical > 1 ? [card.querySelector('.ew-plate-name').textContent] : [];
   }));
   assert.deepEqual(overlaps, [], `Card media overlaps text at ${width}px`);
+  const workflowFits = await cabinet.locator('.ew-pipeline-poster').evaluateAll(
+   images => images.map(image => getComputedStyle(image).objectFit),
+  );
+  assert.deepEqual(workflowFits, ['contain', 'contain', 'contain'], `Workflow illustrations stay in frame at ${width}px`);
   const first = cabinet.first();
   const cover = first.locator('img');
   assert.ok(await cover.evaluate(async image => {
@@ -58,6 +62,29 @@ try {
  assert.equal(await experimentPreview.getAttribute('src'), 'demos/exploded-views/thumbnail.webp');
  const theme = page.getByRole('button', {name: 'Switch colour theme'});
  assert.equal(await theme.evaluate(button => button.closest('header') !== null), true, 'Theme control stays inside the header');
- await theme.click();
+ await theme.focus();
+ await page.keyboard.press('Enter');
  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+ const experiment = page.getByRole('link', {name: 'Open Elusion Works experiments'});
+ await experiment.focus();
+ await Promise.all([page.waitForURL('https://ew.test/experiments/'), page.keyboard.press('Enter')]);
+ await page.getByRole('heading', {name: 'Experiments in motion, data and storytelling.'}).waitFor();
+
+ await page.setViewportSize({width: 390, height: 844});
+ await page.goto('https://ew.test/demos/', {waitUntil: 'load'});
+ const golden = page.locator('.ew-demo-card img[src^="golden/"]');
+ const cartridge = page.locator('.ew-demo-card img[src^="last-cartridge/"]');
+ assert.equal(await golden.evaluate(image => getComputedStyle(image).objectPosition), '50% 30%');
+ assert.equal(await cartridge.evaluate(image => getComputedStyle(image).objectPosition), '50% 12%');
+ assert.equal(await golden.evaluate(image => getComputedStyle(image.closest('.ew-plate')).display), 'flex');
+
+ await page.addInitScript(() => {
+  Object.defineProperty(window, 'localStorage', {
+   get() { throw new DOMException('Storage blocked for this check', 'SecurityError'); },
+  });
+ });
+ await page.goto('https://ew.test/', {waitUntil: 'load'});
+ await theme.focus();
+ await page.keyboard.press('Enter');
+ assert.equal(await page.locator('html').getAttribute('data-theme'), 'light', 'Theme works without browser storage');
 } finally {await browser.close();}
