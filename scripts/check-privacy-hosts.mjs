@@ -1,9 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {fileURLToPath,pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
 import {sourceReferences,referenceContexts} from './privacy-source-references.mjs';
 import {backstopHosts,validateMentions} from './privacy-backstop.mjs';
 import {decodeDataURL,MAX_DOCUMENT_DEPTH} from './privacy-data-documents.mjs';
+const modulePath = await fs.realpath(fileURLToPath(import.meta.url));
 function referenceEvidence(references,{baseURL,sweep=false},depth=0) {
     if(depth>MAX_DOCUMENT_DEPTH)throw Error('Nested document exceeds the inspection limit');
     let base;
@@ -76,8 +77,11 @@ export async function inspectPrivacyHosts(root,{onFile=()=>{}}={}) {
   let siteBase;
   try {siteBase=new URL(JSON.parse(await fs.readFile(path.join(root,'seo-config.json'),'utf8')).base);}
   catch(error){if(error.code!=='ENOENT')throw error;siteBase=new URL('https://elusionworks.com/');}
+  const mentionsRoot = path.basename(path.resolve(root)) === '_site'
+    ? path.join(path.dirname(modulePath), '..')
+    : root;
   let mentions=[];
-  try {mentions=validateMentions(JSON.parse(await fs.readFile(path.basename(path.resolve(root))==='_site'?fileURLToPath(new URL('../privacy-non-request-mentions.json',import.meta.url)):path.join(root,'privacy-non-request-mentions.json'),'utf8')));}
+  try {mentions=validateMentions(JSON.parse(await fs.readFile(path.join(mentionsRoot,'privacy-non-request-mentions.json'),'utf8')));}
   catch(error){if(error.code!=='ENOENT')throw Error('Cannot validate non-request mention allowlist');}
   const files=[],errors=[],used=new Set(),observed={loads:new Set(),navigation:new Set(),mentions:new Set()};
   async function walk(dir){for(const e of await fs.readdir(dir,{withFileTypes:true})){
@@ -111,8 +115,9 @@ export async function inspectPrivacyHosts(root,{onFile=()=>{}}={}) {
   for(const m of mentions)if(!used.has(m))errors.push(m.file+': unused or active non-request mention entry '+m.host);
   return {files:files.length,hosts:allowed.size,errors,observed:Object.fromEntries(Object.entries(observed).map(([k,v])=>[k,[...v].sort()]))};
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  try {const r=await inspectPrivacyHosts(path.resolve(process.argv[2]||path.join(path.dirname(fileURLToPath(import.meta.url)),'../_site')));
+const entryPath = process.argv[1] ? await fs.realpath(process.argv[1]).catch(() => null) : null;
+if(entryPath === modulePath){
+  try {const r=await inspectPrivacyHosts(path.resolve(process.argv[2]||path.join(path.dirname(modulePath),'../_site')));
     console.log(`Privacy host check: ${r.files} public files, ${r.hosts} resource hosts, ${r.errors.length} failures`);
     if(r.errors.length){console.error(r.errors.join('\n'));process.exitCode=1;}
   }catch{console.error('Privacy host check failed: cannot inspect public references');process.exitCode=1;}
