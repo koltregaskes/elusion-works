@@ -3,7 +3,8 @@ name: Release gate (pre-promotion preview check)
 # Holds a bad release before the first visitor: builds the exact artifact the
 # Pages deploy would publish, serves it on loopback, and runs the shared
 # estate gate (journeys, freshness, rendering) against it.
-# Requires koltregaskes/ai-resource-hub#216 (the gate itself) to be on main.
+# Gate pinned to the ai-resource-hub#216 head SHA so this check runs today;
+# switch ref to main once #216 merges.
 
 on:
   pull_request:
@@ -53,7 +54,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: koltregaskes/ai-resource-hub
-          ref: main
+          ref: 81496a9cea9e11e441fdae6b2baa37873f20538b
           path: .release-gate
           sparse-checkout: shared/website-tools/release-gate
           sparse-checkout-cone-mode: true
