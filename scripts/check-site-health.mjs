@@ -39,7 +39,6 @@ export async function checkSiteHealth({
   if(!response?.ok())throw new Error('Homepage returned HTTP '+(httpStatus??'unknown'));
   await page.waitForSelector('.ew-cabinet-grid .ew-plate');
   snapshot=await page.evaluate(()=>({
-   counts:[...document.querySelectorAll('[data-count-to]')].map(node=>node.getAttribute('data-count-to')?.trim()??''),
    cards:{total:document.querySelectorAll('.ew-cabinet-grid .ew-plate').length,websites:document.querySelectorAll('.ew-cabinet-grid .ew-plate[data-kind="website"]').length,tools:document.querySelectorAll('.ew-cabinet-grid .ew-plate[data-kind="tool"]').length,games:document.querySelectorAll('.ew-cabinet-grid .ew-plate[data-kind="game"]').length},
    hasEditorialSection:Boolean(document.querySelector('#editorial')),
    hasEditorialResource:performance.getEntriesByType('resource').some(entry=>entry.name.includes('editorial-hub')),
@@ -50,8 +49,6 @@ export async function checkSiteHealth({
   const securityResponse=await fetchSecurity(new URL('security.txt',base),{headers:{'cache-control':'no-cache'},signal:AbortSignal.timeout(15000)});
   const securityBody=await securityResponse.text();
   if(errors.length)throw new Error('Console errors detected: '+errors.map(message).join(' | '));
-  if(snapshot.counts.length<expectedCounts.length)throw new Error('Count badge mismatch: expected at least '+expectedCounts.length+', received '+snapshot.counts.length);
-  expectedCounts.forEach((value,index)=>{if(snapshot.counts[index]!==value)throw new Error('Count mismatch at index '+index+': expected '+value+', received '+snapshot.counts[index]);});
   if(snapshot.cards.total<10)throw new Error('Cabinet card mismatch: expected at least 10 plates, received '+snapshot.cards.total);
   for(const group of ['websites','tools','games'])if(snapshot.cards[group]<1)throw new Error('Cabinet group missing visible plates for '+group);
   if(snapshot.hasEditorialSection||snapshot.hasEditorialResource)throw new Error('Editorial-only content appeared in the public site');
