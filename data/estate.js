@@ -181,7 +181,7 @@ export const estateItems = [
     sectionOrder: 1,
     featured: true,
     media: {
-      src: "demos/cyberpunk-messenger/thumbnail.png",
+      src: "demos/cyberpunk-messenger/thumbnail.webp",
       alt: "Cyberpunk Messenger gameplay with the courier crossing Lantern Ward.",
     },
   },
