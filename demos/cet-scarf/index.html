@@ -73,8 +73,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 <main>
  <div class="top">
   <div class="kicker">Each scarf: 92 rows, one per year. Each row: 12 stitches, Jan to Dec.</div>
-  <div class="seg" role="tablist">
-   <button class="on" data-m="anom">Anomaly</button><button data-m="abs">Raw °C</button><button data-m="season">Winters only</button>
+  <div class="seg" role="group" aria-label="Colour by">
+   <button class="on" aria-pressed="true" data-m="anom">Anomaly</button><button aria-pressed="false" data-m="abs">Raw °C</button><button aria-pressed="false" data-m="season">Winters only</button>
   </div>
  </div>
  <div class="rail"></div>
@@ -160,7 +160,7 @@ stage.addEventListener('pointermove',e=>{const b=stage.getBoundingClientRect();c
   document.getElementById('rk').textContent=MN[h.m]+' '+(Y0+h.y);document.getElementById('rb').textContent=v.toFixed(1)+' °C';
  }else tip.style.opacity=0;draw()});
 stage.addEventListener('pointerleave',()=>{hover=null;tip.style.opacity=0;draw()});
-document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');mode=b.dataset.m;draw()});
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));mode=b.dataset.m;draw()});
 function birth(){const y=parseInt(document.getElementById('by').value,10);const v=document.getElementById('verdict');
  if(!(y>=Y0&&y<=Y0+NY-2)){v.textContent='Pick a year between 1659 and '+(Y0+NY-2)+'.';hl=-1;draw();return}
  hl=y-Y0;const a=ANN[hl],now=mean(2016,2025),w=y>1990?null:mean(y,Math.min(y+9,1990));

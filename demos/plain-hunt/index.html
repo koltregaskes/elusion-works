@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&family=Martian+Mono:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#eceee8;--ink:#141414;--red:#c8102e;--blue:#1f4fa3;--mid:#6c6f68;--rule:#c9ccc3}
+:root{--paper:#eceee8;--ink:#141414;--red:#c8102e;--blue:#1f4fa3;--mid:#5c5f58;--rule:#c9ccc3}
 *{box-sizing:border-box;margin:0}
 html,body{background:var(--paper);color:var(--ink);font-family:"Familjen Grotesk",system-ui,sans-serif;overflow-x:hidden}
 body{min-height:100vh;background-image:linear-gradient(var(--rule) 1px,transparent 1px);background-size:100% 32px;background-position:0 -1px}
@@ -109,10 +109,12 @@ let me=2, interval=230, playing=false, t0=0, actx=null, blows=[], myTimes=[], ra
 const $=id=>document.getElementById(id);
 // ---------- audio: bell synth from partials ----------
 const FREQ={1:880,2:784,3:698.5,4:659.3,5:587.3,6:523.3}; // C major tenor in C5-ish (light ring of six)
-function bell(b,when,gain=0.32){if(!actx)return;const f=FREQ[b]*0.5;const parts=[[0.5,.22,4.2],[1,.35,3],[1.183,.28,2.4],[1.506,.14,1.8],[2,.55,1.6],[2.514,.12,1],[2.662,.1,.9],[3.011,.08,.7]];
- const out=actx.createGain();out.gain.value=gain;out.connect(master);
+function bell(b,when,gain=0.32,dest=master){if(!actx)return;const f=FREQ[b]*0.5;const parts=[[0.5,.22,4.2],[1,.35,3],[1.183,.28,2.4],[1.506,.14,1.8],[2,.55,1.6],[2.514,.12,1],[2.662,.1,.9],[3.011,.08,.7]];
+ const out=actx.createGain();out.gain.value=gain;out.connect(dest);
  parts.forEach(([r,a,d])=>{const o=actx.createOscillator();o.type='sine';o.frequency.value=f*r;const g=actx.createGain();g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(a,when+.004);g.gain.exponentialRampToValueAtTime(.0001,when+d);o.connect(g);g.connect(out);o.start(when);o.stop(when+d+.05)})}
-let master;
+let master, band=null, touchTimers=[];
+// A touch owns its band bus and timers, so stopping silences it and no old callback reaches the next one.
+function stopTouch(){playing=false;touchTimers.forEach(clearTimeout);touchTimers=[];if(band){band.disconnect();band=null}}
 function ensureAudio(){if(actx)return;actx=new (window.AudioContext||window.webkitAudioContext)();master=actx.createGain();master.gain.value=.8;const comp=actx.createDynamicsCompressor();master.connect(comp);comp.connect(actx.destination)}
 // ---------- timing ----------
 function buildSchedule(){schedule=[];let t=0;TOUCH.forEach((row,ri)=>{if(ri%2===0&&ri>0)t+=interval; // handstroke gap
@@ -150,12 +152,12 @@ function drawGrid(now){const r=GR||(GR=sizeCanvas(gc));const W=r.width,H=r.heigh
  // my blow marks
  myTimes.forEach(m=>{if(m.row==null)return;const x=x0+m.place*colW+colW/2+(m.err/interval)*colW,y=y0+m.row*rowH+rowH/2;gx.fillStyle=Math.abs(m.err)<45?'#1f4fa3':'#c8102e';gx.beginPath();gx.arc(x,y-11,2.6,0,7);gx.fill()});
  // place header
- gx.font='600 10px "Martian Mono",monospace';gx.fillStyle='#6c6f68';
+ gx.font='600 10px "Martian Mono",monospace';gx.fillStyle='#5c5f58';
  // legend
  if(!narrow){gx.textAlign='left';const lx=x0+gridW+40;gx.fillStyle='#141414';gx.font='600 11px "Martian Mono",monospace';gx.fillText('LEAD \u2192 BACK',lx,y0+12);
   gx.font='400 12px "Familjen Grotesk"';gx.fillStyle='#1f4fa3';gx.fillRect(lx,y0+32,22,3);gx.fillStyle='#141414';gx.fillText('your bell, the '+me,lx+30,y0+37);
   gx.fillStyle='rgba(200,16,46,.6)';gx.fillRect(lx,y0+52,22,2);gx.fillStyle='#141414';gx.fillText('the treble',lx+30,y0+57);
-  gx.fillStyle='#6c6f68';gx.font='400 11px "Martian Mono",monospace';
+  gx.fillStyle='#5c5f58';gx.font='400 11px "Martian Mono",monospace';
   ['Rows alternate handstroke','and backstroke. Shaded','rows are handstrokes.','','Dots above a number are','your blows: blue is good,','red is clipping or late.'].forEach((s,i)=>gx.fillText(s,lx,y0+90+i*16))}
 }
 // ---------- strike chart ----------
@@ -166,13 +168,13 @@ function drawStrike(){const r=sizeCanvas(sc);const W=r.width,H=r.height;sx.clear
  const n=TOUCH.length;myTimes.forEach((m,i)=>{const x=20+(m.row??i)/(n-1)*(W-30);const y=H/2+Math.max(-1,Math.min(1,m.err/interval))*(H/2-10);
   sx.fillStyle=Math.abs(m.err)<45?'#1f4fa3':'#c8102e';sx.fillRect(x-3,y-3,6,6)})}
 // ---------- game loop ----------
-function start(){ensureAudio();if(actx.state==='suspended')actx.resume();myTimes=[];blows=[];const total=buildSchedule();
+function start(){stopTouch();ensureAudio();band=actx.createGain();band.connect(master);if(actx.state==='suspended')actx.resume();myTimes=[];blows=[];const total=buildSchedule();
  t0=actx.currentTime+1.6;playing=true;curRow=0;
- schedule.forEach(s=>{if(s.bell!==me)bell(s.bell,t0+s.t/1000)});
+ schedule.forEach(s=>{if(s.bell!==me)bell(s.bell,t0+s.t/1000,0.32,band)});
  call('Captain','Look to. Treble\u2019s going\u2026 she\u2019s gone.');
  const marks=[[START_METHOD,'Go Plain Hunt!'],[END_METHOD,'That\u2019s all.'],[TOUCH.length-1,'Stand next.']];
- marks.forEach(([ri,txt])=>{const s=schedule.find(s=>s.row===ri);setTimeout(()=>playing&&call('Conductor',txt),(t0-actx.currentTime)*1000+s.t-interval*5)});
- setTimeout(()=>{finish()},(t0-actx.currentTime)*1000+total+600);
+ marks.forEach(([ri,txt])=>{const s=schedule.find(s=>s.row===ri);touchTimers.push(setTimeout(()=>playing&&call('Conductor',txt),(t0-actx.currentTime)*1000+s.t-interval*5))});
+ touchTimers.push(setTimeout(()=>{finish()},(t0-actx.currentTime)*1000+total+600));
  $('verdict').innerHTML='The band rings every bell except yours. Strike in your place: the gap between blows is <b>'+interval+' ms</b>.';loop()}
 function call(tag,txt){$('calltag').textContent=tag;$('call').textContent=txt}
 function loop(){cancelAnimationFrame(raf);const f=()=>{if(!playing)return;const now=(actx.currentTime-t0)*1000;drawGrid(now);raf=requestAnimationFrame(f)};f()}
@@ -186,7 +188,7 @@ function updateScore(){const errs=myTimes.map(m=>Math.abs(m.err));const mean=err
  const v=mean<25?'Lovely striking. You could ring this for a wedding.':mean<45?'Good, steady striking. A touch of clipping now and then.':mean<80?'Getting there. Watch the handstroke gap.':'Plenty of clashes. Slow it down and listen to the bell before yours.';$('verdict').textContent=v}
 function finish(){playing=false;call('Captain','Stand. Thank you, everyone.');drawGrid();const missed=schedule.filter(s=>s.bell===me).length-myTimes.length;if(missed>0)$('verdict').textContent+=` You missed ${missed} of ${schedule.filter(s=>s.bell===me).length} blows.`}
 // ---------- controls ----------
-$('go').onclick=()=>{if(playing){playing=false;call('Captain','Stand. Let\u2019s go again.');return}start()};
+$('go').onclick=()=>{if(playing){stopTouch();call('Captain','Stand. Let\u2019s go again.');return}start()};
 document.querySelectorAll('#pick button').forEach(b=>b.onclick=()=>{if(playing)return;document.querySelectorAll('#pick button').forEach(x=>x.classList.remove('on'));b.classList.add('on');me=+b.dataset.b;$('capbell').textContent=me===1?'treble':me===6?'tenor':me;myTimes=[];drawGrid();drawStrike()});
 function pace(){const blowsPerChange=N+.5;const sec=interval/1000*blowsPerChange*5040;const h=Math.floor(sec/3600),m=Math.round(sec%3600/60);$('pace').textContent=h+' h '+String(m).padStart(2,'0')+' m';const g=$('gap');if(g)g.textContent=interval+' ms'}
 $('slow').onclick=()=>{if(!playing){interval=Math.min(400,interval+25);pace()}};$('fast').onclick=()=>{if(!playing){interval=Math.max(160,interval-25);pace()}};

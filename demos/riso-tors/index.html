@@ -25,7 +25,7 @@ body{min-height:100vh;background:
 .brand{font:400 30px/0.95 "Bowlby One";letter-spacing:.01em;text-transform:uppercase}
 .brand span{color:#ff48b0}
 .sub{font:400 12px/1.6 "DM Mono",monospace;color:#a9a9a9}
-.lab{font:500 10px "DM Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#8c8c8c;margin-bottom:10px}
+.lab{font:500 10px "DM Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#a0a0a0;margin-bottom:10px}
 .drums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .drum{aspect-ratio:1;border-radius:50%;border:2px solid transparent;cursor:pointer;position:relative;padding:0;background:none}
 .drum i{position:absolute;inset:5px;border-radius:50%;display:block}
@@ -55,9 +55,9 @@ button.b:hover{background:#eee;color:#111}
   <div><div class="brand">Tor <span>Press</span></div><p class="sub" style="margin-top:10px">Two drums, one master, slightly off register. Every pull is a new view of a Dartmoor tor in an edition of fifty.</p></div>
   <div><div class="lab">Ink drums · <span id="pairname" style="color:#eee">Blue over Fluoro Pink</span></div>
    <div class="drums" id="drums"></div></div>
-  <div style="margin-top:8px"><div class="row"><span>Misregistration</span><span id="mrv">3 mm</span></div><input type="range" id="mr" min="0" max="8" value="3"></div>
-  <div><div class="row"><span>Halftone screen</span><span id="lpv">55 lpi</span></div><input type="range" id="lp" min="30" max="85" value="55"></div>
-  <div><div class="row"><span>Ink coverage</span><span id="icv">Heavy</span></div><input type="range" id="ic" min="0" max="2" value="2"></div>
+  <div style="margin-top:8px"><div class="row"><span>Misregistration</span><span id="mrv">3 mm</span></div><input type="range" id="mr" aria-label="Misregistration" min="0" max="8" value="3"></div>
+  <div><div class="row"><span>Halftone screen</span><span id="lpv">55 lpi</span></div><input type="range" id="lp" aria-label="Halftone screen" min="30" max="85" value="55"></div>
+  <div><div class="row"><span>Ink coverage</span><span id="icv">Heavy</span></div><input type="range" id="ic" aria-label="Ink coverage" min="0" max="2" value="2"></div>
   <div class="btns"><button class="b main" id="pull">Pull a print</button><button class="b" id="same">Re-ink</button><button class="b" id="save">Save PNG</button></div>
   <div class="log" id="log"></div>
  </aside>

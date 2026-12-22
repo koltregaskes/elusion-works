@@ -15,7 +15,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:
 nav .mark{font:800 15px Archivo;font-variation-settings:"wdth" 125;letter-spacing:.02em}
 nav .links{display:flex;gap:26px}
 nav .bag{border:1px solid currentColor;padding:7px 11px;border-radius:999px}
-.hero{position:relative;height:100vh;min-height:680px;overflow:hidden;cursor:crosshair;touch-action:none;background:
+.hero{position:relative;height:100vh;min-height:680px;overflow:hidden;cursor:crosshair;background:
  radial-gradient(ellipse 60% 40% at var(--lx) calc(var(--ly) + 8%),rgba(255,217,163,.16),transparent 70%),var(--bg)}
 .lampbox{position:absolute;inset:0;z-index:1}
 .desk{position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(#2e2924,#1f1c19);border-top:1px solid #3a342d}
@@ -72,6 +72,7 @@ footer{border-top:1px solid #2f2b26;padding:28px 36px;display:flex;justify-conte
  .parts{grid-template-columns:1fr 1fr}.part:nth-child(2){border-right:0}
  .note,.spec{grid-column:1/-1}
 }
+#lampbox,#lamp{touch-action:none}
 </style>
 </head>
 <body>
@@ -169,8 +170,8 @@ function draw(){const {s,base,L1,L2}=dims;const col=FIN[fin][1];svg.innerHTML=''
 }
 function setTarget(px,py){const r=box.getBoundingClientRect();target.x=Math.max(20,Math.min(dims.W-20,px-r.left));target.y=Math.max(40,Math.min(dims.deskY+20,py-r.top))}
 let dragging=false;
-hero.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;dragging=true;setTarget(e.clientX,e.clientY)});
-addEventListener('pointermove',e=>{if(dragging)setTarget(e.clientX,e.clientY)});addEventListener('pointerup',()=>dragging=false);
+hero.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;if(e.pointerType!=='mouse'&&!box.contains(e.target))return;dragging=true;setTarget(e.clientX,e.clientY)});
+addEventListener('pointermove',e=>{if(dragging)setTarget(e.clientX,e.clientY)});addEventListener('pointerup',()=>dragging=false);addEventListener('pointercancel',()=>dragging=false);
 function tick(){cur.x+=(target.x-cur.x)*.14;cur.y+=(target.y-cur.y)*.14;draw();requestAnimationFrame(tick)}
 function home(){measure();const c=document.querySelector('h1').getBoundingClientRect(),r=box.getBoundingClientRect();
  if(dims.mobile){target={x:dims.W*.72,y:dims.deskY-10}}else{target={x:c.left-r.left+c.width*.22,y:c.top-r.top+c.height*.75}}}

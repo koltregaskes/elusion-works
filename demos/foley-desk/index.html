@@ -84,7 +84,7 @@ body{min-height:100vh;padding:26px;background:radial-gradient(1000px 500px at 20
  <div class="grid">
   <div class="left">
    <div class="lab"><span>Describe the scene</span><span id="count">0 layers</span></div>
-   <div class="prompt"><div class="hl" id="hl"></div><textarea id="p" rows="3" spellcheck="false">Wet night on the harbour wall at Whitby. Light rain, waves slapping below, a loose halyard clanking on a mast, and gulls somewhere out in the dark.</textarea>
+   <div class="prompt"><div class="hl" id="hl"></div><textarea id="p" aria-label="Describe the scene" rows="3" spellcheck="false">Wet night on the harbour wall at Whitby. Light rain, waves slapping below, a loose halyard clanking on a mast, and gulls somewhere out in the dark.</textarea>
     <div class="prow"><div class="chips"><button class="chip" data-p="Bonfire night on Hampstead Heath. A crackling fire, wind in the trees and footsteps on gravel.">Bonfire night</button><button class="chip" data-p="Dawn in a Cotswold garden. Birdsong, a gentle breeze and a church clock ticking somewhere indoors.">Cotswold dawn</button><button class="chip" data-p="A stormy cliff path in Cornwall. Strong wind, heavy rain and big waves breaking on the rocks.">Cornish storm</button></div><button class="gen" id="gen">Generate layers ↵</button></div>
    </div>
    <div class="tracks" id="tracks"></div>
@@ -121,7 +121,7 @@ function parse(text){const t=text.toLowerCase();const found=[];const marks=[];
 function autosize(){const ta=$('p');ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'}
 function highlight(){autosize();const text=$('p').value;const{marks}=parse(text);marks.sort((a,b)=>a[0]-b[0]);let out='',i=0;const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  marks.forEach(([a,b])=>{if(a<i)return;out+=esc(text.slice(i,a))+'<mark>'+esc(text.slice(a,b))+'</mark>';i=b});out+=esc(text.slice(i));$('hl').innerHTML=out+'\n'}
-function generate(){const{found,level}=parse($('p').value);stopAudio();const POS={rain:[.5,.35],waves:[.3,.7],wind:[.7,.4],fire:[.5,.82],steps:[.62,.86],halyard:[.78,.55],gulls:[.2,.18],birds:[.25,.3],clock:[.82,.75]};layers=found.map((k,i)=>({k,vol:k==='waves'||k==='rain'?level:.7,mute:false,solo:false,seed:i*97+7,x:POS[k][0],y:POS[k][1]}));renderTracks();renderStage();if(playing)startAudio()}
+function generate(){const{found,level}=parse($('p').value);const wasPlaying=playing;stopAudio();const POS={rain:[.5,.65],waves:[.3,.30],wind:[.7,.60],fire:[.5,.18],steps:[.62,.14],halyard:[.78,.45],gulls:[.2,.82],birds:[.25,.70],clock:[.82,.25]};layers=found.map((k,i)=>({k,vol:k==='waves'||k==='rain'?level:.7,mute:false,solo:false,seed:i*97+7,x:POS[k][0],y:POS[k][1]}));renderTracks();renderStage();if(wasPlaying)startAudio()}
 function renderTracks(){const box=$('tracks');box.innerHTML='';$('count').textContent=layers.length+' layer'+(layers.length===1?'':'s');
  if(!layers.length){box.innerHTML='<div class="empty">No sound words found yet. Try rain, waves, wind, fire, footsteps, gulls, birdsong or a clock.</div>';return}
  layers.forEach((L,i)=>{const d=document.createElement('div');d.className='trk';d.style.animationDelay=(i*70)+'ms';const lib=LIB[L.k];
@@ -161,8 +161,8 @@ function build(L){const g=actx.createGain();const pan=actx.createStereoPanner();
  case'birds':every(900,()=>{const f=2600+Math.random()*2400;for(let i=0;i<2+Math.random()*4;i++)setTimeout(()=>tone(g,f,.09,.06,'sine',f*(1.2+Math.random()*.5)),i*85)},900);break;
  case'clock':every(1000,()=>{tone(g,1800,.03,.25,'triangle');burst(g,.02,3500,6,.3)});break}
 }
-function place(L){if(!L.pan)return;L.pan.pan.setTargetAtTime((L.x-.5)*1.8,actx.currentTime,.05);L.lp.frequency.setTargetAtTime(16000*Math.pow(.12,1-L.y),actx.currentTime,.05)}
-function dist(L){return .35+.65*L.y}
+function place(L){if(!L.pan)return;L.pan.pan.setTargetAtTime((L.x-.5)*1.8,actx.currentTime,.05);L.lp.frequency.setTargetAtTime(16000*Math.pow(.12,L.y),actx.currentTime,.05)}
+function dist(L){return .35+.65*(1-L.y)}
 function applyGains(){const anySolo=layers.some(l=>l.solo);layers.forEach(L=>{if(!L.gain)return;const on=!L.mute&&(!anySolo||L.solo);L.gain.gain.setTargetAtTime(on?L.vol*dist(L):0,actx.currentTime,.05)});renderWaves()}
 function renderStage(){const st=$('stage');st.querySelectorAll('.dotl').forEach(n=>n.remove());layers.forEach(L=>{const d=document.createElement('div');d.className='dotl';const col=LIB[L.k].col;d.style.color=col;d.innerHTML=`<b style="background:${col}"></b><span>${LIB[L.k].name}</span>`;const pos=()=>{d.style.left=(L.x*100)+'%';d.style.top=(8+(1-L.y)*80)+'%'};pos();
  d.onpointerdown=e=>{d.setPointerCapture(e.pointerId);const r=st.getBoundingClientRect();d.onpointermove=ev=>{L.x=Math.max(.04,Math.min(.96,(ev.clientX-r.left)/r.width));L.y=Math.max(0,Math.min(1,1-((ev.clientY-r.top)/r.height-.08)/.8));pos();if(L.pan){place(L);applyGains()}}};d.onpointerup=()=>{d.onpointermove=null};st.appendChild(d)})}
