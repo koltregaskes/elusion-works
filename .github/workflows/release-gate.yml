@@ -1,0 +1,77 @@
+name: Release gate (pre-promotion preview check)
+
+# Holds a bad release before the first visitor: builds the exact artifact the
+# Pages deploy would publish, serves it on loopback, and runs the shared
+# estate gate (journeys, freshness, rendering) against it.
+# Gate pinned to the ai-resource-hub#216 head SHA so this check runs today;
+# switch ref to main once #216 merges.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install deps and build site bundle
+        run: |
+          npm ci --ignore-scripts
+          python3 scripts/build-site.py
+      - name: Fall back to the published Orbit Census catalogue
+        run: |
+          # Mirrors pages.yml: a PR build has no cache, so reuse the published
+          # catalogue exactly as the deploy fallback does.
+          if [ ! -s _site/demos/orbit-census/data/catalog.json ]; then
+            curl -sfL -o _site/demos/orbit-census/data/catalog.json \
+              https://elusionworks.com/demos/orbit-census/data/catalog.json || true
+          fi
+
+      - name: Serve preview artifact
+        run: |
+          cd _site
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          sleep 1
+          curl -sf -o /dev/null http://127.0.0.1:8765/
+
+      - name: Checkout shared release gate
+        uses: actions/checkout@v6
+        with:
+          repository: koltregaskes/ai-resource-hub
+          ref: 1f7d4d007fcfe95c028ded1369126719a62a2664
+          path: .release-gate
+          sparse-checkout: shared/website-tools/release-gate
+          sparse-checkout-cone-mode: true
+          persist-credentials: false
+
+      - name: Run release gate against the preview
+        run: >
+          node .release-gate/shared/website-tools/release-gate/gate.mjs
+          --site elusion-works
+          --base http://127.0.0.1:8765
+          --stale warn
+          --report release-gate-report.json
+
+      - name: Upload gate report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-gate-report
+          path: release-gate-report.json
+          if-no-files-found: ignore
