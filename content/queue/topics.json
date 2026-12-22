@@ -1,0 +1,44 @@
+[
+  {
+    "day": 1,
+    "slug": "how-orbit-census-can-show-when-its-catalogue-was-last-refreshed",
+    "title": "How Orbit Census can show when its catalogue was last refreshed",
+    "source_to_consult": "data/feed.json"
+  },
+  {
+    "day": 2,
+    "slug": "how-to-make-a-system-state-legible-in-a-browser-demo",
+    "title": "How to make a system state legible in a browser demo",
+    "source_to_consult": "data/feed.json"
+  },
+  {
+    "day": 3,
+    "slug": "what-a-playable-prototype-shows-before-the-artwork-is-final",
+    "title": "What a playable prototype shows before the artwork is final",
+    "source_to_consult": "data/feed.json"
+  },
+  {
+    "day": 4,
+    "slug": "testing-an-interactive-experiment-with-keyboard-controls",
+    "title": "Testing an interactive experiment with keyboard controls",
+    "source_to_consult": "data/feed.json"
+  },
+  {
+    "day": 5,
+    "slug": "how-to-turn-a-simulation-into-a-readable-visual-story",
+    "title": "How to turn a simulation into a readable visual story",
+    "source_to_consult": "data/feed.json"
+  },
+  {
+    "day": 6,
+    "slug": "a-walkthrough-of-designing-an-accessible-motion-poster",
+    "title": "A walkthrough of designing an accessible motion poster",
+    "source_to_consult": "data/feed.json"
+  },
+  {
+    "day": 7,
+    "slug": "what-makes-a-gallery-of-experiments-easy-to-explore",
+    "title": "What makes a gallery of experiments easy to explore",
+    "source_to_consult": "data/feed.json"
+  }
+]
