@@ -54,7 +54,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: koltregaskes/ai-resource-hub
-          ref: 81496a9cea9e11e441fdae6b2baa37873f20538b
+          ref: 1f7d4d007fcfe95c028ded1369126719a62a2664
           path: .release-gate
           sparse-checkout: shared/website-tools/release-gate
           sparse-checkout-cone-mode: true
@@ -65,6 +65,7 @@ jobs:
           node .release-gate/shared/website-tools/release-gate/gate.mjs
           --site elusion-works
           --base http://127.0.0.1:8765
+          --stale warn
           --report release-gate-report.json
 
       - name: Upload gate report
