@@ -51,7 +51,7 @@ def main():
     wavn = os.path.join(out, tag + ".wav")
     loud = finish.normalise(wav, wavn)
     mov = os.path.join(out, tag + ".master.mov")
-    finish.master(frames, first, last, T.FPS, mov, holds=getattr(T, "HOLDS", ()))
+    finish.master(frames, first, last, T.FPS, mov, holds=getattr(T, "HOLDS", ()), look=getattr(T, "FINISH", None))
     mp4 = os.path.join(out, tag + ".mp4")
     finish.deliver(mov, wavn, mp4)
     rep = review.review(mp4, os.path.join(out, "review"), tag, mix_wav=wavn, transients_wav=wav.replace(".wav", ".transients.wav"),

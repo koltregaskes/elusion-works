@@ -927,6 +927,7 @@ def main():
     ap.add_argument("--threshold", type=float, default=0.0)
     ap.add_argument("--crop", default="")           # x0,x1,y0,y1 in 0..1 (border render)
     ap.add_argument("--save-blend", default="")
+    ap.add_argument("--allow-mixed", action="store_true")
     a = ap.parse_args(argv)
     f0, f1 = [int(x) for x in a.frames.split("-")]
     sc, rig, parts, L, cam, focus = build_scene(a.quality)
@@ -951,6 +952,14 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=a.save_blend)
     os.makedirs(a.out, exist_ok=True)
     exr_dir = os.path.join(a.out, "linear"); os.makedirs(exr_dir, exist_ok=True)
+    # one frame folder, one version of the picture: refuse to add frames from changed sources
+    stamp = os.path.join(a.out, "source.sha256")
+    now = source_hash()
+    if os.path.exists(stamp):
+        if open(stamp).read().strip() != now and not a.allow_mixed:
+            sys.exit("sources changed since the frames in %s were rendered; clear the folder or render to a new one" % a.out)
+    else:
+        open(stamp, "w").write(now)
     depth_mat = depth_material()
     for f in range(f0, f1 + 1, a.step):
         target = os.path.join(a.out, "f%04d.png" % f)
@@ -972,6 +981,25 @@ def main():
                             max_radius=110.0 * sc.render.resolution_percentage / 100.0)
         save_view(sc, out, target)
         print("RENDERED", f, flush=True)
+
+
+def source_hash():
+    """Hash of everything that decides this film's picture. Of the shared easing library only the
+    curves this film names are counted, so another film adding a curve does not disturb a render."""
+    import hashlib, json
+    h = hashlib.sha256()
+    text = b""
+    for path in (os.path.abspath(__file__), os.path.join(HERE, "timeline.py"),
+                 os.path.join(ROOT, "lib", "easing.py"), os.path.join(ROOT, "lib", "dof.py")):
+        data = open(path, "rb").read()
+        h.update(data)
+        text += data
+    lib = json.load(open(os.path.join(ROOT, "lib", "easing.json")))
+    for kind in ("bezier", "spring"):
+        for name in sorted(lib[kind]):
+            if ('"%s"' % name).encode() in text:
+                h.update(json.dumps([kind, name, lib[kind][name]], sort_keys=True).encode())
+    return h.hexdigest()
 
 
 def depth_material():

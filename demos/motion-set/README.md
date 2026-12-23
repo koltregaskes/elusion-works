@@ -7,10 +7,10 @@ looks at them.
 | # | Film | Discipline | Status |
 |---|------|------------|--------|
 | 1 | Axy Lusion object film | Photoreal 3D (Blender Cycles) | First sample: one final still and a three-second motion test |
-| 2 | Titles in ink and flat colour | Graphic novel, on twos | Not started |
-| 3 | Elusion Works ident | Kinetic type | Not started |
-| 4 | News Atlas explainer | Information design | Not started |
-| 5 | Rooms OS launch film | Interface | Not started |
+| 2 | Titles in ink and flat colour | Graphic novel, on twos | In progress on branch `quality/motion-ink-titles` |
+| 3 | Elusion Works ident | Kinetic type | In progress on branch `quality/motion-elusion-ident` |
+| 4 | News Atlas explainer | Information design | In progress on branch `quality/motion-atlas-explainer` |
+| 5 | Rooms OS launch film | Interface | In progress on branch `quality/motion-rooms-launch` |
 
 ## Build
 
@@ -33,7 +33,7 @@ back-to-back frames and `*-review.json`.
 - `lib/easing.json` is the only place a motion curve is defined. Films use curves by name.
 - `films/<name>/timeline.py` is the single clock for a film: shots, moves and sound cues in whole frames.
 - `films/<name>/scene.py` builds and renders the picture; `films/<name>/sound.py` synthesises the sound from the same timeline.
-- `lib/finish.py` finishes (halation, vignette, grain, dither), masters, normalises loudness and encodes.
+- `lib/finish.py` finishes (halation, vignette, grain, dither), masters, normalises loudness and encodes. A film can set `FINISH = {"grain": 0, "halation": 0, "vignette": 0}` (any subset) in its timeline for a clean finish; the dither always stays.
 - `lib/review.py` measures. Its thresholds are read-only once written.
 - `RIGHTS.md` lists everything not made here, with source and licence.
 
