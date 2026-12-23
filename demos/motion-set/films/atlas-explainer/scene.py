@@ -420,8 +420,8 @@ def placed_labels(kind, view):
             if not IN_INSET[i]:
                 codes += [c for c in (l["a"], l["b"]) if c not in codes]
         for cd in codes:
-            if in_inset(C[cd]["lon"], C[cd]["lat"]):
-                continue                                       # named inside the enlarged inset instead
+            if in_inset(C[cd]["lon"], C[cd]["lat"]) and not any(cd in (l["a"], l["b"]) and not IN_INSET[i] for i, l in enumerate(LINKS)):
+                continue                                       # named inside the enlarged inset only: no line on this map ends there
             x, y, m = view.pt(np.array([C[cd]["lon"]]), np.array([C[cd]["lat"]]))
             if m[0] > 0.05:
                 items.append(dict(id="country:" + cd, text=C[cd]["name"].replace(" ", "\n", 1) if len(C[cd]["name"]) > 11 else C[cd]["name"], x=x[0], y=y[0], gap=9.0))
@@ -446,6 +446,11 @@ def country_states(f):
 
 def leader_end(it):
     return min(max(it["x"], it["box"][0] + 5), it["box"][2] - 5), min(max(it["y"], it["box"][1] + 4), it["box"][3] - 4)
+
+
+def share_words():
+    r = META["top_links_events"] / META["cross_border"]
+    return ", about a quarter" if 0.225 <= r <= 0.275 else ", about a third" if 0.31 <= r <= 0.36 else ", about half" if 0.47 <= r <= 0.53 else ""
 
 
 WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"]
@@ -493,14 +498,14 @@ def draw_frame(f, scale=1.0):
 
     # ---- context lines (grey): the next busiest links
     link_on = [seg(f, T.link_start(i), T.link_start(i) + T.LINK_DRAW, "glide") for i in range(len(LINKS))]
-    ctx_a = seg(f, T.link_start(len(LINKS)) - 4, T.link_start(len(LINKS)) + 40, "drift") * (1 - 0.45 * sh)
+    ctx_a = seg(f, T.link_start(len(LINKS)) - 4, T.link_start(len(LINKS)) + 24, "drift") * (1 - 0.45 * sh)
     if ctx_a > 0:
         c.save(); c.clipPath(outline, doAntiAlias=True)
         p = skia.Path()
         for lon, lat, km, n in CTX:
             for l in view.lines(lon, lat):
                 poly(p, l)
-        c.drawPath(p, paint(INK["grey"], 0.62 * ctx_a, 1.0))
+        c.drawPath(p, paint(INK["grey"], 0.8 * ctx_a, 1.2))
         c.restore()
 
     # ---- circles: events placed at a city or landmark, area in proportion
@@ -730,7 +735,7 @@ def draw_frame(f, scale=1.0):
         if IN_INSET[i]:
             L.draw(c, log, "key:in:" + l["id"], "italic", "enlarged map", 20, COL_X + 54 + L.run("text", NAMES[l["id"]], 24).width + 14, y + 8,
                    INK["sepia_hi"], a * (1 - seg(f, fa, fa + 24, "drift")))
-    oa = seg(f, T.link_start(len(LINKS)) - 8, T.link_start(len(LINKS)) + 8, "drift") * (1 - seg(f, fa, fa + 24, "drift"))
+    oa = seg(f, T.link_start(len(LINKS)) - 4, T.link_start(len(LINKS)) + 24, "drift") * (1 - seg(f, fa, fa + 24, "drift"))   # arrives with the grey lines
     if oa > 0:
         y = row_y(len(LINKS)) - 6
         c.drawLine(COL_X, y, COL_X + 40, y, paint(INK["grey"], 0.8 * oa, 1.2, skia.Paint.kButt_Cap))
@@ -759,7 +764,7 @@ def draw_frame(f, scale=1.0):
         na = seg(f, T.S["chart"][0] - 10, T.S["chart"][0] + 10, "drift")
         L.draw(c, log, "note1", "small", "The %d busiest of %s pairs of countries:" % (len(LINKS), fmt(META["cross_border_pairs"])), 20, CHART_X0, 796, INK["sepia_hi"], na)
         L.draw(c, log, "note2", "small", "%s of the day\u2019s %s events" % (fmt(META["top_links_events"]), fmt(META["cross_border"])), 20, CHART_X0, 822, INK["sepia_hi"], na)
-        L.draw(c, log, "note3", "small", "between two countries.", 20, CHART_X0, 848, INK["sepia_hi"], na)
+        L.draw(c, log, "note3", "small", "between two countries" + share_words() + ".", 20, CHART_X0, 848, INK["sepia_hi"], na)
         L.draw(c, log, "loc:t", "italic", "Where each bar lay on the map", 20, LOC_C[0], LOC_C[1] - LOC_R * np.sqrt(2) - 12, INK["sepia_hi"], na, align="centre")
         ta = seg(f, T.S["chart"][0] + 24, T.S["chart"][0] + 50, "even")
         f1, f2 = finding()

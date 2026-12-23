@@ -60,4 +60,5 @@ named = [c for c in fx["countries"] if re.search(r"\b%s\b" % re.escape(fx["count
 hit = sum(1 for l in links if l["a"] in named or l["b"] in named)
 check("finding names three countries", len(named) == 3)
 check("finding count matches the links", f1.split()[0].lower() == scene.WORDS[hit] and scene.WORDS[len(links)] in f1)
+check("the share in words matches the counts", scene.share_words() == ", about a quarter" and abs(fx["meta"]["top_links_events"] / fx["meta"]["cross_border"] - 0.25) < 0.025)
 sys.exit(1 if fails else 0)
