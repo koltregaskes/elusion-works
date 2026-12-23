@@ -32,3 +32,33 @@ TILES = {
 }
 ORDER = ["attention", "brief", "news", "library", "schedules", "create", "games", "studio", "status"]
 RADIUS = 3            # tile corner radius, px: a drawn plan, not a soft card
+
+# ---- the interface as a wall in 3D: one CSS pixel is 4 mm, the stage centre is the origin, the wall is the plane y = 0
+PX = 0.004
+LENS, SENSOR = 32.0, 36.0
+TAN_H = 0.5 * SENSOR / LENS                  # half the horizontal field, as a tangent
+CAM_D0 = (W / 2) * PX / TAN_H                # 6.8267 m: from here the wall fills the frame exactly
+
+
+def px_to_world(u, v):
+    return ((u - W / 2) * PX, (H / 2 - v) * PX)
+
+
+def wall_transform(cam):
+    """How the flat page must be scaled and moved to be exactly what a lens at `cam` sees of the wall.
+    Returns (scale, tx, ty, visible). The camera never rotates while the wall is in view, so this is exact."""
+    cx, cy, cz = cam
+    d = -cy
+    if d <= 0.02:
+        return (0.0, 0.0, 0.0, False)
+    s = CAM_D0 / d
+    tx = W / 2 - s * W / 2 - s * cx / PX
+    ty = H / 2 - s * H / 2 + s * cz / PX
+    return (s, tx, ty, True)
+
+
+def door_world(tile="brief"):
+    r = TILES[tile]
+    x0, z1 = px_to_world(r["x"], r["y"])
+    x1, z0 = px_to_world(r["x"] + r["w"], r["y"] + r["h"])
+    return x0, x1, z0, z1

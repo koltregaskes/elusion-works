@@ -41,20 +41,20 @@ CURSOR_IN = bar(1, 3)                            # first visible frame
 CURSOR_START = (1660.0, 1130.0)
 CURSOR_MOVES = [
     dict(arrive=bar(1, 4) + 10,  travel=46, to=(1246.0, 742.0), bow=0.16,  over=9.0),    # in from below, to rest on Create
-    dict(arrive=bar(2, 2),       travel=30, to=(1318.0, 318.0), bow=-0.10, over=6.0),    # a look at News
-    dict(arrive=bar(2, 2) + 30,  travel=18, to=(1296.0, 346.0), bow=0.30,  over=0.0),    # second thoughts: a small drift back
-    dict(arrive=bar(2, 4),       travel=38, to=(806.0, 452.0),  bow=0.22,  over=11.0),   # decides: Daily Brief
+    dict(arrive=bar(2, 1) + 30,  travel=30, to=(1318.0, 318.0), bow=-0.10, over=6.0),    # a look at News
+    dict(arrive=bar(2, 2) + 16,  travel=16, to=(1290.0, 350.0), bow=0.30,  over=0.0),    # second thoughts: a small drift back
+    dict(arrive=bar(2, 3) + 22,  travel=34, to=(806.0, 452.0),  bow=0.22,  over=11.0),   # decides: Daily Brief
     # inside the hinge shot the cursor leads the camera into the room
     dict(arrive=bar(4, 2),       travel=64, to=(1012.0, 566.0), bow=-0.18, over=7.0),
     dict(arrive=bar(4, 4),       travel=44, to=(1236.0, 372.0), bow=0.14,  over=6.0),
 ]
 ANTIC = 8                        # frames of anticipation before a long move
 HOVER = [                        # tile, frame the cursor is over it, frame it leaves (None: stays)
-    ("create", bar(1, 4) + 2, bar(2, 2) - 22),
-    ("news",   bar(2, 2) - 8, bar(2, 4) - 30),
-    ("brief",  bar(2, 4) - 10, None),
+    ("create", bar(1, 4) + 2, bar(2, 1) + 8),
+    ("news",   bar(2, 1) + 22, bar(2, 3)),
+    ("brief",  bar(2, 3) + 12, None),
 ]
-HOLD_BEFORE_CLICK = (bar(2, 4) + 26, bar(3) - 1)   # nothing moves: identical frames
+HOLD_BEFORE_CLICK = (bar(2, 4) + 20, bar(3) - 1)   # the thought before the click: nothing moves, identical frames
 
 # ---- the hinge
 CLICK = bar(3)                   # press, on the downbeat

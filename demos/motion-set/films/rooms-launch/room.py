@@ -18,16 +18,12 @@ from mathutils import Vector, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(os.path.dirname(os.path.dirname(HERE)), "out", "cache", "polyhaven")
-PX = 0.004                         # metres per CSS pixel
-LENS, SENSOR = 32.0, 36.0
-CAM_D0 = 960 * PX / (0.5 * SENSOR / LENS)     # 6.8267 m: the wall fills the frame
+import sys
+sys.path.insert(0, HERE)
+from layout import PX, LENS, SENSOR, CAM_D0, px_to_world      # noqa: E402
 WALL_T = 0.16                      # wall thickness (the jamb you see)
 DOOR_T = 0.045
 FLOOR_DROP = 0.0                   # the floor is level with the bottom of the door
-
-
-def px_to_world(u, v):
-    return ((u - 960) * PX, (540 - v) * PX)
 
 
 # ---------------------------------------------------------------- helpers
@@ -433,7 +429,9 @@ def build(door_rect, door_png, panel_png, quality="preview", res=(1920, 1080), s
     co = bpy.data.objects.new("cam", cam); sc.collection.objects.link(co); sc.camera = co
     co.rotation_euler = (math.pi / 2, 0, 0)
     co.location = (0, -CAM_D0, 0)
-    return dict(scene=sc, cam=co, pivot=pivot, door_mat=m_face, panel_mat=m_panel, info=dict(cx=cx, floor=floor, x0=x0, x1=x1, z0=z0, z1=z1, RY1=RY1))
+    pc = [Vector(v) for v in pv]
+    return dict(scene=sc, cam=co, pivot=pivot, door_mat=m_face, panel_mat=m_panel, door_parts=(body, face), door_c=(dw / 2, 0.5 * (z0 + z1)),
+                panel_corners=[(v.x, v.y, v.z) for v in pc], info=dict(cx=cx, floor=floor, x0=x0, x1=x1, z0=z0, z1=z1, RY1=RY1))
 
 
 # ---------------------------------------------------------------- baked light
@@ -617,9 +615,17 @@ def _use_lightmap(m, img, matte=False):
     m["lm_done"] = True
 
 
-def set_state(S, cam, door_deg, panel_png=None, door_png=None):
+def _apply(S, cam, door_deg, door_scale):
     S["cam"].location = cam
     S["pivot"].rotation_euler = (0, 0, math.radians(door_deg))
+    cxl, czl = S["door_c"]
+    for ob in S["door_parts"]:
+        ob.scale = (door_scale, 1.0, door_scale)
+        ob.location = (cxl * (1 - door_scale), 0.0, czl * (1 - door_scale))
+
+
+def set_state(S, cam, door_deg, panel_png=None, door_png=None, door_scale=1.0):
+    _apply(S, cam, door_deg, door_scale)
     for key, p in (("panel_mat", panel_png), ("door_mat", door_png)):
         if p:
             m = S[key]; t = m.node_tree.nodes[m["screen_tex"]]
@@ -628,8 +634,26 @@ def set_state(S, cam, door_deg, panel_png=None, door_png=None):
                 t.image.colorspace_settings.name = "sRGB"
 
 
-def render(S, path, crop=None, motion=None):
-    """Writes a scene-linear RGBA EXR. motion: (prev_state_fn, shutter) not used here; see scene.py."""
+def key_state(S, t, cam, door_deg, door_scale=1.0):
+    """Keyframe the moving things at a (fractional) frame, so the renderer's own shutter can blur true motion."""
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+    _apply(S, cam, door_deg, door_scale)
+    S["cam"].keyframe_insert("location", frame=t)
+    S["pivot"].keyframe_insert("rotation_euler", frame=t)
+    for ob in S["door_parts"]:
+        ob.keyframe_insert("scale", frame=t); ob.keyframe_insert("location", frame=t)
+
+
+def set_frame(S, f, blur, shutter=0.5):
+    sc = S["scene"]
+    sc.render.use_motion_blur = bool(blur)
+    sc.render.motion_blur_shutter = shutter
+    sc.render.motion_blur_position = "CENTER"
+    sc.frame_set(int(f))
+
+
+def render(S, path, crop=None):
+    """Writes a scene-linear RGBA EXR. crop: (x0, x1, y0, y1) as fractions of the frame, y up; the rest is left empty."""
     sc = S["scene"]
     sc.render.filepath = path
     if crop:
