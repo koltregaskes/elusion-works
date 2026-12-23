@@ -31,8 +31,13 @@ and putting the live table row itself at that depth is something a page could no
 Run everything from the repository root:
 
 ```
-node demos/hypocentre/tools/test-signature.mjs      # 78 checks: 2 modes x 3 viewports
+node demos/hypocentre/tools/test-signature.mjs      # 182 checks: 2 modes x 3 viewports
+node demos/hypocentre/tools/lint-craft.mjs          # 21 static craft rules
 node demos/hypocentre/tools/capture.mjs             # stills and H.264 recordings at 1440 and 390 wide, both modes
+node demos/hypocentre/tools/measure-load.mjs        # download size, LCP and CLS on a throttled phone profile
+node demos/hypocentre/tools/measure-inp.mjs         # interaction latency at 4x and 1x CPU, split into script and paint
+node demos/hypocentre/tools/measure-frames.mjs      # frame times while turning and zooming
+node demos/hypocentre/tools/measure-contrast.mjs    # text contrast over the lightest background behind the panel
 ```
 
 ## How it is made
@@ -54,6 +59,24 @@ node demos/hypocentre/tools/capture.mjs             # stills and H.264 recording
   filled dot at depth.
 - **Selecting an event turns the Earth** so the event lies on the section face, cut across the nearest
   subduction trench where there is one, so a dipping slab reads as a line of deepening events.
+- **Only rows near the view are drawable.** The cost of a paint grows with the number of drawable elements, so
+  rows outside the visible range (plus four either side) are ordinary children of the table. A row that is not
+  drawable is hidden inside the table's own picture; otherwise it would be painted twice, once by the table and
+  once by its own quad. A test counts text bands in the drawn table at five scroll positions to hold that.
+- **Edges.** Where a hard edge crosses a pixel (the limb, the cut rim, a join between two faces) the shader takes
+  four more samples inside that pixel. Screen-space widths are measured once per pixel and reused; derivatives
+  taken inside a branch gave broken lines.
+- **Cards.** A card sits to the side of its hypocentre away from the core, or above or below when neither side
+  is free, and keeps its side until it no longer fits. Its pointer ends on the projected hypocentre.
+- **Slow renderers.** A timed full frame at start-up picks the first resolution, and a full-size frame is built
+  in bands across several frames when one frame would take too long. The page reports itself busy until the
+  full-size picture is complete, so the capture harness never takes a still of a half-built frame.
+- **State.** The address holds the selected event, the events at depth, the depth scale, the cut, the zoom and
+  the turn of the Earth, written with `replaceState` when things come to rest. The list has five states
+  (loading, ready, empty, failed, offline) set in one function; the list and the Earth load apart.
+- **Command palette** (`src/palette.js`). Focus stays on the input; the highlighted row is announced through
+  `aria-activedescendant`; Escape returns focus to where it was. Commands and a place search share one list.
+- **Reduced motion.** Springs arrive at once and style-sheet transitions are switched off.
 - **Frame budget.** While the camera moves, the world is drawn into a smaller buffer chosen by a governor that
   watches frame intervals; when the view is still it is redrawn at full size. HTML is always drawn at full
   size. A fast GPU never leaves full size.
@@ -108,14 +131,14 @@ side-by-side review on a real machine.
 
 | Target | State on this branch |
 | --- | --- |
-| Same node, hit-testable, focusable, found by find; proved by a test | Met: 90 of 90 checks |
-| Fallback offers every function, proved by the same test | Met for the functions that exist so far |
-| No frame longer than 50 ms while turning or zooming; INP at most 50 ms at 4x CPU throttle | Not met on the software renderer used here. Frames: median 33 ms, 95th percentile 50 ms, one or two longer frames at the start of a motion. Interactions at 4x throttle (`tools/measure-inp.mjs`): arrow keys 16 to 90 ms at 1440 wide; send to depth, recall and the scale switch 100 to 300 ms. Not yet measured on real hardware |
-| Keyboard-complete with a command palette | Partly: table navigation, send, recall, cut and zoom. No palette yet |
-| Empty, sparse, dense, loading, error and offline states; the URL is the state | Not started |
-| 1440 and 390 wide, touch targets at least 44 px, reduced motion, contrast | Layout done at both widths; rows are 44 px on narrow screens; panel text contrast measured at 6.5:1 or better over the core (`tools/measure-contrast.mjs`); reduced motion not yet done |
-| First load under 500 KB compressed excluding data; LCP, CLS; no third-party requests | Code and fonts are about 100 KB compressed. The base map is a further 802 KB and needs a smaller encoding. No third-party requests. LCP and CLS not yet measured |
-| Craft rules enforced by lints | Not started |
+| Same node, hit-testable, focusable, found by find; proved by a test | Met: 182 of 182 checks |
+| Fallback offers every function, proved by the same test | Met: every check runs in both modes |
+| No frame longer than 50 ms while turning or zooming; INP at most 50 ms at 4x CPU throttle | Not met on the software renderer used here, and not checked on real hardware. Time to next paint, worst case: 152 to 280 ms at 4x CPU, 96 to 184 ms at 1x. The page's own script in those interactions: 24 to 54 ms at 4x, 5 to 13 ms at 1x; a paint callback runs for 2 to 6 ms. The rest is the software renderer producing the frame (48 to 87 ms between frames at a third of full resolution). Frames while moving: median 33 to 50 ms, worst 67 to 83 ms |
+| Keyboard-complete with a command palette | Met: table navigation, send, recall, cut, scale, zoom, turning the Earth (Shift with an arrow) and a palette on Ctrl K or / |
+| Empty, sparse, dense, loading, error and offline states; the URL is the state | Met for loading, empty, failed and offline, each tested; the address round-trips in a test. Dense is the day feed (239 events); a larger catalogue is not part of this piece |
+| 1440 and 390 wide, touch targets at least 44 px, reduced motion, contrast | Layout at both widths; rows and controls are 44 px on narrow screens; panel text contrast 6.5:1 or better over the core; reduced motion honoured and tested |
+| First load under 500 KB compressed excluding data; LCP, CLS; no third-party requests | Met on the software renderer: 462 KB gzip (443 KB Brotli) without the feed; LCP 1.85 s on slow 4G with 4x CPU; CLS 0.002; no off-site requests (`tools/measure-load.mjs`) |
+| Craft rules enforced by lints | 21 static rules in `tools/lint-craft.mjs`; behaviour rules (focus, palette, states, reduced motion) are in the test suite |
 | Capture harness for both widths | Done: `tools/capture.mjs` |
 
 ## Data
@@ -136,4 +159,5 @@ side-by-side review on a real machine.
 - `tools/bake-map.mjs` : builds the base map and `data/lines.bin` from the sources in `LEDGER.md`; its header gives the two commands that pack `data/earth.webp` and `data/ocean.webp`.
 - `tools/make-fixture.mjs` : builds the fixture catalogue. Deterministic for a given seed.
 - `tools/record-feed.mjs`, `tools/feed-check.mjs` : record and validate a USGS feed.
-- `tools/capture.mjs`, `tools/test-signature.mjs`, `tools/lib/browser.mjs` : evidence and tests.
+- `tools/capture.mjs`, `tools/test-signature.mjs`, `tools/lint-craft.mjs`, `tools/lib/browser.mjs` : evidence, tests and lint.
+- `tools/measure-load.mjs`, `tools/measure-inp.mjs`, `tools/measure-frames.mjs`, `tools/measure-contrast.mjs` : the measures behind the floor table.
