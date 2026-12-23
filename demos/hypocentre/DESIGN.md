@@ -100,9 +100,17 @@ In canvas mode the cursor and hover highlights are two small elements with their
 changes geometry only and the table is not re-rasterised (tested). The ray-cast Earth and map lines are kept between
 frames and redrawn only when the camera changes; events are drawn over a copy each frame.
 
-Section labels are placed in priority order; a label is shown only if it clears the table, every card and every label
-already placed. Surface rings are weighted by magnitude so a swarm of small events reads as a haze and larger ones
-stand out. Panel text contrast is measured over the bright core by `tools/measure-contrast.mjs` (worst case 6.5:1).
+Section labels are placed in priority order. Each names a layer and carries the band of depths it must stay inside: it
+is tried at several bearings on the lit face and shown only where every corner lies inside its own layer, right of the
+fold between the two faces, clear of the table, every card and every label already placed. Where it fits nowhere it is
+not shown, which is why the phone names fewer layers.
+
+Marks are whole or absent. A ring on the surface is flat to the screen while the surface under it curves toward the
+eye, so a depth test against the sphere cut every ring in half; whether a ring is in view is decided in the vertex
+shader instead, and it shrinks to nothing at the limb. A dot at depth inside solid rock, or floating in the removed
+quadrant away from both faces, is not drawn. Surface rings are weighted by magnitude so a swarm of small events reads as
+a haze and larger ones stand out. Cut-face edges take eight samples averaged in linear light, flagged from both sides of
+the edge. The list is a whole number of rows tall, so the footer never slices one. Panel text contrast is measured over the bright core by `tools/measure-contrast.mjs` (worst case 6.5:1).
 
 ## Seismology the view tries to respect
 

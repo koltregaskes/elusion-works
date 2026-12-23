@@ -25,7 +25,12 @@ export function createPalette({ commands, search }) {
   input.setAttribute('aria-label', 'Type a command or a place'); input.placeholder = 'Type a command or a place\u2026';
   const list = el('ul', 'pal-list'); list.id = 'palList'; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Results');
   const none = el('p', 'pal-none'); none.setAttribute('role', 'status');
-  box.append(input, list, none); back.append(box); document.body.append(back);
+  // A foot line says how to use it; on touch it carries the way out, since there is no Escape key.
+  const foot = el('div', 'pal-foot'), keys = el('span', 'pal-keys'), close = el('button', 'pal-close', 'Close'); close.type = 'button';
+  for (const [k, what] of [['\u2191', ''], ['\u2193', 'move'], ['Enter', 'run'], ['Esc', 'close']]) { keys.append(el('kbd', '', k)); if (what) keys.append(what); }
+  foot.append(keys, close); close.addEventListener('click', () => hide());
+  const head = el('div', 'pal-head'); head.append(input);
+  box.append(head, list, none, foot); back.append(box); document.body.append(back);
   let items = [], active = 0, trigger = null, open = false;
 
   const mark = (text, at) => { const f = document.createDocumentFragment(); let k = 0;

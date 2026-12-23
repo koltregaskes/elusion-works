@@ -156,7 +156,7 @@ kbd + kbd { margin-inline-start: 0; }
 @media (hover: hover) { .pal-open:hover { color: var(--fg); border-color: var(--fg-3); } }
 .pal-back { position: fixed; inset: 0; z-index: 20; display: grid; justify-items: center; align-content: start; padding: min(14vh, 120px) 12px 12px; background: oklch(0.10 0.02 265 / 0.6); }
 .pal-back[hidden] { display: none; }
-.pal { inline-size: min(560px, 100%); max-block-size: min(70vh, 520px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-solid); box-shadow: 0 1px 2px oklch(0 0 0 / 0.5), 0 24px 60px -12px oklch(0 0 0 / 0.7); overflow: hidden; }
+.pal { inline-size: min(560px, 100%); max-block-size: min(70vh, 520px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-solid); box-shadow: 0 1px 2px oklch(0 0 0 / 0.5), 0 24px 60px -12px oklch(0 0 0 / 0.7); overflow: hidden; }
 .pal-input { inline-size: 100%; min-block-size: 52px; padding: 0 18px; border: 0; border-block-end: 1px solid var(--line-soft); background: none; color: var(--fg); font: 400 16px/1.2 var(--sans); outline: none; caret-color: var(--accent); }
 .pal-input::placeholder { color: var(--fg-3); opacity: 1; }
 .pal-input:focus-visible { box-shadow: inset 0 -2px 0 var(--focus); }
@@ -199,3 +199,9 @@ kbd + kbd { margin-inline-start: 0; }
 .grid > .scroller, .grid > .skeleton-rows { align-self: start; }
 .row.is-out:focus-visible::before { outline: 2px solid var(--focus); outline-offset: 3px; }
 .state { padding-inline: 16px; }
+.pal-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 12px 8px; border-block-start: 1px solid var(--line-soft); color: var(--fg-3); font-size: 11.5px; }
+.pal-keys kbd:first-child { margin-inline-start: 0; }
+.pal-close { display: none; min-block-size: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--fg-2); font: 500 13px/1 var(--sans); position: relative; }
+.pal-close::before { content: ""; position: absolute; inset: -6px; } .pal-close:active { transform: scale(0.97); } .pal-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (pointer: coarse), (max-width: 760px) { .pal-close { display: inline-block; } .pal-keys { visibility: hidden; } }
+.pal-back { background: oklch(0.08 0.02 265 / 0.74); }

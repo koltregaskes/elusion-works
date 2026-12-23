@@ -94,6 +94,29 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     await c4.close();
   }
 
+  // A mark is whole or absent. One surface ring is shown alone, then hidden; the pixels that changed are the ring. Each
+  // quarter of the ring around its projected centre must hold its share, which a ring cut in half by the surface fails.
+  {
+    let pick = [];
+    for (let step = 0; step < 12 && pick.length < 2; step++) { await page.evaluate(a => { const h = window.hypocentre; h.view.qTarget = null; h.view.q = [0, Math.sin(a / 2), 0, Math.cos(a / 2)]; h.invalidate(); }, step * Math.PI / 6); await settle(page);
+    pick = await page.evaluate(() => { const h = window.hypocentre, eye = h.scene.cam.eye, el = Math.hypot(...eye), g = h.view.layout.globe; const out = [];
+      for (let i = 0; i < h.store.n && out.length < 3; i++) { const w = h.scene.worldOf(h.store.lon[i], h.store.lat[i], 0), f = (w[0] * eye[0] + w[1] * eye[1] + w[2] * eye[2]) / el; if (f < 0.45 || f > 0.9 || (w[0] > -0.05 && w[2] > -0.05) || h.store.mag[i] < 1.5) continue; const p = h.scene.project(w); if (Math.hypot(p.x - g.cx, p.y - g.cy) < g.radius * 0.9) out.push({ i, x: p.x, y: p.y }); }
+      return out; }); }
+    const only = i => page.evaluate(i => { const h = window.hypocentre, st = new Float32Array(h.store.n).fill(-1); if (i >= 0) st[i] = 0; h.scene.setStates(st); h.invalidate(); }, i);
+    const halves = [];
+    for (const m of pick) {
+      const clip = { x: Math.round(m.x) - 14, y: Math.round(m.y) - 14, width: 28, height: 28 };
+      await only(m.i); await settle(page); const a = (await page.screenshot({ clip })).toString('base64');
+      await only(-1); await settle(page); const b = (await page.screenshot({ clip })).toString('base64');
+      const q = await page.evaluate(async ({ a, b }) => { const px = async d => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return { d: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; };
+        const A = await px(a), B = await px(b), n = [0, 0, 0, 0]; for (let y = 0; y < A.h; y++) for (let x = 0; x < A.w; x++) { const k = (y * A.w + x) * 4; if (Math.abs(A.d[k] - B.d[k]) + Math.abs(A.d[k + 1] - B.d[k + 1]) + Math.abs(A.d[k + 2] - B.d[k + 2]) > 30) n[(x < A.w / 2 ? 0 : 1) + (y < A.h / 2 ? 0 : 2)]++; }
+        return n; }, { a, b });
+      const total = q.reduce((x, y) => x + y, 0); if (total < 12 || Math.min(...q) < total * 0.12) halves.push(`event ${m.i}: quarters ${q.join('/')}`);
+    }
+    check('a surface ring is whole: each quarter around its centre holds its share of the ring', pick.length >= 1 && halves.length === 0, `${pick.length} rings checked; ${halves.join('; ')}`);
+    await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
+  }
+
   // Keyboard turning and reduced motion.
   if (!v.touch) {
     await page.evaluate(() => window.hypocentre.setCursor(2)); await settle(page);
