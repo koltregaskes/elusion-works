@@ -984,11 +984,21 @@ def main():
 
 
 def source_hash():
-    import hashlib
+    """Hash of everything that decides this film's picture. Of the shared easing library only the
+    curves this film names are counted, so another film adding a curve does not disturb a render."""
+    import hashlib, json
     h = hashlib.sha256()
-    for path in (os.path.abspath(__file__), os.path.join(HERE, "timeline.py"), os.path.join(ROOT, "lib", "easing.json"),
+    text = b""
+    for path in (os.path.abspath(__file__), os.path.join(HERE, "timeline.py"),
                  os.path.join(ROOT, "lib", "easing.py"), os.path.join(ROOT, "lib", "dof.py")):
-        h.update(open(path, "rb").read())
+        data = open(path, "rb").read()
+        h.update(data)
+        text += data
+    lib = json.load(open(os.path.join(ROOT, "lib", "easing.json")))
+    for kind in ("bezier", "spring"):
+        for name in sorted(lib[kind]):
+            if ('"%s"' % name).encode() in text:
+                h.update(json.dumps([kind, name, lib[kind][name]], sort_keys=True).encode())
     return h.hexdigest()
 
 
