@@ -1,0 +1,22 @@
+{
+  "_note": "Curves and springs this film adds to the set's lib/easing.json, in the same format. Nothing in the film moves on a curve that is not named here or there.",
+  "bezier": {
+    "launch":      [0.60, 0.0, 0.90, 0.40],
+    "brake":       [0.10, 0.60, 0.20, 1.0],
+    "coast":       [0.25, 0.10, 0.75, 0.90],
+    "creep":       [0.40, 0.0, 0.60, 1.0],
+    "whip":        [0.80, 0.0, 0.15, 1.0],
+    "lift-off":    [0.30, 0.0, 0.10, 1.0],
+    "press":       [0.55, 0.0, 0.10, 1.0]
+  },
+  "spring": {
+    "hunt":     {"stiffness": 95.0,   "damping": 9.5},
+    "lunge":    {"stiffness": 520.0,  "damping": 21.0},
+    "sulk":     {"stiffness": 38.0,   "damping": 10.5},
+    "poise":    {"stiffness": 180.0,  "damping": 24.0},
+    "saccade":  {"stiffness": 1400.0, "damping": 62.0},
+    "gate":     {"stiffness": 2600.0, "damping": 52.0},
+    "slam":     {"stiffness": 3200.0, "damping": 46.0},
+    "pin":      {"stiffness": 900.0,  "damping": 44.0}
+  }
+}
