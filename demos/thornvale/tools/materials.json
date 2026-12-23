@@ -1,0 +1,67 @@
+{
+  "out": "../assets/tex",
+  "sets": {
+    "ashlar": {
+      "asset": "castle_wall_slates",
+      "res": "1k",
+      "tile": 3.0
+    },
+    "rubble": {
+      "asset": "rustic_stone_wall_02",
+      "res": "1k",
+      "tile": 2.0
+    },
+    "plaster": {
+      "asset": "painted_plaster_wall",
+      "res": "1k",
+      "tile": 3.0
+    },
+    "timber": {
+      "asset": "rough_wood",
+      "res": "1k",
+      "tile": 1.0
+    },
+    "roofclay": {
+      "asset": "ceramic_roof_01",
+      "res": "1k",
+      "tile": 2.0
+    },
+    "roofslate": {
+      "asset": "roof_slates_03",
+      "res": "1k",
+      "tile": 2.0
+    },
+    "cobbles": {
+      "asset": "cobblestone_floor_04",
+      "res": "1k",
+      "tile": 2.0
+    },
+    "flagstone": {
+      "asset": "cobblestone_floor_08",
+      "res": "1k",
+      "tile": 4.0
+    },
+    "planks": {
+      "asset": "weathered_brown_planks",
+      "res": "1k",
+      "tile": 2.0
+    },
+    "bark": {
+      "asset": "bark_brown_02",
+      "res": "1k",
+      "tile": 1.0
+    },
+    "grass": {
+      "asset": "forrest_ground_01",
+      "res": "1k"
+    },
+    "dirt": {
+      "asset": "brown_mud_dry",
+      "res": "1k"
+    },
+    "rock": {
+      "asset": "mossy_rock",
+      "res": "1k"
+    }
+  }
+}

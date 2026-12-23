@@ -1,0 +1,64 @@
+{
+ "ashlar": {
+  "asset": "castle_wall_slates",
+  "metres": 2.5,
+  "uvScale": 1.2
+ },
+ "rubble": {
+  "asset": "rustic_stone_wall_02",
+  "metres": 1.5,
+  "uvScale": 1.3333
+ },
+ "plaster": {
+  "asset": "painted_plaster_wall",
+  "metres": 2.0,
+  "uvScale": 1.5
+ },
+ "timber": {
+  "asset": "rough_wood",
+  "metres": 0.5,
+  "uvScale": 2.0
+ },
+ "roofclay": {
+  "asset": "ceramic_roof_01",
+  "metres": 3.5,
+  "uvScale": 0.5714
+ },
+ "roofslate": {
+  "asset": "roof_slates_03",
+  "metres": 3.0,
+  "uvScale": 0.6667
+ },
+ "cobbles": {
+  "asset": "cobblestone_floor_04",
+  "metres": 1.5,
+  "uvScale": 1.3333
+ },
+ "flagstone": {
+  "asset": "cobblestone_floor_08",
+  "metres": 2.0,
+  "uvScale": 2.0
+ },
+ "planks": {
+  "asset": "weathered_brown_planks",
+  "metres": 1.8,
+  "uvScale": 1.1111
+ },
+ "bark": {
+  "asset": "bark_brown_02",
+  "metres": 1.0,
+  "uvScale": 1.0
+ },
+ "grass": {
+  "asset": "forrest_ground_01",
+  "metres": 2.0
+ },
+ "dirt": {
+  "asset": "brown_mud_dry",
+  "metres": 1.3
+ },
+ "rock": {
+  "asset": "mossy_rock",
+  "metres": 3.0
+ }
+}

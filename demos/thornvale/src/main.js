@@ -2,7 +2,7 @@
 import * as THREE from '../../_shared/three-r187/build/three.webgpu.js';
 import {
   pass, mrt, output, normalView, velocity, vec2, vec3, float, sample, packNormalToRGB, unpackRGBToNormal, renderOutput,
-  screenUV, length, smoothstep, hash, mix, Fn,
+  screenUV, length, smoothstep, hash, mix, Fn, Loop, uniform, step, exp,
 } from '../../_shared/three-r187/build/three.tsl.js';
 import { ao } from '../../_shared/three-r187/addons/tsl/display/GTAONode.js';
 import { bloom } from '../../_shared/three-r187/addons/tsl/display/BloomNode.js';
@@ -127,6 +127,41 @@ async function boot() {
     aoPass.radius.value = 1.0;
     lit = lit.mul(mix(float(1), aoPass.getTextureNode().r, 0.9));
   }
+  // Light shafts: march from each pixel towards the sun on screen and count how
+  // much open sky the ray crosses. Roofs and towers block it, so beams fan out
+  // between them. Only drawn when the sun is in front of the camera.
+  const sunUV = uniform(new THREE.Vector2(0.5, 0.5));
+  const shaftGain = uniform(0);
+  const aspect = uniform(1);
+  // depth-buffer value of a point 9 km away for the scene camera (cameraNear and
+  // cameraFar inside a post pass belong to the full-screen quad, not the scene)
+  const skyDepth = (camera.far * (9000 - camera.near)) / (9000 * (camera.far - camera.near));
+  const shafts = Fn(() => {
+    const STEPS = 28;
+    const toSun = sunUV.sub(screenUV);
+    const stride = toSun.div(STEPS).mul(0.92);
+    const p = screenUV.toVar();
+    const open = float(0).toVar();
+    const weight = float(1).toVar();
+    Loop(STEPS, () => {
+      p.addAssign(stride);
+      open.addAssign(step(skyDepth, depth.sample(p).r).mul(weight)); // beyond 9 km is sky
+      weight.mulAssign(0.955);
+    });
+    const nearSun = exp(length(toSun.mul(vec2(aspect, 1))).mul(-3.6));
+    return open.div(STEPS).mul(nearSun).mul(shaftGain);
+  })();
+  lit = lit.add(env.sunCol.mul(shafts).mul(0.05));
+  const _sun = new THREE.Vector3();
+  const _fwd = new THREE.Vector3();
+  const updateShafts = () => {
+    camera.getWorldDirection(_fwd);
+    const facing = _fwd.dot(atmo.sunDir);
+    _sun.copy(atmo.sunDir).multiplyScalar(1e5).add(camera.position).project(camera);
+    sunUV.value.set(_sun.x * 0.5 + 0.5, 1 - (_sun.y * 0.5 + 0.5));
+    aspect.value = camera.aspect;
+    shaftGain.value = THREE.MathUtils.smoothstep(facing, 0.3, 0.75) * THREE.MathUtils.smoothstep(atmo.sunDir.y, -0.02, 0.08);
+  };
   // the sun disc is thousands of times brighter than anything else: cap what feeds the
   // bloom so it gives a glow around the sun, not a milky veil over the whole frame
   const glow = bloom(lit.min(vec3(5)), 0.18, 0.35, 1.1);
@@ -136,9 +171,11 @@ async function boot() {
   const graded = Fn(() => {
     const v = smoothstep(1.1, 0.35, length(screenUV.sub(0.5).mul(vec2(1.0, 0.85))));
     const g = hash(screenUV.x.mul(1913.0).add(screenUV.y.mul(7137.0)).add(env.time.mul(61.0))).sub(0.5).mul(0.018);
-    // gentle filmic grade: lift shadows a touch, warm highlights
-    const c = display.rgb;
-    const graded = c.mul(vec3(1.02, 1.0, 0.97)).add(vec3(0.006, 0.006, 0.01));
+    // grade: a soft S-curve for depth in the mid-tones, shadows a touch cool,
+    // highlights a touch warm
+    const c0 = display.rgb.clamp(0, 1);
+    const c = mix(c0, c0.mul(c0).mul(c0.mul(-2).add(3)), 0.2);
+    const graded = c.mul(vec3(1.02, 1.0, 0.97)).add(vec3(0.004, 0.005, 0.01));
     return vec3(graded.mul(v.mul(0.22).add(0.78)).add(g));
   })();
   pipeline.outputNode = AA === 'fxaa' ? fxaa(graded) : graded;
@@ -231,7 +268,7 @@ async function boot() {
   canvas.addEventListener('click', () => {
     if (state.mode !== 'flyover' && !hero.wasDrag()) tryLock();
   });
-  const TIMES = [[6.6, 'Dawn'], [12.5, 'Midday'], [17.3, 'Golden hour'], [22.5, 'Night']];
+  const TIMES = [[6.6, 'Dawn'], [12.5, 'Midday'], [16.7, 'Golden hour'], [22.5, 'Night']];
   let timeIdx = 2;
   const setTime = (i) => {
     timeIdx = (i + TIMES.length) % TIMES.length;
@@ -302,6 +339,7 @@ async function boot() {
     rain.amount.value = atmo.rain;
     updatePool();
     town.updateForest(camera.position);
+    updateShafts();
     if (atmo.csm) atmo.csm.updateFrustums?.();
     pipeline.render();
     // reveal the town only once real frames are on screen, so the loader never

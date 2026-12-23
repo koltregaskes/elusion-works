@@ -1,0 +1,31 @@
+{
+ "concrete": {
+  "asset": "dirty_concrete",
+  "metres": 3.0,
+  "uvScale": 1.3333
+ },
+ "cladding": {
+  "asset": "metal_plate_02",
+  "metres": 2.0,
+  "uvScale": 2.0
+ },
+ "roof": {
+  "asset": "concrete_floor_worn_001",
+  "metres": 3.0,
+  "uvScale": 1.3333
+ },
+ "rustmetal": {
+  "asset": "rusty_metal_04",
+  "metres": 2.0,
+  "uvScale": 1.0
+ },
+ "pavement": {
+  "asset": "large_grey_tiles",
+  "metres": 3.0,
+  "uvScale": 1.3333
+ },
+ "asphalt": {
+  "asset": "asphalt_02",
+  "metres": 3.0
+ }
+}

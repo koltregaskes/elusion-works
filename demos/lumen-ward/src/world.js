@@ -57,11 +57,11 @@ export function makeEnv(renderer) {
 }
 
 export function addGround(scene, city, tex) {
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), wetGroundMaterial(tex.asphalt, 8, { puddles: 0.5 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), wetGroundMaterial(tex.asphalt, tex.asphalt.metres, { puddles: 0.5 }));
   scene.add(ground);
 
   // pavements: wet tiles, one instanced unit box per block
-  const pave = wetGroundMaterial(tex.pavement, 4, { puddles: 0.62 });
+  const pave = wetGroundMaterial(tex.pavement, tex.pavement.metres, { puddles: 0.62 });
   const pv = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), pave, city.sidewalks.length);
   const m = new THREE.Matrix4();
   city.sidewalks.forEach((s, i) => {
@@ -130,7 +130,9 @@ export function addRain(scene, count) {
   const box = vec3(60, 40, 60);
   const cam = uniform(new THREE.Vector3());
   const i = float(instanceIndex);
-  const base = vec3(hash(i), hash(i.add(0.37)), hash(i.add(0.71))).mul(box);
+  // hash() truncates its seed to an integer, so fractional offsets gave three equal
+  // numbers and every streak sat on one diagonal line; offset by whole counts instead
+  const base = vec3(hash(i), hash(i.add(count)), hash(i.add(count * 2))).mul(box);
   const fallen = base.sub(vec3(uTime.mul(3), uTime.mul(26), 0));
   const rel = fallen.sub(cam).mod(box).sub(box.mul(0.5));
   const centre = cam.add(rel);

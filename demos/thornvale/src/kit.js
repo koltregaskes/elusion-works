@@ -4,8 +4,8 @@
 import * as THREE from '../../_shared/three-r187/build/three.webgpu.js';
 import { GLTFLoader } from '../../_shared/three-r187/addons/loaders/GLTFLoader.js';
 import {
-  Fn, vec2, vec3, float, uniform, texture, uv, positionWorld, positionLocal, normalMap, clamp, mix, step, hash, floor,
-  sin, instancedBufferAttribute, attribute, smoothstep, fract, dot, vec4, cameraPosition, normalize, pow, max,
+  Fn, vec2, vec3, float, uniform, texture, uv, positionWorld, positionLocal, positionGeometry, normalMap, clamp, mix, step, hash, floor,
+  sin, instancedBufferAttribute, attribute, smoothstep, fract, dot, vec4, cameraPosition, normalize, pow, max, mx_noise_float,
 } from '../../_shared/three-r187/build/three.tsl.js';
 
 export const env = {
@@ -25,6 +25,9 @@ export async function loadTextures(base, onProgress) {
   const jobs = [];
   for (const n of SETS) for (const k of ['color', 'orm', 'normal']) jobs.push([n, k]);
   let done = 0;
+  // scans.json records each scanned material: the metres one repeat covers and,
+  // for kit meshes, the UV scale that shows it at true size
+  const scans = await fetch(`${base}/scans.json`).then((r) => r.json());
   await Promise.all([
     ...jobs.map(async ([n, k]) => {
       const t = await loader.loadAsync(`${base}/${n}_${k}.webp`);
@@ -43,34 +46,49 @@ export async function loadTextures(base, onProgress) {
       onProgress?.(++done / (jobs.length + 1));
     }),
   ]);
+  for (const n of SETS) Object.assign(tex[n], { metres: scans[n].metres, uvScale: scans[n].uvScale ?? 1 });
   return tex;
 }
 
 // PBR from a texture set on the mesh UVs, darkened and glossier when wet.
-export function pbr(set, { tint = [1, 1, 1], uvScale = 1, normalScale = 1, porous = 0.6 } = {}) {
+// `weather` adds what a wall picks up over decades: damp and dirt where it meets
+// the ground, and slow value drift across large faces so no two bays match.
+export function pbr(set, { tint = [1, 1, 1], uvScale = set.uvScale, normalScale = 1, porous = 0.6, weather = 0 } = {}) {
   const m = new THREE.MeshStandardNodeMaterial();
   const u = uv().mul(uvScale);
   const orm = texture(set.orm, u);
   const wetDarken = mix(float(1), float(1 - porous * 0.45), env.wet);
-  m.colorNode = texture(set.color, u).rgb.mul(vec3(...tint)).mul(wetDarken);
-  m.roughnessNode = clamp(mix(orm.g, orm.g.mul(0.55), env.wet), 0.05, 1);
+  let base = texture(set.color, u).rgb.mul(vec3(...tint));
+  let grime = float(0);
+  if (weather > 0) {
+    const macro = mx_noise_float(positionWorld.mul(0.11)).mul(0.5).add(0.5);
+    const blotch = mx_noise_float(positionWorld.mul(vec3(0.9, 0.35, 0.9))).mul(0.5).add(0.5);
+    // height above the piece's own base: the template geometry, before instancing
+    // (positionLocal is already the placed position here, so it never reached the ground band)
+    grime = smoothstep(0.0, 1.4, positionGeometry.y.sub(blotch.mul(0.9))).oneMinus().mul(weather);
+    base = base.mul(mix(float(0.86), float(1.1), macro));
+    base = mix(base, base.mul(vec3(0.5, 0.52, 0.42)), grime.mul(0.75));
+  }
+  m.colorNode = base.mul(wetDarken);
+  m.roughnessNode = clamp(mix(orm.g, orm.g.mul(0.55), env.wet).add(grime.mul(0.1)), 0.05, 1);
   m.metalnessNode = orm.b;
-  m.aoNode = orm.r;
-  m.normalNode = normalMap(texture(set.normal, u), vec2(normalScale));
+  m.aoNode = orm.r.mul(0.55).add(0.45); // screen-space AO is applied as well; full scan AO on top crushed the shade
+  // textures load with flipY = false, so image-up is decreasing v: flip green to match
+  m.normalNode = normalMap(texture(set.normal, u), vec2(normalScale, -normalScale));
   return m;
 }
 
 const TEXTURED = {
-  Ashlar: ['ashlar', {}],
-  Rubble: ['rubble', {}],
-  Plaster: ['plaster', { tint: [0.9, 0.87, 0.8], porous: 0.3 }],
-  Plaster2: ['plaster', { tint: [0.92, 0.8, 0.6], porous: 0.3 }],
-  Plaster3: ['plaster', { tint: [0.9, 0.74, 0.66], porous: 0.3 }],
-  Timber: ['timber', {}],
+  Ashlar: ['ashlar', { tint: [1.12, 1.1, 1.06], weather: 1 }],
+  Rubble: ['rubble', { weather: 1 }],
+  Plaster: ['plaster', { tint: [1.12, 1.08, 0.98], porous: 0.3, weather: 0.8 }],
+  Plaster2: ['plaster', { tint: [1.14, 1.0, 0.76], porous: 0.3, weather: 0.8 }],
+  Plaster3: ['plaster', { tint: [1.12, 0.93, 0.83], porous: 0.3, weather: 0.8 }],
+  Timber: ['timber', { tint: [0.5, 0.37, 0.27] }], // the scan is weathered grey oak; frames were tarred dark
   RoofClay: ['roofclay', { porous: 0.3 }],
   RoofSlate: ['roofslate', { porous: 0.2 }],
   Cobbles: ['cobbles', {}],
-  Flagstone: ['flagstone', {}],
+  Flagstone: ['flagstone', { tint: [0.74, 0.74, 0.74] }],
   Planks: ['planks', {}],
   Bark: ['bark', {}],
 };
@@ -88,12 +106,12 @@ export function leafMaterial(atlas, cellAttr) {
   const isFir = step(0.5, uv().x).mul(step(0.5, uv().y)); // the fir cell never shifts
   const u = uv().add(off.mul(float(1).sub(isFir)));
   const c = texture(atlas, u);
-  m.colorNode = c.rgb.mul(0.9);
+  m.colorNode = c.rgb.mul(0.72);
   m.opacityNode = c.a;
   m.roughnessNode = float(0.75);
   m.metalnessNode = float(0);
   // wind: sway grows with height above the trunk base
-  const h = positionLocal.y.max(0);
+  const h = positionGeometry.y.max(0); // template height, so sway does not grow with the hill the tree stands on
   const w = env.wind.mul(h.mul(0.012));
   const ph = positionWorld.x.mul(0.05).add(positionWorld.z.mul(0.04));
   const sway = vec3(sin(env.time.mul(1.3).add(ph)).mul(w), 0, sin(env.time.mul(1.1).add(ph.mul(1.3))).mul(w.mul(0.7)));
@@ -127,10 +145,14 @@ function lanternMaterial() {
 }
 
 function waterMaterial() {
-  const m = new THREE.MeshStandardNodeMaterial({ color: 0x0c1a1e, roughness: 0.03, metalness: 0.2 });
-  const p = positionWorld.xz.mul(3.0);
-  const n = sin(p.x.add(env.time.mul(1.7))).mul(sin(p.y.sub(env.time.mul(1.3)))).mul(0.15);
-  m.normalNode = normalMap(vec3(n.mul(0.5).add(0.5), n.mul(-0.5).add(0.5), 1.0));
+  const m = new THREE.MeshStandardNodeMaterial({ color: 0x0a1512, roughness: 0.05, metalness: 0.0 });
+  m.aoNode = float(0.6); // occlusion also scales the sky reflection; envMapIntensity has no effect with scene.environment
+  // drifting noise ripples (a product of two sines tiled into a visible checkerboard)
+  const p = positionWorld.xz.mul(2.2);
+  const t = env.time.mul(0.7);
+  const nx = mx_noise_float(vec3(p.x, p.y, t)).add(mx_noise_float(vec3(p.x.mul(2.3), p.y.mul(2.3), t.mul(1.6))).mul(0.5));
+  const ny = mx_noise_float(vec3(p.x.add(17.0), p.y.sub(9.0), t)).add(mx_noise_float(vec3(p.x.mul(2.3).add(5.0), p.y.mul(2.3), t.mul(1.6))).mul(0.5));
+  m.normalNode = normalMap(vec3(nx.mul(0.035).add(0.5), ny.mul(0.035).add(0.5), 1.0));
   return m;
 }
 

@@ -17,6 +17,9 @@ export async function loadTextures(base, onProgress) {
   const out = {};
   let done = 0;
   const total = TEX_SETS.length * 3;
+  // scans.json records each scanned material: the metres one repeat covers and,
+  // for kit meshes, the UV scale that shows it at true size
+  const scans = await fetch(`${base}/scans.json`).then((r) => r.json());
   await Promise.all(TEX_SETS.flatMap((name) => ['color', 'orm', 'normal'].map(async (kind) => {
     const t = await loader.loadAsync(`${base}/${name}_${kind}.webp`);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -26,16 +29,30 @@ export async function loadTextures(base, onProgress) {
     out[name][kind] = t;
     onProgress?.(++done / total);
   })));
+  for (const name of TEX_SETS) Object.assign(out[name], { metres: scans[name].metres, uvScale: scans[name].uvScale ?? 1 });
   return out;
 }
 
 // PBR from a texture set on the mesh's own UVs (box-projected in metres in Blender).
-export function texturedMaterial(set, { tint = 1, rough = 1, wet = 0.75, uvNode = null, normalScale = 1 } = {}) {
+// `streaks` is what years of rain leave on a wall: dark runs down the face that
+// stay wet and glossy, so they catch the neon, and a band of street grime at its foot.
+export function texturedMaterial(set, { tint = 1, rough = 1, wet = 0.75, uvNode = null, normalScale = 1, streaks = 0.7 } = {}) {
   const m = new THREE.MeshStandardNodeMaterial();
-  const u = uvNode || uv();
+  const u = uvNode || uv().mul(set.uvScale);
   const orm = texture(set.orm, u);
-  m.colorNode = texture(set.color, u).rgb.mul(tint);
-  m.roughnessNode = clamp(orm.g.mul(rough).mul(wet), 0.04, 1);
+  const along = positionWorld.x.add(positionWorld.z);
+  const run = mx_noise_float(vec3(along.mul(1.7), positionWorld.y.mul(0.06), along.mul(0.23))).mul(0.5).add(0.5);
+  const patch = mx_noise_float(positionWorld.mul(0.07)).mul(0.5).add(0.5);
+  const stain = smoothstep(0.5, 0.78, run.mul(0.75).add(patch.mul(0.35))).mul(streaks);
+  const foot = smoothstep(3.0, 0.0, positionWorld.y).mul(streaks).mul(0.6);
+  m.colorNode = texture(set.color, u).rgb.mul(tint).mul(mix(float(1), float(0.5), stain)).mul(mix(float(1), float(0.6), foot));
+  m.roughnessNode = clamp(orm.g.mul(rough).mul(wet).mul(mix(float(1), float(0.35), stain)), 0.04, 1);
+  // Street glow: the lower floors of a night city are lit by everything below
+  // them (lamps, signs, traffic), fading with height. Sodium orange in some
+  // districts, magenta in others.
+  const district = mx_noise_float(positionWorld.xz.mul(0.012)).mul(0.5).add(0.5);
+  const glowCol = mix(vec3(1.0, 0.5, 0.26), vec3(0.62, 0.26, 0.95), smoothstep(0.35, 0.65, district));
+  m.emissiveNode = m.colorNode.mul(glowCol).mul(exp(positionWorld.y.max(0).div(-24))).mul(0.22);
   m.metalnessNode = orm.b;
   m.aoNode = orm.r;
   m.normalNode = normalMap(texture(set.normal, u), vec2(normalScale));
@@ -102,6 +119,35 @@ export function windowMaterial(yawAttribute, seedAttribute, { w = 1.5, h = 2.0, 
     col = col.add(roomPalette(seed.add(5.0)).mul(pic).mul(0.6));
     col = col.add(roomPalette(seed.add(9.0)).mul(goods).mul(0.9));
     col = col.add(pal.mul(lamp).mul(1.4));
+    // A midground layer 55% of the way in: a sofa back, a floor lamp, a plant and
+    // now and then a person, in silhouette against the lit room. It sits in front
+    // of the back wall, so it slides against it as the camera moves (parallax).
+    if (!shop) {
+      const tMid = float(0.55).div(rd.z);
+      const mid = vec2(u0, v0).add(vec2(rx, ry).mul(tMid));
+      const mx = mid.x;
+      const my = mid.y;
+      const inFront = step(tMid, tmin).mul(step(0.0, mx)).mul(step(mx, 1.0)).mul(step(0.0, my));
+      const leftLamp = step(0.5, hash(seed.add(31.0)));
+      const sofaX = hash(seed.add(32.0)).mul(0.25).add(0.2);
+      const couch = step(sofaX, mx).mul(step(mx, sofaX.add(0.4))).mul(step(my, smoothstep(0.0, 0.05, mx.sub(sofaX)).mul(0.05).add(0.2)));
+      const poleX = select(leftLamp.greaterThan(0.5), float(0.1), float(0.88));
+      const pole = step(abs(mx.sub(poleX)), 0.01).mul(step(my, 0.6));
+      const shadeMask = step(abs(mx.sub(poleX)), my.sub(0.6).mul(0.5).add(0.05)).mul(step(0.6, my)).mul(step(my, 0.7));
+      const plantX = select(leftLamp.greaterThan(0.5), float(0.88), float(0.1));
+      const plant = step(length(vec2(mx.sub(plantX), my.sub(0.24).mul(1.3))), 0.085).add(step(abs(mx.sub(plantX)), 0.035).mul(step(my, 0.12))).min(1);
+      const px = hash(seed.add(33.0)).mul(0.5).add(0.25);
+      const person = step(0.78, hash(seed.add(34.0)));
+      const body = step(abs(mx.sub(px)), my.mul(-0.04).add(0.07)).mul(step(my, 0.5));
+      const head = step(length(vec2(mx.sub(px), my.sub(0.56))), 0.05);
+      const figure = person.mul(max(body, head));
+      const solid = max(max(couch, pole), max(plant, figure)).mul(inFront);
+      col = mix(col, pal.mul(0.06), solid);
+      // the lamp shade glows warm and lights the wall behind it
+      const glow = shadeMask.mul(inFront);
+      col = col.add(vec3(1.0, 0.72, 0.42).mul(glow).mul(1.6));
+      col = col.add(vec3(1.0, 0.72, 0.42).mul(back).mul(smoothstep(0.35, 0.0, length(vec2(hit.x.sub(poleX), hit.y.sub(0.66))))).mul(0.5));
+    }
     // TV flicker in some dark rooms
     const tv = step(0.93, hash(seed.add(12.3))).mul(lit.oneMinus()).mul(sin(uTime.mul(9).add(seed.mul(40))).mul(0.3).add(0.5));
     const tvCol = vec3(0.25, 0.45, 1.0).mul(tv).mul(back.add(side.mul(0.6)));

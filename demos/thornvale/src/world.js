@@ -3,6 +3,7 @@ import * as THREE from '../../_shared/three-r187/build/three.webgpu.js';
 import {
   Fn, vec2, vec3, vec4, float, uniform, texture, uv, positionWorld, positionLocal, normalWorld, cameraPosition, instanceIndex,
   hash, mix, step, smoothstep, clamp, sin, cos, normalize, length, normalMap, abs, floor, fract, mx_noise_float, max, min, varying,
+  fog, exp, dot, pow, select,
 } from '../../_shared/three-r187/build/three.tsl.js';
 import { SkyMesh } from '../../_shared/three-r187/addons/objects/SkyMesh.js';
 import { CSMShadowNode } from '../../_shared/three-r187/addons/csm/CSMShadowNode.js';
@@ -47,8 +48,22 @@ export class Atmosphere {
     this.hemi = new THREE.HemisphereLight(0x9fb4d8, 0x5a4a38, 0.25);
     scene.add(this.hemi);
 
-    this.fog = new THREE.FogExp2(0xaabbcc, 0.00028);
-    scene.fog = this.fog;
+    // Height fog: thick in the valley, thin above the roofs, so distance reads as
+    // aerial perspective. Towards the sun it takes the sun's colour (in-scatter).
+    this.fog = { color: new THREE.Color(0xaabbcc), density: 0.0009 };
+    this.fogCol = uniform(new THREE.Color(0xaabbcc));
+    this.fogDensity = uniform(0.0009);
+    const FALL = 0.011; // density halves about every 63 m of height
+    const ray = positionWorld.sub(cameraPosition);
+    const dist = length(ray);
+    const dir = ray.div(dist.max(0.001));
+    const dy = select(abs(dir.y).lessThan(0.0005), float(0.0005), dir.y);
+    const camH = cameraPosition.y.sub(TOWN.base - 25).max(-40);
+    // analytic integral of exp(-height * FALL) along the view ray
+    const amount = this.fogDensity.div(FALL).mul(exp(camH.mul(-FALL))).mul(float(1).sub(exp(dist.mul(dy).mul(-FALL)))).div(dy);
+    const factor = clamp(float(1).sub(exp(amount.negate())), 0, 1);
+    const towardsSun = pow(max(dot(dir, env.sunDir), 0), 6);
+    scene.fogNode = fog(mix(this.fogCol, this.fogCol.add(env.sunCol.mul(0.05)), towardsSun), factor);
     this.hours = 16.5;
     this.weather = 'clear';
     this.rain = 0; // eased
@@ -68,11 +83,11 @@ export class Atmosphere {
     // sun path: rises in the east (+x), sets in the west, south-facing arc
     const dayT = (h - 6) / 12; // 0 sunrise .. 1 sunset
     const elev = Math.sin(dayT * Math.PI) * THREE.MathUtils.degToRad(52);
-    const az = Math.PI * (0.5 + dayT); // east -> south -> west
+    const az = Math.PI * dayT; // sunrise in the east (+x), noon in the south (+z), sunset in the west (-x)
     const dir = this.sunDir.set(Math.cos(az) * Math.cos(elev), Math.sin(elev), Math.sin(az) * Math.cos(elev));
     if (dayT < 0 || dayT > 1) dir.set(Math.cos(az), -0.25, Math.sin(az)).normalize();
     const day = THREE.MathUtils.smoothstep(dir.y, -0.08, 0.12);
-    const golden = 1 - THREE.MathUtils.smoothstep(dir.y, 0.05, 0.35);
+    const golden = 1 - THREE.MathUtils.smoothstep(dir.y, 0.05, 0.5);
     const W = { clear: [0.22, 1.0, 0.00028, 0], cloudy: [0.78, 0.45, 0.0004, 0], rain: [0.97, 0.22, 0.0009, 1], mist: [0.55, 0.5, 0.0045, 0.3] }[this.weather];
     this.cloud += (W[0] - this.cloud) * (force ? 1 : 0.02);
     this.rain += (W[3] - this.rain) * (force ? 1 : 0.01);
@@ -88,7 +103,8 @@ export class Atmosphere {
     }
     const sunCol = new THREE.Color().setRGB(1.0, 0.92 - golden * 0.32, 0.82 - golden * 0.5);
     this.sun.color.copy(sunCol);
-    this.sun.intensity = 4.4 * day * W[1];
+    // a low sun is only a few times brighter than the sky it shares the scene with
+    this.sun.intensity = 3.1 * day * W[1];
     env.sunDir.value.copy(dir);
     env.sunCol.value.copy(sunCol).multiplyScalar(this.sun.intensity);
     this.sun.position.copy(dir).multiplyScalar(400);
@@ -97,16 +113,21 @@ export class Atmosphere {
     env.night.value = THREE.MathUtils.smoothstep(night, 0.35, 0.9);
     this.moon.intensity = 0.35 * night;
     this.moon.position.set(-dir.x, Math.abs(dir.y) + 0.6, -dir.z).multiplyScalar(400);
-    this.hemi.intensity = 0.12 + 0.25 * day * (1 - this.cloud * 0.4) + 0.08 * night;
+    this.hemi.intensity = 0.14 + 0.4 * day * (1 - this.cloud * 0.4) + 0.08 * night;
     this.hemi.color.setRGB(0.6 + 0.2 * day, 0.68 + 0.18 * day, 0.85);
-    const fogDay = new THREE.Color().setRGB(0.6, 0.68, 0.78).lerp(new THREE.Color().setRGB(0.86, 0.66, 0.46), golden * day);
+    const fogDay = new THREE.Color().setRGB(0.6, 0.68, 0.78).lerp(new THREE.Color().setRGB(0.8, 0.7, 0.6), golden * day);
     const fogNight = new THREE.Color().setRGB(0.025, 0.03, 0.05);
     this.fog.color.copy(fogNight).lerp(fogDay, day);
     if (this.weather === 'rain' || this.weather === 'mist') this.fog.color.lerp(new THREE.Color().setRGB(0.5, 0.53, 0.56).multiplyScalar(0.25 + 0.75 * day), 0.6);
-    this.fog.density = W[2];
+    this.fog.density = W[2] * 0.75;
+    this.fogCol.value.copy(this.fog.color);
+    this.fogDensity.value = this.fog.density;
     // overcast rain: the cloud-white sky would otherwise flood the image-based light and wet reflections
-    this.renderer.toneMappingExposure = (0.55 + night * 0.9) * (1 - 0.35 * this.rain);
-    this.scene.environmentIntensity = (0.25 + 0.4 * day) * (1 - 0.45 * this.rain);
+    // scanned albedos are darker than paint-bright guesses: expose for them, and
+    // let the sky fill the shade so shadowed walls keep their colour
+    // exposed for sunlit plaster and paving: with the sun on the town they are the brightest things in frame
+    this.renderer.toneMappingExposure = (0.44 + night * 1.1) * (1 - 0.3 * this.rain);
+    this.scene.environmentIntensity = (0.4 + 0.55 * day) * (1 - 0.45 * this.rain);
     this.wetTarget = this.rain;
     env.wet.value += (this.wetTarget - env.wet.value) * (force ? 1 : 0.003);
     env.wind.value = 0.7 + this.cloud * 0.8 + this.rain * 1.2;
@@ -128,18 +149,26 @@ export function terrainMaterial(tex, maskTex) {
   const slope = float(1).sub(normalWorld.y);
   const macro = mx_noise_float(p.mul(0.02)).mul(0.5).add(0.5);
   const fine = mx_noise_float(p.mul(0.12)).mul(0.5).add(0.5);
-  const lay = (set, scale) => {
+  // Native WebGPU allows 16 sampled textures in a fragment stage, and the three
+  // shadow cascades and the environment take four of them. Five layers with three
+  // maps each plus the mask came to about 21, so the ground could fail to draw on
+  // a real GPU. Only the paving, which the camera gets close to, keeps all its
+  // maps: 5 colour + 2 normal + 1 packed map + mask = 9, about 13 with the rest.
+  const FLAT_ORM = vec4(1.0, 0.86, 0.0, 1.0);
+  const FLAT_NORMAL = vec3(0.5, 0.5, 1.0);
+  const lay = (set, scale, { orm = false, normal = false } = {}) => {
     const u = p.div(scale);
-    return { c: texture(set.color, u).rgb, o: texture(set.orm, u), n: texture(set.normal, u).rgb };
+    return { c: texture(set.color, u).rgb, o: orm ? texture(set.orm, u) : FLAT_ORM, n: normal ? texture(set.normal, u).rgb : FLAT_NORMAL };
   };
-  const g = lay(tex.grass, 5.0);
-  // break up the 5 m grass repeat with a second, rotated and larger sample under a noise mask
+  const g = lay(tex.grass, tex.grass.metres);
+  // break up the 2 m grass repeat with a second, rotated and larger sample under a noise mask
   const g2 = texture(tex.grass.color, vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8))).div(13.7)).rgb;
   g.c = mix(g.c, g2, smoothstep(0.3, 0.7, mx_noise_float(p.mul(0.045)).mul(0.5).add(0.5)).mul(0.65));
-  const d = lay(tex.dirt, 3.5);
-  const r = lay(tex.rock, 10.0);
-  const cb = lay(tex.cobbles, 2.4);
-  const fl = lay(tex.flagstone, 4.0);
+  const d = lay(tex.dirt, tex.dirt.metres);
+  const r = lay(tex.rock, tex.rock.metres * 2);
+  const cb = lay(tex.cobbles, tex.cobbles.metres, { orm: true, normal: true });
+  const fl = lay(tex.flagstone, tex.flagstone.metres, { normal: true });
+  fl.c = fl.c.mul(0.74); // pale granite setts: hold them under the plaster in value
   const wDirt = clamp(M.b.add(smoothstep(0.55, 0.8, macro.mul(0.6).add(fine.mul(0.4))).mul(0.25)), 0, 1);
   const wRock = smoothstep(0.28, 0.5, slope);
   const wCob = M.r;
@@ -149,7 +178,9 @@ export function terrainMaterial(tex, maskTex) {
   L = mixL(L, r, wRock);
   L = mixL(L, cb, wCob);
   L = mixL(L, fl, wFlag);
-  const tint = mix(vec3(0.82, 0.9, 0.7), vec3(1.12, 1.0, 0.82), macro);
+  // the scan is the ground between the blades; seen from above a meadow is the
+  // colour of the grass standing on it
+  const tint = mix(vec3(0.42, 0.62, 0.24), vec3(0.72, 0.8, 0.36), macro);
   const grassy = float(1).sub(wDirt).mul(float(1).sub(wRock)).mul(float(1).sub(wCob)).mul(float(1).sub(wFlag));
   const wet = env.wet;
   m.colorNode = L.c.mul(mix(vec3(1), tint, grassy)).mul(mix(float(1), float(0.62), wet));
@@ -218,14 +249,16 @@ export function addGrass(scene, heightTex, maskTex, { side = 220, cell = 0.32 } 
   const dist = length(xz.sub(cameraPosition.xz));
   const radius = side * cell * 0.5;
   const keep = float(1).sub(mk.a).mul(smoothstep(radius, radius * 0.6, dist));
-  const height = rnd.mul(0.5).add(0.45).mul(keep).mul(step(0.08, keep));
+  const alive = step(0.08, keep);
+  const height = rnd.mul(0.5).add(0.45).mul(keep).mul(alive);
   const yaw = rnd.mul(6.283);
   const t = positionLocal.y;
   const windPh = xz.x.mul(0.21).add(xz.y.mul(0.17)).add(env.time.mul(1.6));
   const bend = sin(windPh).mul(0.25).add(0.3).mul(env.wind).mul(t.mul(t));
-  const lx = positionLocal.x.mul(cos(yaw));
-  const lz = positionLocal.x.mul(sin(yaw));
-  m.positionNode = vec3(xz.x.add(lx).add(bend.mul(0.6)), y0.add(t.mul(height)), xz.y.add(lz).add(bend.mul(0.3)));
+  // a culled blade shrinks to a point, not to a sliver lying on the paving
+  const lx = positionLocal.x.mul(cos(yaw)).mul(alive);
+  const lz = positionLocal.x.mul(sin(yaw)).mul(alive);
+  m.positionNode = vec3(xz.x.add(lx).add(bend.mul(0.6).mul(alive)), y0.add(t.mul(height)), xz.y.add(lz).add(bend.mul(0.3).mul(alive)));
   const xzV = varying(xz);
   const rndV = varying(rnd);
   const dry = smoothstep(0.55, 0.8, mx_noise_float(xzV.mul(0.05)).mul(0.5).add(0.5));
@@ -254,7 +287,9 @@ export function addRain(scene, count) {
   const cam = uniform(new THREE.Vector3());
   const amount = uniform(0);
   const i = float(instanceIndex);
-  const base = vec3(hash(i), hash(i.add(0.37)), hash(i.add(0.71))).mul(box);
+  // hash() truncates its seed to an integer: offset by whole counts, or all three
+  // come out equal and the rain collapses onto one line
+  const base = vec3(hash(i), hash(i.add(count)), hash(i.add(count * 2))).mul(box);
   const fallen = base.sub(vec3(env.time.mul(2.5), env.time.mul(22), 0));
   const rel = fallen.sub(cam).mod(box).sub(box.mul(0.5));
   const centre = cam.add(rel);
