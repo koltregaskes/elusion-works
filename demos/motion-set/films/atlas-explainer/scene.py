@@ -1,0 +1,690 @@
+#!/usr/bin/env python3
+"""Picture for the News Atlas explainer. Every mark and number is computed from data/fixture.json.
+
+    python scene.py -- --quality final --frames 0-1271 --scale 100 --out DIR
+
+Writes 16-bit PNG frames f%04d.png and, beside them, labels.jsonl (every piece of text drawn, with its
+box) and tracks.jsonl (the path of every story line), which the review reads. The frame number is the
+only clock; nothing is random except one fixed-seed paper texture.
+"""
+import argparse, json, os, struct, sys, zlib
+import numpy as np
+import skia
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SET = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(SET, "lib"))
+sys.path.insert(0, HERE)
+import easing as E            # noqa: E402
+import geo, lettering as L, proj, timeline as T   # noqa: E402
+
+E.CURVES["bezier"].update(json.load(open(os.path.join(HERE, "easing.add.json")))["bezier"])
+FX = T.FIXTURE
+META = FX["meta"]
+W, H = 1920, 1080
+SS = 2                         # vector layers are drawn at twice the output size and averaged down
+
+
+def rgb(h):
+    return tuple(int(h[i:i + 2], 16) / 255.0 for i in (1, 3, 5))
+
+
+PAL = json.load(open(os.path.join(HERE, "palette.json")))
+INK = {k: rgb(v) for k, v in PAL["inks"].items()}
+LINK_COL = {k: rgb(v) for k, v in PAL["links"].items()}
+LINKS = FX["links"]
+C = FX["countries"]
+
+# ---------------------------------------------------------------- layout (pixels at 1920 x 1080)
+COL_X = 72
+MAP_C = (1182.0, 512.0)
+GLOBE_R = 428.0
+HAMMER_R = 236.0
+REST = dict(lon0=20.0, lat0=40.0)             # where the globe comes to rest
+HAMMER_LON0 = 11.0                            # the cut then runs down the Bering Strait
+LOC_C = (1296.0, 922.0); LOC_R = 76.0         # the world map as a locator beside the chart
+INSET = dict(x=1592.0, y=806.0, w=292.0, h=222.0, lon0=42.4, lat0=33.6, km=2300.0)
+ROW_Y0, ROW_DY = 352.0, 70.0
+CHART_X0 = 520.0
+CHART_PX = 1.38                               # pixels per event
+BAR_W = 16.0
+AXIS_Y = 300.0
+TICKS = [0, 200, 400, 600, 800]
+LINE_W = 9.0                                  # pixel width of the busiest line; others in proportion
+CIRCLE_K = 0.60                               # circle radius = CIRCLE_K * sqrt(events) at the globe's scale
+NAMES = {l["id"]: "%s \u00b7 %s" % tuple(sorted((C[l["a"]]["name"], C[l["b"]]["name"]))) for l in LINKS}
+
+
+def row_y(i):
+    return ROW_Y0 + i * ROW_DY
+
+
+def fmt(n):
+    return "{:,}".format(int(n))
+
+
+# ---------------------------------------------------------------- data prepared once
+CELLS = np.array([[c[0], c[1], c[2]] for c in FX["cells"]], float)
+CELL_CUM = np.zeros((len(FX["cells"]), 97))
+for _i, _c in enumerate(FX["cells"]):
+    for _s, _n in _c[3]:
+        CELL_CUM[_i, _s + 1:] += _n
+LOCATED_CUM = CELL_CUM.sum(0)
+assert int(LOCATED_CUM[-1]) == META["located"] and (CELL_CUM[:, -1] == CELLS[:, 2]).all()
+EVENTS_CUM = np.concatenate([[0], np.cumsum(FX["steps"])])
+
+
+def arc(a, b, n=96):
+    lon, lat, km = proj.great_circle(C[a]["lon"], C[a]["lat"], C[b]["lon"], C[b]["lat"], n)
+    return lon, lat, km
+
+
+ARCS = [arc(l["a"], l["b"]) for l in LINKS]
+CTX = [arc(a, b, 48) + (n,) for a, b, n in FX["context_links"]]
+
+
+def inset_view():
+    R = INSET["w"] / (INSET["km"] / proj.EARTH_KM)
+    return proj.View(INSET["lon0"], INSET["lat0"], 1.0, 0.5, R, INSET["x"] + INSET["w"] / 2, INSET["y"] + INSET["h"] / 2)
+
+
+IV = inset_view()
+
+
+def in_inset(lon, lat):
+    x, y, _ = IV.pt(np.array([lon]), np.array([lat]))
+    return INSET["x"] + 10 < x[0] < INSET["x"] + INSET["w"] - 10 and INSET["y"] + 10 < y[0] < INSET["y"] + INSET["h"] - 10
+
+
+# a link is drawn in the enlarged inset when both its ends fall inside it, otherwise on the main map
+IN_INSET = [in_inset(C[l["a"]]["lon"], C[l["a"]]["lat"]) and in_inset(C[l["b"]]["lon"], C[l["b"]]["lat"]) for l in LINKS]
+
+
+# ---------------------------------------------------------------- the animation: pure functions of the frame
+def seg(f, a, b, name):
+    return E.seg(f, a, b, name)
+
+
+def main_view(f):
+    a, b = T.UNROLL
+    if f < a:
+        t = seg(f, T.S["plate"][0], T.S["places"][0] + 20, "drift")
+        return proj.View(-78.0 + (REST["lon0"] + 78.0) * t, 12.0 + (REST["lat0"] - 12.0) * t, 1.0, 1.0, GLOBE_R, *MAP_C)
+    tau = seg(f, a, b, "unfurl")
+    fa, fb = T.FOLD
+    sh = seg(f, fa, fa + 84, "glide") if f >= fa else 0.0
+    R = E.lerp(E.lerp(GLOBE_R, HAMMER_R, tau), LOC_R, sh)
+    return proj.View(E.lerp(REST["lon0"], HAMMER_LON0, tau), REST["lat0"] * (1 - tau), 1 - 0.5 * tau, 1 - 0.5 * tau, R,
+                     E.lerp(MAP_C[0], LOC_C[0], sh), E.lerp(MAP_C[1], LOC_C[1], sh))
+
+
+def fade(f, a, b, n=10, m=10):
+    """1 between a and b, with n frames in and m frames out."""
+    return max(0.0, min(1.0, (f - a) / float(n), (b - f) / float(m)))
+
+
+# ---------------------------------------------------------------- rendering helpers
+def paint(col, alpha=1.0, width=None, cap=skia.Paint.kRound_Cap):
+    p = skia.Paint(AntiAlias=True)
+    p.setColor4f(skia.Color4f(col[0], col[1], col[2], float(alpha)))
+    if width is not None:
+        p.setStyle(skia.Paint.kStroke_Style); p.setStrokeWidth(float(width)); p.setStrokeCap(cap); p.setStrokeJoin(skia.Paint.kRound_Join)
+    return p
+
+
+def poly(path, pts, close=False):
+    path.moveTo(float(pts[0, 0]), float(pts[0, 1]))
+    for i in range(1, len(pts)):
+        path.lineTo(float(pts[i, 0]), float(pts[i, 1]))
+    if close:
+        path.close()
+
+
+def path_of(lines, close=False):
+    p = skia.Path()
+    for l in lines:
+        if len(l) >= 2:
+            poly(p, l, close)
+    return p
+
+
+def surface(scale):
+    info = skia.ImageInfo.Make(int(W * scale * SS), int(H * scale * SS), skia.kRGBA_F16_ColorType, skia.kPremul_AlphaType)
+    s = skia.Surface.MakeRaster(info)
+    c = s.getCanvas(); c.clear(skia.Color4f(0, 0, 0, 0)); c.scale(scale * SS, scale * SS)
+    return s, c
+
+
+def grab(s):
+    a = s.toarray(colorType=skia.kRGBA_F16_ColorType).astype(np.float32)      # comes back unpremultiplied
+    a[..., :3] *= a[..., 3:4]
+    h, w, _ = a.shape
+    return a.reshape(h // SS, SS, w // SS, SS, 4).mean(axis=(1, 3))
+
+
+def over(base, layer):
+    return layer[..., :3] + base * (1.0 - layer[..., 3:4])
+
+
+_static = {}
+
+
+def plate_ground(scale):
+    """The dark plate: a fixed, faintly mottled ground. Made once; identical on every frame."""
+    k = ("plate", scale)
+    if k not in _static:
+        from scipy import ndimage
+        w, h = int(W * scale), int(H * scale)
+        r = np.random.default_rng(20261222)
+        low = ndimage.gaussian_filter(r.standard_normal((h, w)), 90 * scale); low /= np.abs(low).max()
+        mid = ndimage.gaussian_filter(r.standard_normal((h, w)), 2.2 * scale); mid /= np.abs(mid).max()
+        yy, xx = np.mgrid[0:h, 0:w]
+        vig = ((xx / w - 0.5) ** 2 + (yy / h - 0.5) ** 2 * 0.6)
+        g = np.array(INK["ground"], np.float32)[None, None] * (1.0 + 0.10 * low + 0.035 * mid - 0.55 * vig)[..., None]
+        _static[k] = (g + (r.random((h, w, 3)) - 0.5) / 1023.0).astype(np.float32)     # fixed sub-step dither for the 10-bit master
+    return _static[k]
+
+
+def map_ground(view, scale, clip_rect=None):
+    """Sea, land and waterlines for one projection state, painted per pixel through the inverse
+    projection. Returns (rgb, alpha) for the bounding box only, with its origin."""
+    from scipy import ndimage
+    o = view.outline()
+    if clip_rect is None:
+        x0, y0, x1, y1 = o[:, 0].min() - 2, o[:, 1].min() - 2, o[:, 0].max() + 2, o[:, 1].max() + 2
+    else:
+        x0, y0, x1, y1 = clip_rect
+    X0, Y0 = int(np.floor(max(0, x0) * scale)), int(np.floor(max(0, y0) * scale))
+    X1, Y1 = int(np.ceil(min(W, x1) * scale)), int(np.ceil(min(H, y1) * scale))
+    w, h = X1 - X0, Y1 - Y0
+    v = proj.View(view.lon0, view.lat0, view.s, view.kappa, view.R, view.cx - X0 / scale, view.cy - Y0 / scale)
+    lon, lat, ok = v.lonlat_grid(w, h, scale)
+    land_t, km_t = geo.textures()
+    land = geo.sample(land_t, lon, lat)
+    km = geo.sample(km_t, lon, lat)
+    px = km / (proj.EARTH_KM / (view.R * scale)) / scale         # distance offshore in output pixels at 1920 wide
+    sea = 1.0 - land
+    lines = np.zeros_like(px)
+    for d, a in ((3.2, 0.34), (7.0, 0.24), (11.6, 0.16), (17.0, 0.10), (23.2, 0.06)):
+        lines += a * np.exp(-((px - d) / 0.62) ** 2)
+    tint = np.exp(-px / 9.0) * 0.5                                # the sea is a little lighter against the shore
+    col = (np.array(INK["sea"], np.float32) * (1 + tint)[..., None]) * sea[..., None] + np.array(INK["land"], np.float32) * land[..., None]
+    col = col + (np.array(INK["waterline"], np.float32) - col) * (lines * sea)[..., None]
+    # alpha: the visible world, anti-aliased from the outline polygon
+    ms = skia.Surface(w, h); mc = ms.getCanvas(); mc.clear(skia.ColorTRANSPARENT)
+    mc.translate(-X0, -Y0); mc.scale(scale, scale)
+    if clip_rect is not None:
+        mc.clipRect(skia.Rect.MakeLTRB(*clip_rect), doAntiAlias=True)
+    mc.drawPath(path_of([o], True), skia.Paint(Color=skia.ColorWHITE, AntiAlias=True))
+    a = ms.toarray()[:, :, 3].astype(np.float32) / 255.0
+    return col.astype(np.float32), a * ok, (X0, Y0)
+
+
+GRAT = geo.graticule(15)
+_coast_arr = None
+
+
+def coast_arr():
+    global _coast_arr
+    if _coast_arr is None:
+        parts = []
+        for l in geo.coast():
+            parts += [l, np.full((1, 2), np.nan)]
+        _coast_arr = np.concatenate(parts)
+    return _coast_arr
+
+
+def draw_map_lines(c, view, strength=1.0, detail=True):
+    o = view.outline()
+    c.save(); c.clipPath(path_of([o], True), doAntiAlias=True)
+    g = skia.Path()
+    for kind, val, ll in GRAT:
+        for l in view.lines(ll[:, 0], ll[:, 1]):
+            poly(g, l)
+    c.drawPath(g, paint(INK["sepia"], 0.30 * strength, 0.8))
+    eq = [l for kind, val, ll in GRAT if kind == "p" and val == 0 for l in view.lines(ll[:, 0], ll[:, 1])]
+    c.drawPath(path_of(eq), paint(INK["sepia"], 0.32 * strength, 0.8))
+    ca = coast_arr()
+    c.drawPath(path_of(view.lines(ca[:, 0], ca[:, 1])), paint(INK["bone"], 0.92 * strength, 1.15 if detail else 0.9))
+    c.restore()
+    c.drawPath(path_of([o], True), paint(INK["bone"], 0.75 * strength, 1.6))
+
+
+_base = {}
+
+
+def base_layer(view, scale, f):
+    """Plate, map ground, graticule and coast: cached while the projection does not change."""
+    k = (view.key(), scale)
+    if k not in _base:
+        _base.clear()
+        img = plate_ground(scale).copy()
+        col, a, (x0, y0) = map_ground(view, scale)
+        h, w = a.shape
+        sub = img[y0:y0 + h, x0:x0 + w]
+        sub += (col - sub) * a[..., None]
+        s, c = surface(scale)
+        draw_map_lines(c, view)
+        _base[k] = over(img, grab(s))
+    return _base[k]
+
+
+# ---------------------------------------------------------------- story lines: map position, bar position, and the fold between
+def link_px(i, view):
+    """The line of link i as 96 pixel points, west end first, on the main map or in the inset."""
+    lon, lat, _ = ARCS[i]
+    v = IV if IN_INSET[i] else view
+    x, y, m = v.pt(lon, lat)
+    p = np.stack([x, y], 1)
+    if p[0, 0] > p[-1, 0]:
+        p = p[::-1]; m = m[::-1]
+    return p, m
+
+
+def bar_px(i, n=96):
+    u = np.linspace(0, 1, n)
+    return np.stack([CHART_X0 + u * LINKS[i]["n"] * CHART_PX, np.full(n, row_y(i))], 1)
+
+
+def fold_px(i, f, src):
+    """Link i at frame f of the fold. The line is described in its own frame (start, direction, length
+    and a shape across the chord); the shape flattens first, then the line turns level, takes the length
+    that stands for its count and slides to its row. One curve per property, all named."""
+    t0 = T.fold_start(i); t1 = t0 + T.FOLD_TRAVEL
+    if f <= t0:
+        return src, 0.0
+    A = src[0]; d = src[-1] - src[0]
+    ln = float(np.hypot(*d)); th = float(np.arctan2(d[1], d[0]))
+    ux = np.array([np.cos(th), np.sin(th)]); uy = np.array([-np.sin(th), np.cos(th)])
+    rel = src - A
+    a = rel @ ux / max(ln, 1e-9); b = rel @ uy / max(ln, 1e-9)
+    u = np.linspace(0, 1, len(src))
+    k_shape = seg(f, t0, t0 + 0.55 * T.FOLD_TRAVEL, "glide")
+    k_turn = seg(f, t0 + 0.10 * T.FOLD_TRAVEL, t0 + 0.80 * T.FOLD_TRAVEL, "glide")
+    k_move = seg(f, t0 + 0.18 * T.FOLD_TRAVEL, t1, "glide")
+    k_len = seg(f, t0 + 0.30 * T.FOLD_TRAVEL, t1, "settle-in")
+    a2 = a + (u - a) * k_shape; b2 = b * (1 - k_shape)
+    th2 = th * (1 - k_turn)
+    ln2 = ln + (LINKS[i]["n"] * CHART_PX - ln) * k_len
+    A2 = A + (np.array([CHART_X0, row_y(i)]) - A) * k_move
+    ux2 = np.array([np.cos(th2), np.sin(th2)]); uy2 = np.array([-np.sin(th2), np.cos(th2)])
+    return A2 + ln2 * (a2[:, None] * ux2 + b2[:, None] * uy2), seg(f, t0, t1, "even")
+
+
+def link_width(i):
+    return LINE_W * LINKS[i]["n"] / LINKS[0]["n"]
+
+
+# ---------------------------------------------------------------- label placement (computed for a view at rest)
+def place(items, taken, size, style):
+    """Greedy placement: items in order of importance, eight candidate positions each; an item that
+    cannot be placed clear of everything already placed is left out, never overlapped."""
+    out = []
+    for it in items:
+        r = L.run(style, it["text"], size)
+        w, asc, desc = r.width, -r.top, r.bottom
+        g = it.get("gap", 6.0)
+        for dx, dy, al in ((1, 0.35, "left"), (-1, 0.35, "right"), (1, -0.9, "left"), (-1, -0.9, "right"), (1, 1.5, "left"), (-1, 1.5, "right"), (0, -1.5, "centre"), (0, 2.3, "centre")):
+            x = it["x"] + dx * (g + 2); y = it["y"] + dy * asc + (0 if dx else np.sign(dy) * g)
+            x0 = x - (w if al == "right" else w / 2 if al == "centre" else 0)
+            box = (x0 - 5, y - asc - 4, x0 + w + 5, y + desc + 4)
+            if box[0] < 500 or box[2] > W - 30 or box[1] < 30 or box[3] > H - 60:
+                continue
+            if all(box[2] < t[0] or box[0] > t[2] or box[3] < t[1] or box[1] > t[3] for t in taken):
+                taken.append(box); out.append(dict(it, lx=x, ly=y, align=al)); break
+    return out
+
+
+def circle_r(n, view):
+    return CIRCLE_K * np.sqrt(n) * view.R / GLOBE_R
+
+
+_place_cache = {}
+
+
+def placed_labels(kind, view):
+    k = (kind, view.key())
+    if k in _place_cache:
+        return _place_cache[k]
+    taken = [(INSET["x"] - 8, INSET["y"] - 30, INSET["x"] + INSET["w"] + 8, INSET["y"] + INSET["h"] + 8)] if kind != "places" else []
+    items = []
+    if kind == "places":
+        for p in FX["places"]:
+            x, y, m = view.pt(np.array([p["lon"]]), np.array([p["lat"]]))
+            if m[0] > 0.12:
+                items.append(dict(id="place:" + p["name"], text=p["name"], n=p["n"], x=x[0], y=y[0], gap=circle_r(p["n"], view) * 0.72 + 5))
+        res = place(items, taken, 25, "text")
+    else:
+        codes = []
+        for i, l in enumerate(LINKS):
+            if not IN_INSET[i]:
+                codes += [c for c in (l["a"], l["b"]) if c not in codes]
+        for cd in codes:
+            if in_inset(C[cd]["lon"], C[cd]["lat"]):
+                continue                                       # named inside the enlarged inset instead
+            x, y, m = view.pt(np.array([C[cd]["lon"]]), np.array([C[cd]["lat"]]))
+            if m[0] > 0.05:
+                items.append(dict(id="country:" + cd, text=C[cd]["name"], x=x[0], y=y[0], gap=9.0))
+        for i in range(len(LINKS)):
+            if not IN_INSET[i]:
+                pts, _ = link_px(i, view)
+                w = link_width(i) / 2 + 3
+                taken += [(q[0] - w, q[1] - w, q[0] + w, q[1] + w) for q in pts[::2]]
+        res = place(items, taken, 21, "caps")
+    _place_cache[k] = res
+    return res
+
+
+WATER = [("Atlantic Ocean", 24.0, -64.0, -24.0), ("Indian Ocean", -18.0, 58.0, 98.0), ("Pacific Ocean", -8.0, -158.0, -108.0), ("Pacific Ocean", 14.0, 138.0, 178.0)]
+
+
+# ---------------------------------------------------------------- one frame
+CAPTIONS = [
+    # (first frame shown, last frame shown, line 1, line 2)
+    (30, T.S["day"][0] - 14, "A globe, drawn from", "one day of public news data"),
+    (T.S["day"][0] - 6, T.S["places"][0] - 10, "Each circle is a place. It grows", "as events are reported there"),
+    (T.S["places"][0] - 2, T.S["links"][0] - 34, "The busiest places", "of the day"),
+    (T.S["links"][0] - 26, T.UNROLL[0] - 40, "Each line joins two countries:", "the events between them"),
+    (T.UNROLL[0] - 32, T.S["map"][0] - 8, "The globe opens flat,", "so nothing is hidden"),
+    (T.S["map"][0], T.FOLD[0] - 36, "One day of news", "on one equal-area map"),
+    (T.FOLD[0] - 28, T.S["chart"][0] - 6, "The same lines, straightened", "and laid side by side"),
+    (T.S["chart"][0] + 2, T.DURATION + 99, "Events between two countries,", "busiest pairs of the day"),
+]
+
+
+def draw_frame(f, scale=1.0):
+    view = main_view(f)
+    img = base_layer(view, scale, f)
+    s, c = surface(scale)
+    log, tracks = [], []
+    fa, fb = T.FOLD
+    in_fold = f >= fa
+    sh = seg(f, fa, fa + 84, "glide") if in_fold else 0.0
+    step = T.step_at(f)
+    # cumulative counts eased across the three frames of each quarter-hour, exact on its last frame
+    sub = min(1.0, max(0.0, (f - T.DAY0 - step * T.STEP + 1) / float(T.STEP))) if T.DAY0 <= f < T.DAY0 + 96 * T.STEP else 0.0
+    cum = CELL_CUM[:, step] + (CELL_CUM[:, min(96, step + 1)] - CELL_CUM[:, step]) * sub
+    outline = path_of([view.outline()], True)
+
+    # ---- context lines (grey): the next busiest links
+    link_on = [seg(f, T.link_start(i), T.link_start(i) + T.LINK_DRAW, "glide") for i in range(len(LINKS))]
+    ctx_a = seg(f, T.link_start(len(LINKS)) - 4, T.link_start(len(LINKS)) + 40, "drift") * (1 - 0.45 * sh)
+    if ctx_a > 0:
+        c.save(); c.clipPath(outline, doAntiAlias=True)
+        p = skia.Path()
+        for lon, lat, km, n in CTX:
+            for l in view.lines(lon, lat):
+                poly(p, l)
+        c.drawPath(p, paint(INK["grey"], 0.62 * ctx_a, 1.0))
+        c.restore()
+
+    # ---- circles: events placed at a city or landmark, area in proportion
+    circ_a = 1.0 - 0.72 * seg(f, T.link_start(0) - 16, T.link_start(0) + 20, "drift")
+    circ_a *= 1 - sh
+    if circ_a > 0.003 and cum.sum() > 0:
+        x, y, m = view.pt(CELLS[:, 0], CELLS[:, 1])
+        r = circle_r(cum, view)
+        edge = np.clip(m / 0.10, 0, 1)
+        fill = paint(INK["bone"], 1.0); ring = paint(INK["bone"], 1.0, 1.0)
+        for j in np.argsort(-cum):
+            if cum[j] <= 0 or m[j] <= 0:
+                continue
+            a = circ_a * edge[j]
+            rr = float(r[j])
+            if rr < 1.6:                 # a handful of events: a stipple dot
+                fill.setAlphaf(float(a * 0.62)); c.drawCircle(float(x[j]), float(y[j]), max(rr * 0.8, 0.6), fill)
+            else:                        # an open ring, lightly tinted, so rings can overlap and still be read
+                fill.setAlphaf(float(a * 0.07)); c.drawCircle(float(x[j]), float(y[j]), rr, fill)
+                ring.setAlphaf(float(a * 0.9)); ring.setStrokeWidth(1.0 if rr < 8 else 1.25)
+                c.drawCircle(float(x[j]), float(y[j]), rr, ring)
+
+    # ---- the enlarged inset (frame, ground, coast) arrives just before the first line
+    ins_a = seg(f, T.link_start(0) - 22, T.link_start(0) - 4, "drift")
+    if ins_a > 0:
+        R_ = skia.Rect.MakeXYWH(INSET["x"], INSET["y"], INSET["w"], INSET["h"])
+        c.saveLayerAlpha(None, int(round(255 * ins_a)))
+        c.save(); c.clipRect(R_, doAntiAlias=True)
+        ca = coast_arr()
+        g = skia.Path()
+        for kind, val, ll in geo.graticule(5):
+            for l in IV.lines(ll[:, 0], ll[:, 1]):
+                poly(g, l)
+        c.drawPath(g, paint(INK["sepia"], 0.26, 0.8))
+        c.drawPath(path_of(IV.lines(ca[:, 0], ca[:, 1])), paint(INK["bone"], 0.9, 1.15))
+        c.restore()
+        c.drawRect(R_, paint(INK["bone"], 0.8, 1.4))
+        c.restore()
+        L.draw(c, log, "inset:title", "italic", "Enlarged: Gaza to Tehran", 19, INSET["x"], INSET["y"] - 10, INK["bone"], 0.85 * ins_a)
+        # scale bar: 500 km at the centre of the inset
+        bw = 500.0 / (INSET["km"] / INSET["w"])
+        bx, by = INSET["x"] + INSET["w"] - bw - 14, INSET["y"] + INSET["h"] - 14
+        c.drawLine(bx, by, bx + bw, by, paint(INK["bone"], 0.9 * ins_a, 1.4, skia.Paint.kButt_Cap))
+        for xx in (bx, bx + bw):
+            c.drawLine(xx, by - 5, xx, by, paint(INK["bone"], 0.9 * ins_a, 1.4, skia.Paint.kButt_Cap))
+        L.draw(c, log, "inset:scale", "small", "500 km", 16, bx + bw / 2, by - 9, INK["bone"], 0.9 * ins_a, align="centre", halo=INK["sea"])
+        # where the inset is on the main map
+        cs = []
+        for xx, yy in ((0, 0), (1, 0), (1, 1), (0, 1), (0, 0)):
+            cs.append((INSET["x"] + xx * INSET["w"], INSET["y"] + yy * INSET["h"]))
+        edge = np.concatenate([np.linspace(cs[k], cs[k + 1], 24) for k in range(4)])
+        lam, phi, ok = proj.inverse((edge[:, 0] - IV.cx) / IV.R, -(edge[:, 1] - IV.cy) / IV.R, IV.s, IV.kappa)
+        lo, la = proj.unrotate(lam, phi, IV.lon0, IV.lat0)
+        c.save(); c.clipPath(outline, doAntiAlias=True)
+        c.drawPath(path_of(view.lines(lo, la)), paint(INK["bone"], 0.75 * ins_a, 1.1))
+        c.restore()
+
+    # ---- story lines
+    for i in sorted(range(len(LINKS)), key=lambda q: -ARCS[q][2]):
+        l = LINKS[i]
+        if link_on[i] <= 0:
+            continue
+        col = LINK_COL[l["id"]]
+        src, m = link_px(i, main_view(min(f, fa)))
+        if not IN_INSET[i] and (m < 0).any():
+            raise SystemExit("link %s is cut by the edge of the map at frame %d" % (l["id"], f))
+        pts, k = fold_px(i, f, src) if in_fold else (src, 0.0)
+        w0 = link_width(i)
+        kw = seg(f, T.fold_start(i), T.fold_start(i) + T.FOLD_TRAVEL, "glide") if in_fold else 0.0
+        if kw > 0:
+            # the line's ghost stays on the map as the key to where the bar came from
+            gp, gm = link_px(i, view)
+            c.save()
+            if not IN_INSET[i]:
+                c.clipPath(outline, doAntiAlias=True)
+            c.drawPath(path_of([gp]), paint(col, 0.9 * min(1.0, kw * 3), max(1.5, w0 * (1 if IN_INSET[i] else view.R / HAMMER_R) ** 0.5 * 0.55)))
+            c.restore()
+        n = len(pts)
+        cut = max(2, int(round(link_on[i] * (n - 1))) + 1)
+        seen = pts[:cut]
+        c.drawPath(path_of([seen]), paint(col, 1.0, w0 + (BAR_W - w0) * kw, skia.Paint.kButt_Cap if kw >= 1 else skia.Paint.kRound_Cap))
+        tracks.append(dict(id=l["id"], colour=PAL["links"][l["id"]], drawn=round(float(link_on[i]), 4),
+                           pts=[[round(float(v), 2) for v in pts[j]] for j in (0, n // 4, n // 2, 3 * n // 4, n - 1)]))
+
+    # ---- lettering on the map
+    rest_globe = T.S["places"][0] + 20 <= f < T.UNROLL[0]
+    at_map = T.UNROLL[1] <= f
+    pa = fade(f, T.S["places"][0] + 22, T.link_start(0) - 18, 14, 12)
+    if pa > 0:
+        for it in placed_labels("places", main_view(T.S["places"][0] + 30)):
+            L.draw(c, log, it["id"], "text", it["text"], 25, it["lx"], it["ly"], INK["bone"], pa, align=it["align"], halo=INK["halo"])
+    ca_ = fade(f, T.link_start(0) - 4, T.UNROLL[0] - 6, 14, 12)
+    if ca_ > 0:
+        for it in placed_labels("countries", main_view(T.link_start(0))):
+            L.draw(c, log, it["id"], "caps", it["text"], 21, it["lx"], it["ly"], INK["bone"], ca_, align=it["align"], halo=INK["halo"])
+    cm = fade(f, T.UNROLL[1] + 4, fa - 4, 14, 10)
+    if cm > 0:
+        for it in placed_labels("countries", main_view(T.UNROLL[1])):
+            L.draw(c, log, it["id"], "caps", it["text"], 21, it["lx"], it["ly"], INK["bone"], cm, align=it["align"], halo=INK["halo"])
+    if ins_a > 0:
+        done = set()
+        for i, l in enumerate(LINKS):
+            for cd in (l["a"], l["b"]):
+                if cd in done or not in_inset(C[cd]["lon"], C[cd]["lat"]):
+                    continue
+                done.add(cd)
+                x, y, _ = IV.pt(np.array([C[cd]["lon"]]), np.array([C[cd]["lat"]]))
+                c.drawCircle(float(x[0]), float(y[0]), 2.6, paint(INK["bone"], ins_a))
+                dx, dy, al = INSET_LABEL[cd]
+                L.draw(c, log, "inset:" + cd, "caps", C[cd]["name"], 16, x[0] + dx, y[0] + dy, INK["bone"], ins_a, align=al, halo=INK["sea"])
+    wa = max(fade(f, 50, T.UNROLL[0] - 8, 30, 14), fade(f, T.UNROLL[1] + 6, fa - 2, 16, 10))
+    if wa > 0:
+        for name, lat, lo0, lo1 in WATER:
+            lo = np.linspace(lo0, lo1, 60)
+            ls = view.lines(lo, np.full_like(lo, lat))
+            if len(ls) == 1 and len(ls[0]) >= 58:
+                pts = ls[0] if ls[0][0, 0] < ls[0][-1, 0] else ls[0][::-1]
+                L.draw_on_arc(c, log, "water:%s:%d" % (name, lo0), "water", name, 24 * (view.R / GLOBE_R) ** 0.35, pts, INK["water"], 0.8 * wa)
+    pn = view.name()
+    if pn and not in_fold:
+        yb = 1008.0 if view.s == 1 else view.cy + view.R * np.sqrt(2) + 36
+        a = fade(f, 60, T.UNROLL[0] - 4, 20, 10) if view.s == 1 else fade(f, T.UNROLL[1] + 2, fa - 2, 12, 10)
+        txt = pn + (", centred %d\u00b0E %d\u00b0N" % (round(view.lon0), round(view.lat0)) if view.s == 1 else ", centred %d\u00b0E" % round(view.lon0))
+        if abs(view.lon0 - REST["lon0"]) < 1e-9 or view.s != 1:
+            L.draw(c, log, "projection", "italic", txt, 20, view.cx, yb, INK["sepia_hi"], a, align="centre")
+
+    # ---- left column: cartouche, caption, legend
+    L.draw(c, log, "brand", "brand", "News Atlas", 19, COL_X, 86, INK["brass"], seg(f, 8, 26, "drift"))
+    c.drawLine(COL_X, 100, COL_X + 396 * seg(f, 10, 50, "glide"), 100, paint(INK["sepia"], 0.7, 1.2, skia.Paint.kButt_Cap))
+    L.draw(c, log, "title1", "title", "One day of", 50, COL_X, 152, INK["bone"], 1.0, reveal=seg(f, 14, 40, "even"))
+    L.draw(c, log, "title2", "title", "world news", 50, COL_X, 204, INK["bone"], 1.0, reveal=seg(f, 24, 52, "even"))
+    L.draw(c, log, "date", "text", META["day_long"] + ", UTC", 23, COL_X, 240, INK["sepia_hi"], seg(f, 44, 64, "drift"))
+    for a0, b0, l1, l2 in CAPTIONS:
+        a = fade(f, a0, b0, 8, 6)
+        if a > 0:
+            L.draw(c, log, "caption1:%d" % a0, "strong", l1, 24, COL_X, 284, INK["bone"], a)
+            L.draw(c, log, "caption2:%d" % a0, "strong", l2, 24, COL_X, 314, INK["bone"], a)
+
+    # the day's clock and count
+    da = fade(f, T.DAY0 - 8, T.link_start(0) - 24, 8, 10)
+    if da > 0:
+        hh, mm = divmod(step * 15, 60)
+        L.draw(c, log, "clock", "figures", "%02d:%02d" % (hh, mm), 44, COL_X, 420, INK["bone"], da)
+        L.draw(c, log, "clock:u", "small", "UTC", 18, COL_X + 124, 420, INK["sepia_hi"], da)
+        L.draw(c, log, "count", "figures", fmt(LOCATED_CUM[step]), 44, COL_X, 486, INK["bone"], da)
+        L.draw(c, log, "count:l1", "text", "events placed at a city or landmark", 20, COL_X, 516, INK["sepia_hi"], da)
+        L.draw(c, log, "count:l2", "text", "of %s coded so far" % fmt(EVENTS_CUM[step]), 20, COL_X, 542, INK["sepia_hi"], da)
+        # the day as 96 quarter-hour ticks, each as tall as its count
+        mx = max(FX["steps"])
+        for q in range(96):
+            hgt = 3 + 40 * FX["steps"][q] / mx if q < step else 3
+            c.drawLine(COL_X + 2 + q * 4.1, 620, COL_X + 2 + q * 4.1, 620 - hgt, paint(INK["bone"] if q < step else INK["sepia"], da * (0.9 if q < step else 0.5), 2.0, skia.Paint.kButt_Cap))
+        for hmark in (0, 6, 12, 18, 24):
+            L.draw(c, log, "tick:%d" % hmark, "small", "%02d" % hmark, 15, COL_X + 2 + hmark * 16.4, 642, INK["sepia_hi"], da, align="centre")
+        L.draw(c, log, "ticks:l", "small", "events coded each quarter-hour", 16, COL_X, 668, INK["sepia_hi"], da)
+
+    # circle legend
+    cl = fade(f, T.DAY0 - 8, fa + 6, 10, 12)
+    if cl > 0:
+        lx, ly = 566.0, 978.0
+        for n in (3000, 1000, 100):
+            rr = float(circle_r(n, view))
+            c.drawCircle(lx + 30, ly - rr, rr, paint(INK["bone"], 0.85 * cl, 1.0))
+            c.drawLine(lx + 30, ly - 2 * rr, lx + 78, ly - 2 * rr, paint(INK["sepia"], 0.7 * cl, 0.8))
+            L.draw(c, log, "cleg:%d" % n, "small", fmt(n), 16, lx + 84, ly - 2 * rr + 5, INK["sepia_hi"], cl)
+        L.draw(c, log, "cleg:t", "small", "events at a place", 16, lx + 140, ly - 30, INK["sepia_hi"], cl)
+        L.draw(c, log, "cleg:t2", "small", "(circle area)", 16, lx + 140, ly - 10, INK["sepia_hi"], cl)
+
+    # link legend: one row per story line; the rows are where the bars will land
+    for i, l in enumerate(LINKS):
+        a = seg(f, T.link_start(i) - 8, T.link_start(i) + 4, "drift")
+        if a <= 0:
+            continue
+        y = row_y(i)
+        c.drawLine(COL_X, y, COL_X + 40, y, paint(LINK_COL[l["id"]], a, max(3.0, link_width(i)), skia.Paint.kButt_Cap))
+        L.draw(c, log, "legend:" + l["id"], "text", NAMES[l["id"]], 24, COL_X + 54, y + 8, INK["bone"], a)
+    oa = seg(f, T.link_start(len(LINKS)) - 8, T.link_start(len(LINKS)) + 8, "drift")
+    if oa > 0:
+        y = row_y(len(LINKS)) - 6
+        c.drawLine(COL_X, y, COL_X + 40, y, paint(INK["grey"], 0.8 * oa, 1.2, skia.Paint.kButt_Cap))
+        L.draw(c, log, "legend:other", "text", "Other pairs (next %d shown" % len(FX["context_links"]), 20, COL_X + 54, y + 7, INK["sepia_hi"], oa)
+        L.draw(c, log, "legend:other2", "text", "of %s)" % fmt(META["other_links_pairs"]), 20, COL_X + 54, y + 33, INK["sepia_hi"], oa)
+    lw = fade(f, T.link_start(0) - 8, fa + 20, 12, 20)
+    if lw > 0:
+        L.draw(c, log, "legend:w", "small", "Line width: events between the two", 16, 566 + 300, 978 - 30, INK["sepia_hi"], lw)
+        c.drawLine(566 + 300, 978 - 12, 566 + 340, 978 - 12, paint(INK["bone"], 0.8 * lw, LINE_W, skia.Paint.kButt_Cap))
+        L.draw(c, log, "legend:w2", "small", fmt(LINKS[0]["n"]), 16, 566 + 350, 978 - 7, INK["sepia_hi"], lw)
+
+    # ---- chart furniture: axis, grid and values arrive with the bars
+    if in_fold:
+        ax = seg(f, fa + 4, fa + 40, "glide")
+        y0, y1 = AXIS_Y, row_y(len(LINKS) - 1) + 34
+        for tv in TICKS:
+            x = CHART_X0 + tv * CHART_PX
+            c.drawLine(x, y0, x, y0 + (y1 - y0) * ax, paint(INK["sepia"], 0.9 if tv == 0 else 0.34, 1.2 if tv == 0 else 0.8, skia.Paint.kButt_Cap))
+            L.draw(c, log, "axis:%d" % tv, "figures", fmt(tv), 18, x, y0 - 10, INK["sepia_hi"], seg(f, fa + 10, fa + 30, "drift"), align="centre")
+        L.draw(c, log, "axis:t", "small", "events", 17, CHART_X0 + TICKS[-1] * CHART_PX + 30, y0 - 10, INK["sepia_hi"], seg(f, fa + 10, fa + 30, "drift"))
+        for i, l in enumerate(LINKS):
+            va = seg(f, T.fold_start(i) + T.FOLD_TRAVEL - 4, T.fold_start(i) + T.FOLD_TRAVEL + 8, "drift")
+            L.draw(c, log, "value:" + l["id"], "figures", fmt(l["n"]), 24, CHART_X0 + l["n"] * CHART_PX + 12, row_y(i) + 8, INK["bone"], va)
+        na = seg(f, T.S["chart"][0] - 10, T.S["chart"][0] + 10, "drift")
+        L.draw(c, log, "note1", "small", "The %d busiest of %s pairs of countries: %s of the day's" % (len(LINKS), fmt(META["cross_border_pairs"]), fmt(META["top_links_events"])),
+               17, CHART_X0, 912, INK["sepia_hi"], na)
+        L.draw(c, log, "note2", "small", "%s events between two countries." % fmt(META["cross_border"]), 17, CHART_X0, 936, INK["sepia_hi"], na)
+        L.draw(c, log, "loc:t", "italic", "Where each line was drawn", 18, LOC_C[0], LOC_C[1] - LOC_R * np.sqrt(2) - 12, INK["sepia_hi"], na, align="centre")
+        ta = seg(f, T.S["chart"][0] + 24, T.S["chart"][0] + 50, "even")
+        L.draw(c, log, "tag1", "title", "See where the news happened,", 46, CHART_X0, 150, INK["bone"], 1.0, reveal=ta)
+        L.draw(c, log, "tag2", "title", "and how it connects.", 46, CHART_X0, 206, INK["bone"], 1.0, reveal=seg(f, T.S["chart"][0] + 36, T.S["chart"][0] + 60, "even"))
+
+    # ---- credit: on screen from the first second to the last
+    fo = seg(f, 40, 70, "drift")
+    L.draw(c, log, "credit1", "small", "Data: The GDELT Project, gdeltproject.org. Events coded by machine from news reports;", 16, COL_X, 1018, INK["sepia_hi"], fo)
+    L.draw(c, log, "credit2", "small", "not verified, and one event can be counted more than once. Coastlines: Natural Earth.", 16, COL_X, 1040, INK["sepia_hi"], fo)
+
+    base = img
+    if ins_a > 0:      # the inset's own ground goes under its lines
+        col, a, (x0, y0) = inset_ground(scale)
+        base = img.copy(); h, w = a.shape
+        sub = base[y0:y0 + h, x0:x0 + w]; sub += (col - sub) * (a * ins_a)[..., None]
+    out = over(base, grab(s))
+    return np.clip(out, 0, 1), log, tracks
+
+
+INSET_LABEL = {"ISR": (4, -12, "centre"), "PSE": (-10, 25, "left"), "IRQ": (0, 25, "centre"), "IRN": (-4, -12, "centre")}
+
+
+def inset_ground(scale):
+    k = ("inset", scale)
+    if k not in _static:
+        _static[k] = map_ground(IV, scale, (INSET["x"], INSET["y"], INSET["x"] + INSET["w"], INSET["y"] + INSET["h"]))
+    return _static[k]
+
+
+def write_png16(path, img):
+    a = (np.clip(img, 0, 1) * 65535.0 + 0.5).astype(">u2")
+    h, w, _ = a.shape
+    raw = np.concatenate([np.zeros((h, 1), np.uint8), np.ascontiguousarray(a).view(np.uint8).reshape(h, w * 6)], axis=1).tobytes()
+
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    with open(path + ".part", "wb") as fh:
+        fh.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 16, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 3)) + chunk(b"IEND", b""))
+    os.replace(path + ".part", path)
+
+
+def main():
+    argv = sys.argv[1:]
+    if "--" in argv:
+        argv = argv[argv.index("--") + 1:]
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--quality", default="preview"); ap.add_argument("--frames", default="")
+    ap.add_argument("--scale", type=int, default=100); ap.add_argument("--out", required=True)
+    ap.add_argument("--part", default="0/1")
+    a = ap.parse_args(argv)
+    first, last = ([int(v) for v in a.frames.split("-")] if a.frames else (0, T.DURATION - 1))
+    k, n = [int(v) for v in a.part.split("/")]
+    os.makedirs(a.out, exist_ok=True)
+    hold = dict(T.HOLDS)
+    logs = open(os.path.join(a.out, "labels.%d.jsonl" % k), "a"); trk = open(os.path.join(a.out, "tracks.%d.jsonl" % k), "a")
+    allf = list(range(first, last + 1))
+    todo = allf[k * len(allf) // n:(k + 1) * len(allf) // n]
+    for f in todo:
+        if os.path.exists(os.path.join(a.out, "f%04d.png" % f)) and os.environ.get("ATLAS_RESUME"):
+            continue
+        img, log, tracks = draw_frame(hold.get(f, f), a.scale / 100.0)
+        write_png16(os.path.join(a.out, "f%04d.png" % f), img)
+        logs.write(json.dumps(dict(frame=f, labels=log)) + "\n"); trk.write(json.dumps(dict(frame=f, tracks=tracks)) + "\n")
+    logs.close(); trk.close()
+
+
+if __name__ == "__main__":
+    main()
