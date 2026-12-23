@@ -49,11 +49,16 @@ def _oklab(rgb):
     return m2 @ np.cbrt(np.clip(m1 @ rgb, 0, None))
 
 
+NEIGHBOURS = [("ISR-PSE", "IRN-ISR"), ("ISR-PSE", "IRN-IRQ"), ("IRN-ISR", "IRN-IRQ"), ("ISR-USA", "IRN-USA")]
+
+
 def colour_checks():
     pal = json.load(open(os.path.join(HERE, "palette.json")))["links"]
     order = [l["id"] for l in T.FIXTURE["links"]]          # the order the chart shows them in
     out = dict(order=order, pairs=[])
-    for a, b in zip(order[:-1], order[1:]):
+    # neighbours: adjacent chart rows, the three lines that share the enlarged inset, the two near-parallel lines on the map
+    pairs = list(zip(order[:-1], order[1:])) + [p for p in NEIGHBOURS if p[0] in pal and p[1] in pal]
+    for a, b in pairs:
         row = dict(pair="%s | %s" % (a, b))
         la, lb = _lin(pal[a]), _lin(pal[b])
         row["normal"] = round(float(np.linalg.norm(_oklab(la) - _oklab(lb)) * 100), 1)
@@ -167,7 +172,7 @@ def allowed_numbers():
     return ok
 
 
-FURNITURE = {"0", "200", "400", "600", "800", "100", "1,000", "3,000", "500", "20", "40", "11", "52"}   # axis ticks, legend sizes, scale bar, projection centres
+FURNITURE = {"0", "200", "400", "600", "800", "100", "1,000", "3,000", "500", "20", "40", "11", "52", "70"}   # axis ticks, legend sizes, scale bar, projection centres
 
 
 def truth_checks(path):
@@ -210,6 +215,35 @@ def bar_checks(frames_dir, frame, scale):
 
 
 # ------------------------------------------------------------------ everything together
+def label_line_checks(labels_path, tracks_path, scale):
+    """At every held frame: no lettering box touches a story line or bar (the stroke's own width allowed for)."""
+    k = 100.0 / scale
+    held = set(f for a, b in T.HOLD_SPANS for f in range(a, b + 1))
+    labs = {}
+    for l in open(labels_path):
+        fr = json.loads(l)
+        if fr["frame"] in held:
+            labs[fr["frame"]] = [x for x in fr["labels"] if x["alpha"] >= FLOOR["label_alpha"]]
+    hits, tested = [], 0
+    for l in open(tracks_path):
+        fr = json.loads(l)
+        if fr["frame"] not in labs:
+            continue
+        for t in fr["tracks"]:
+            P = np.array(t["pts"], float) * k
+            if len(P) < 2:
+                continue
+            d = np.linspace(0, 1, 8)[:, None, None]
+            Q = (P[None, :-1] * (1 - d) + P[None, 1:] * d).reshape(-1, 2)      # points along every segment
+            hw = t.get("w", 2.0) * k / 2.0
+            for x in labs[fr["frame"]]:
+                tested += 1
+                b = [v * k for v in x["box"]]
+                if ((Q[:, 0] > b[0] - hw) & (Q[:, 0] < b[2] + hw) & (Q[:, 1] > b[1] - hw) & (Q[:, 1] < b[3] + hw)).any():
+                    hits.append((fr["frame"], x["id"], t["id"]))
+    return dict(held_frames=len(labs), pairs_tested=tested, touching=len(hits), touching_pairs=sorted(set((a, b) for _, a, b in hits))[:20])
+
+
 def review(out, tag, first, last, scale):
     mp4 = os.path.join(out, tag + ".mp4"); mov = os.path.join(out, tag + ".master.mov")
     wav = os.path.join(out, tag + ".mixA.wav"); raw = os.path.join(out, tag + ".mixA.raw.wav")
@@ -225,6 +259,7 @@ def review(out, tag, first, last, scale):
     hold = hold_checks(mov, first, last)
     lab = label_checks(os.path.join(out, tag + ".labels.jsonl"), scale)
     trk = track_checks(os.path.join(out, tag + ".tracks.jsonl"))
+    lln = label_line_checks(os.path.join(out, tag + ".labels.jsonl"), os.path.join(out, tag + ".tracks.jsonl"), scale)
     col = colour_checks()
     tru = truth_checks(os.path.join(out, tag + ".labels.jsonl"))
     chart_frame = T.DURATION - 1
@@ -234,6 +269,8 @@ def review(out, tag, first, last, scale):
     v["master_10bit"] = mv.get("pix_fmt") == "yuv422p10le" and mv.get("codec_name") == "prores"
     v["holds_dead_still"] = (hold["frames_tested"] > 0 and not hold["moving_frames_inside_holds"]) if hold["declared"] else (not whole)
     v["labels_never_collide"] = lab["labels_tested"] > 0 and lab["collisions"] == 0
+    if lln["held_frames"]:
+        v["labels_clear_of_lines_at_holds"] = lln["pairs_tested"] > 0 and lln["touching"] == 0
     v["text_speed"] = lab["labels_tested"] > 0 and lab["max_text_speed_px"] <= F["text_speed_px"]
     v["text_size"] = lab["smallest_text_px"] >= F["text_min_px"] and lab["smallest_key_text_px"] >= F["key_text_min_px"]
     v["numbers_from_fixture"] = tru["numbers_checked"] > 0 and not tru["not_from_fixture"]
@@ -249,7 +286,7 @@ def review(out, tag, first, last, scale):
         v["bars_match_counts"] = bool(bars) and bars["measured"] == len(T.FIXTURE["links"]) and all(abs(b["error_px"]) <= F["bar_px_tolerance"] for b in bars["bars"])
     imgs = R.sheets(mp4, rd, tag, getattr(T, "REVIEW_CROPS", ((0.5, 0.5),)), worst=pic.get("pop_worst_frame"))
     rep = dict(file=os.path.basename(mp4), frames=[first, last], floor=dict(set=R.FLOOR, film=FLOOR), picture=pic, undeclared_identical_frames=undeclared[:40],
-               audio=aud, sync=syn, holds=hold, lettering=lab, tracks=trk, colour=col, truth=tru, bars=bars, verdicts=v,
+               audio=aud, sync=syn, holds=hold, lettering=lab, labels_against_lines=lln, tracks=trk, colour=col, truth=tru, bars=bars, verdicts=v,
                all_measured_checks_pass=all(v.values()), sheets=[os.path.basename(i) for i in imgs],
                note="Numbers only. Whether it looks or sounds good is not decided here.")
     json.dump(rep, open(os.path.join(rd, tag + "-review.json"), "w"), indent=1)

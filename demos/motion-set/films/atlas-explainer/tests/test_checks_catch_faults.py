@@ -48,5 +48,12 @@ smooth = R.track_checks(write([trk(f, 10.0 * f) for f in range(10)]))
 expect("smooth line: small steps", smooth["max_step_px"] <= R.FLOOR["track_step_px"])
 jump = R.track_checks(write([trk(f, 10.0 * f + (200 if f >= 5 else 0)) for f in range(10)]))
 expect("a 210 px jump is caught", jump["max_step_px"] > R.FLOOR["track_step_px"])
+# lettering against lines, at a held frame
+hf = R.T.HOLD_SPANS[0][0] + 1
+lp = write([dict(frame=hf, labels=[lab("country:X", "X", [100, 90, 160, 110])])])
+tp = write([dict(frame=hf, tracks=[dict(id="A-B", colour="#338ced", drawn=1.0, w=6.0, pts=[[0.0, 200.0], [300.0, 200.0]])])])
+expect("a label clear of a line passes", R.label_line_checks(lp, tp, 100)["touching"] == 0)
+tp2 = write([dict(frame=hf, tracks=[dict(id="A-B", colour="#338ced", drawn=1.0, w=6.0, pts=[[0.0, 100.0], [300.0, 100.0]])])])
+expect("a label lying on a line is caught", R.label_line_checks(lp, tp2, 100)["touching"] > 0)
 print(json.dumps({k: v for k, v in jump.items() if k != "per_line"}))
 sys.exit(1 if fails else 0)

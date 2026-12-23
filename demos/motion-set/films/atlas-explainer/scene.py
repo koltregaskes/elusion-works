@@ -50,10 +50,10 @@ LOC_C = (1262.0, 896.0); LOC_R = 84.0         # the world map as a locator besid
 INSET = dict(x=1504.0, y=770.0, w=380.0, h=258.0, lon0=41.9, lat0=33.4, km=1950.0)
 ROW_Y0, ROW_DY = 352.0, 52.0
 CHART_X0 = 520.0
-CHART_PX = 1.38                               # pixels per event
+CHART_PX = 1.25                               # pixels per event
 BAR_W = 16.0
 AXIS_Y = 300.0
-TICKS = [0, 200, 400, 600, 800]
+TICKS = [0, 200, 400, 600, 800, 1000]
 LINE_W = 9.0                                  # pixel width of the busiest line; others in proportion
 CIRCLE_K = 0.60                               # circle radius = CIRCLE_K * sqrt(events) at the globe's scale
 NAMES = {l["id"]: "%s \u00b7 %s" % tuple(sorted((C[l["a"]]["name"], C[l["b"]]["name"]))) for l in LINKS}
@@ -116,7 +116,7 @@ def main_view(f):
         return proj.View(-78.0 + (REST["lon0"] + 78.0) * t, 12.0 + (REST["lat0"] - 12.0) * t, 1.0, 1.0, GLOBE_R, *GLOBE_C)
     tau = seg(f, a, b, "unfurl")
     fa, fb = T.FOLD
-    sh = seg(f, fa, fa + 108, "drift") if f >= fa else 0.0
+    sh = seg(f, T.SHRINK[0], T.SHRINK[1], "drift")
     R = E.lerp(E.lerp(GLOBE_R, HAMMER_R, tau), LOC_R, sh)
     cx, cy = E.lerp(GLOBE_C[0], HAMMER_C[0], tau), E.lerp(GLOBE_C[1], HAMMER_C[1], tau)
     return proj.View(E.lerp(REST["lon0"], HAMMER_LON0, tau), E.lerp(REST["lat0"], HAMMER_LAT0, tau), 1 - 0.5 * tau, 1 - 0.5 * tau, R,
@@ -292,25 +292,31 @@ def bar_px(i, n=96):
 
 
 def fold_px(i, f, src):
-    """Link i at frame f of the fold. The line is described in its own frame (two ends and a shape across
-    the chord between them). The shape flattens while each end travels straight to its place on the chart:
-    the west end to the axis, the other end to the length that stands for the count. Named curves only."""
+    """Link i at frame f of the fold, in two separate beats.
+    Lift: the line leaves the map, straightens and travels to its row. Its length stays the length it had on
+    the map (measured along the line) and its width stays the width that stood for its count.
+    Measure: with the axis in place, the length changes to count x scale while the width changes to the bar's.
+    Returns the points, the stroke width, and how far through the whole move the line is. Named curves only."""
     t0 = T.fold_start(i); t1 = t0 + T.FOLD_TRAVEL
+    w0 = link_width(i)
     if f <= t0:
-        return src, 0.0
+        return src, w0, 0.0
     A = src[0]; d = src[-1] - src[0]
     ln = float(np.hypot(*d)); th = float(np.arctan2(d[1], d[0]))
     ux = np.array([np.cos(th), np.sin(th)]); uy = np.array([-np.sin(th), np.cos(th)])
     rel = src - A
     a = rel @ ux / max(ln, 1e-9); b = rel @ uy / max(ln, 1e-9)
-    u = np.linspace(0, 1, len(src))
+    sl = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(src, axis=0).T))])
+    arc_len = float(sl[-1]); u = sl / max(arc_len, 1e-9)           # position along the line, by length
     k_shape = seg(f, t0, t0 + 0.60 * T.FOLD_TRAVEL, "glide")
     k_move = seg(f, t0 + 0.06 * T.FOLD_TRAVEL, t1, "drift")
-    A1 = np.array([CHART_X0, row_y(i)]); B1 = A1 + np.array([LINKS[i]["n"] * CHART_PX, 0.0])
+    k_meas = seg(f, T.MEASURE[0] + 2 * i, T.MEASURE[0] + 2 * i + 40, "glide")
+    length = arc_len + (LINKS[i]["n"] * CHART_PX - arc_len) * k_meas
+    A1 = np.array([CHART_X0, row_y(i)]); B1 = A1 + np.array([length, 0.0])
     A2 = A + (A1 - A) * k_move; B2 = src[-1] + (B1 - src[-1]) * k_move      # each end travels straight to its place
     d2 = B2 - A2; n2 = np.array([-d2[1], d2[0]]) / max(float(np.hypot(*d2)), 1e-9)
     a2 = a + (u - a) * k_shape; b2 = b * ln * (1 - k_shape)                  # the bend across the chord flattens
-    return A2 + a2[:, None] * d2 + b2[:, None] * n2, seg(f, t0, t1, "even")
+    return A2 + a2[:, None] * d2 + b2[:, None] * n2, w0 + (BAR_W - w0) * k_meas, 0.5 * seg(f, t0, t1, "even") + 0.5 * k_meas
 
 
 def link_width(i):
@@ -420,7 +426,8 @@ CAPTIONS = [
     (T.S["links"][0] - 26, T.UNROLL[0] - 40, "Each line joins two countries:", "the events between them"),
     (T.UNROLL[0] - 32, T.S["map"][0] - 8, "The globe opens flat,", "so nothing is hidden"),
     (T.S["map"][0], T.FOLD[0] - 36, "One day of news", "on one equal-area map"),
-    (T.FOLD[0] - 28, T.S["chart"][0] - 6, "Each line becomes a bar:", "its length is now its count"),
+    (T.FOLD[0] - 28, T.MEASURE[0] - 34, "Each line is lifted off the map,", "keeping its length and its width"),
+    (T.MEASURE[0] - 26, T.S["chart"][0] - 6, "Now the width becomes the length:", "each bar is as long as its count"),
     (T.S["chart"][0] + 2, T.DURATION + 99, "Events between two countries,", "busiest pairs of the day"),
 ]
 
@@ -432,7 +439,7 @@ def draw_frame(f, scale=1.0):
     log, tracks = [], []
     fa, fb = T.FOLD
     in_fold = f >= fa
-    sh = seg(f, fa, fa + 108, "drift") if in_fold else 0.0
+    sh = seg(f, T.SHRINK[0], T.SHRINK[1], "drift")
     step = T.step_at(f)
     # cumulative counts eased across the three frames of each quarter-hour, exact on its last frame
     sub = min(1.0, max(0.0, (f - T.DAY0 - step * T.STEP + 1) / float(T.STEP))) if T.DAY0 <= f < T.DAY0 + 96 * T.STEP else 0.0
@@ -513,7 +520,7 @@ def draw_frame(f, scale=1.0):
 
     # ---- the chart's axis and grid lie under the bars, so a bar is never broken by a rule
     if in_fold:
-        ax = seg(f, fa + 4, fa + 40, "glide")
+        ax = seg(f, T.MEASURE[0] - 30, T.MEASURE[0] - 2, "glide")
         y0, y1 = AXIS_Y, row_y(len(LINKS) - 1) + 34
         for tv in TICKS:
             x = CHART_X0 + tv * CHART_PX
@@ -539,23 +546,25 @@ def draw_frame(f, scale=1.0):
         st = np.hypot(*np.diff(src, axis=0).T)
         if st.max() > 12 * max(np.median(st), 0.05) + 2:
             raise SystemExit("link %s jumps across the cut of the map at frame %d" % (l["id"], f))
-        pts, k = fold_px(i, f, src) if in_fold else (src, 0.0)
-        w0 = link_width(i)
-        kw = seg(f, T.fold_start(i) + 0.45 * T.FOLD_TRAVEL, T.fold_start(i) + T.FOLD_TRAVEL, "glide") if in_fold else 0.0
-        kg = seg(f, T.fold_start(i), T.fold_start(i) + 30, "glide") if in_fold else 0.0
+        pts, wd, k = fold_px(i, f, src) if in_fold else (src, link_width(i), 0.0)
+        kg = seg(f, T.fold_start(i), T.fold_start(i) + 5, "even") if in_fold else 0.0
         if kg > 0:
-            # the line's ghost stays on the map as the key to where the bar came from
+            # the line's ghost is on the map from the instant the line lifts, and stays as the key to where the bar came from
             gp, gm = link_px(i, view)
             c.save()
             if not IN_INSET[i]:
                 c.clipPath(outline, doAntiAlias=True)
-            c.drawPath(path_of([gp]), paint(col, 0.9 * kg, max(1.5, w0 * (1 if IN_INSET[i] else view.R / HAMMER_R) ** 0.5 * 0.55)))
+            thin = seg(f, T.fold_start(i), T.fold_start(i) + 40, "glide")
+            gw = link_width(i) * (1 if IN_INSET[i] else view.R / HAMMER_R)
+            c.drawPath(path_of([gp]), paint(col, kg * (1 - 0.35 * thin), max(1.5, gw * (1 - 0.45 * thin)), skia.Paint.kButt_Cap))
             c.restore()
         n = len(pts)
         cut = max(2, int(round(link_on[i] * (n - 1))) + 1)
         seen = pts[:cut]
-        c.drawPath(path_of([seen]), paint(col, 1.0, w0 + (BAR_W - w0) * kw, skia.Paint.kButt_Cap if kw >= 1 else skia.Paint.kRound_Cap))
-        tracks.append(dict(id=l["id"], colour=PAL["links"][l["id"]], drawn=round(float(link_on[i]), 4), w=round(float(w0 + (BAR_W - w0) * kw), 2),
+        if in_fold and f > T.fold_start(i):       # lifted: a rule of the ground's colour keeps the line clear of the map beneath
+            c.drawPath(path_of([seen]), paint(INK["halo"], 0.9, wd + 5, skia.Paint.kButt_Cap))
+        c.drawPath(path_of([seen]), paint(col, 1.0, wd, skia.Paint.kButt_Cap))
+        tracks.append(dict(id=l["id"], colour=PAL["links"][l["id"]], drawn=round(float(link_on[i]), 4), w=round(float(wd), 2),
                            pts=[[round(float(v), 2) for v in pts[j]] for j in np.linspace(0, n - 1, 33).round().astype(int)]))
 
     # ---- lettering on the map
@@ -670,7 +679,7 @@ def draw_frame(f, scale=1.0):
         c.drawLine(COL_X, y, COL_X + 40, y, paint(LINK_COL[l["id"]], a, max(3.0, link_width(i)), skia.Paint.kButt_Cap))
         L.draw(c, log, "legend:" + l["id"], "text", NAMES[l["id"]], 24, COL_X + 54, y + 8, INK["bone"], a)
         L.draw(c, log, "legend:n:" + l["id"], "figures", fmt(l["n"]), 24, CHART_X0 - 12, y + 8, INK["bone"],
-               a * (1 - (seg(f, T.fold_start(i), T.fold_start(i) + 20, "drift") if in_fold else 0.0)), align="right")
+               a * (1 - seg(f, T.MEASURE[0] + 2 * i + 30, T.MEASURE[0] + 2 * i + 42, "drift")), align="right")
         if IN_INSET[i]:
             L.draw(c, log, "key:in:" + l["id"], "italic", "enlarged map", 20, COL_X + 54 + L.run("text", NAMES[l["id"]], 24).width + 14, y + 8,
                    INK["sepia_hi"], a * (1 - seg(f, fa, fa + 24, "drift")))
@@ -680,7 +689,7 @@ def draw_frame(f, scale=1.0):
         c.drawLine(COL_X, y, COL_X + 40, y, paint(INK["grey"], 0.8 * oa, 1.2, skia.Paint.kButt_Cap))
         L.draw(c, log, "key:other", "text", "Grey lines: the next %d pairs," % len(FX["context_links"]), 20, COL_X + 54, y + 7, INK["sepia_hi"], oa)
         L.draw(c, log, "key:other2", "text", "of %s others" % fmt(META["other_links_pairs"]), 20, COL_X + 54, y + 33, INK["sepia_hi"], oa)
-    lw = fade(f, T.link_start(0) + 2, fa + 20, 12, 20)
+    lw = fade(f, T.link_start(0) + 2, T.MEASURE[0] - 8, 12, 16)
     if lw > 0:
         kx = COL_X
         L.draw(c, log, "key:w", "small", "Line width", 20, kx, 872, INK["sepia_hi"], lw)
@@ -691,14 +700,14 @@ def draw_frame(f, scale=1.0):
 
     # ---- chart furniture: axis, grid and values arrive with the bars
     if in_fold:
-        ax = seg(f, fa + 4, fa + 40, "glide")
         y0, y1 = AXIS_Y, row_y(len(LINKS) - 1) + 34
+        axa = seg(f, T.MEASURE[0] - 26, T.MEASURE[0] - 6, "drift")
         for tv in TICKS:
             x = CHART_X0 + tv * CHART_PX
-            L.draw(c, log, "axis:%d" % tv, "figures", fmt(tv), 20, x, y0 - 10, INK["sepia_hi"], seg(f, fa + 10, fa + 30, "drift"), align="centre")
-        L.draw(c, log, "axis:t", "small", "events", 20, CHART_X0 + TICKS[-1] * CHART_PX + 30, y0 - 10, INK["sepia_hi"], seg(f, fa + 10, fa + 30, "drift"))
+            L.draw(c, log, "axis:%d" % tv, "figures", fmt(tv), 20, x, y0 - 10, INK["sepia_hi"], axa, align="centre")
+        L.draw(c, log, "axis:t", "small", "events", 20, CHART_X0 + TICKS[-1] * CHART_PX + 30, y0 - 10, INK["sepia_hi"], axa)
         for i, l in enumerate(LINKS):
-            va = seg(f, T.fold_start(i) + T.FOLD_TRAVEL - 4, T.fold_start(i) + T.FOLD_TRAVEL + 8, "drift")
+            va = seg(f, T.MEASURE[0] + 2 * i + 38, T.MEASURE[0] + 2 * i + 50, "drift")
             L.draw(c, log, "value:" + l["id"], "figures", fmt(l["n"]), 24, CHART_X0 + l["n"] * CHART_PX + 12, row_y(i) + 8, INK["bone"], va)
         na = seg(f, T.S["chart"][0] - 10, T.S["chart"][0] + 10, "drift")
         L.draw(c, log, "note1", "small", "The %d busiest of %s pairs of countries:" % (len(LINKS), fmt(META["cross_border_pairs"])), 20, CHART_X0, 796, INK["sepia_hi"], na)
