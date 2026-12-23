@@ -20,8 +20,8 @@ FILM = dict(
           (165, 0.75, "drift"),
           (180, 0.10, "gather-in"),     # second near agreement, bar 4 beat 1: closer
           (186, 0.10, "drift"),
-          (212, 0.60, "let-go"),        # slips again, but not as far
-          (226, 0.66, "drift"),         # the anticipation: it backs away a little before it comes
+          (210, 0.60, "let-go"),        # slips again, but not as far
+          (225, 0.66, "drift"),         # the anticipation: it backs away a little before it comes
           (240, 0.0, "gather-in")],
     overshoot=-0.9,
     hold_from=264,           # from here to the end nothing moves: one frame, held (5.2 seconds)
@@ -60,3 +60,36 @@ TEST = dict(
 )
 CUTS = {"film": FILM, "sting": STING, "test": TEST}
 SETTLE = 8                   # frames after the catch by which the spring is still to within a hair
+
+
+# ---- sound cues, all taken from the picture above -------------------------------------------------
+STAGGER = 3                  # must equal scene.STAGGER (review checks it)
+ARRIVALS = 5                 # rings of faces under the name; the last arrives on the catch (review checks it against the scene)
+
+# Three signatures, for choosing between by ear. Each is its own motif AND its own rhythm; every note
+# sits on a frame where the picture does something (a near agreement, a slip, the backing away, the
+# catch), and each resolves on the catch. The picture is the master: its events sit on the beat.
+SIGNATURES = {
+    #        (frame, note index) ; the last note is the resolution on the catch
+    "A": dict(film=[(90, 0), (180, 1), (225, 2), (240, 3)], sting=[(9, 2), (24, 3)]),                 # long, long, short-long: a question asked twice, then answered
+    "B": dict(film=[(180, 0), (210, 1), (225, 2), (240, 3)], sting=[(9, 2), (24, 3)]),                # silence, then a run-up of four that climbs into the catch
+    "C": dict(film=[(90, 0), (120, 1), (180, 2), (210, 3), (240, 4)], sting=[(9, 3), (24, 4)]),       # call and fall, call and fall, home: five notes, each near miss answered by its slip
+}
+
+
+def cues(cut="film", sig="A"):
+    c = CUTS[cut]; k = c["keys"]; out = [dict(frame=0, kind="room")]
+    nears = [fa for (fa, va, _), (fb, vb, _) in zip(k[1:], k[2:]) if vb == va and va < 0.3]
+    for n in nears:
+        out.append(dict(frame=n, kind="near"))                               # glass ticking as the faces nearly meet
+    for (fa, va, _), (fb, vb, curve) in zip(k, k[1:]):
+        if curve == "let-go":
+            out.append(dict(frame=fa, kind="slip", length=fb - fa))          # the faces letting go
+    out.append(dict(frame=max(0, c["catch"] - 2 * BEAT), kind="riser", length=min(c["catch"], 2 * BEAT)))
+    for i in range(ARRIVALS - 1):
+        out.append(dict(frame=c["catch"] - (ARRIVALS - 1 - i) * STAGGER, kind="seat", i=i))    # each ring of faces seating
+    out.append(dict(frame=c["catch"], kind="catch"))
+    for f, n in SIGNATURES[sig][cut if cut in ("film", "sting") else "film"]:
+        if f < c["frames"]:
+            out.append(dict(frame=f, kind="note", n=n, last=(f == c["catch"])))
+    return sorted(out, key=lambda q: q["frame"])
