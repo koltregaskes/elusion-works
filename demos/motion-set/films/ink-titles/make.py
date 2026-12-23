@@ -99,6 +99,10 @@ def main():
     for k, ok in snd["pass"].items():                   # read by numbers only: nobody has heard it yet
         v["sound_%s" % k] = ok
     own["sound_check"] = snd
+    import strobe_check
+    stb = strobe_check.check(first, last)               # the camera move against every repeating row
+    v["no_strobing_rows"] = stb["ok"]
+    own["strobe_check"] = stb
     report = dict(tag=tag, mix=a.mix, loudness=loud, set_harness=rep, ink=own, verdicts=v, not_counted=not_counted,
                   all_pass=all(val for k, val in v.items() if k not in not_counted))
     json.dump(report, open(os.path.join(rdir, tag + "-ink-review.json"), "w"), indent=1)

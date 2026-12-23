@@ -33,6 +33,15 @@ missed. Its floor: a blob of about four by four pixels, or any mark of forty pix
 (Oklab L): share of the frame per band, the focal step against its surround, and a grey and a
 four-level picture for the squint test. It is a guide for the eye, not a pass or fail.
 
+`strobe_check.py [FIRST LAST] [--rule-off]` proves that no row of equal posts strobes under the camera:
+wherever posts are drawn as separate marks, each moves less than a third of the spacing to its
+neighbour from one frame to the next. Where the move is faster than that, the scene holds the bay as
+one tone (`scene.held_k`). Its own test is `--rule-off`, which draws every post and must fail.
+
+`sound_check.py MIX.wav [CUES.json]` proves the mix survives a small speaker: share of energy under
+120 Hz, loss through a 150 Hz high-pass, loss in mono, and how far each corridor footstep rises above
+the bed.
+
 ## Faults these checks have found (each is now fixed at its cause)
 
 - A cloud arriving whole in one frame: clouds are brushed on from one end.
