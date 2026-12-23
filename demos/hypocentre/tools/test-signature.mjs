@@ -94,6 +94,21 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     await c4.close();
   }
 
+  // Keyboard turning and reduced motion.
+  if (!v.touch) {
+    await page.evaluate(() => window.hypocentre.setCursor(2)); await settle(page);
+    const q0 = await page.evaluate(() => [...window.hypocentre.view.q]);
+    await page.keyboard.press('Shift+ArrowRight'); await settle(page);
+    const k1 = await page.evaluate(q0 => { const h = window.hypocentre, q = h.view.q, d = Math.abs(q[0] * q0[0] + q[1] * q0[1] + q[2] * q0[2] + q[3] * q0[3]); return { deg: 2 * Math.acos(Math.min(1, d)) * 180 / Math.PI, cursor: document.querySelector('.row[aria-selected="true"]') === h.rows[2] }; }, q0);
+    check('Shift with an arrow key turns the Earth 15 degrees and leaves the table cursor where it was', Math.abs(k1.deg - 15) < 0.5 && k1.cursor, JSON.stringify(k1));
+    const c5 = await browser.newContext({ viewport: { width: v.w, height: v.h }, deviceScaleFactor: v.dpr, reducedMotion: 'reduce' }); const p5 = await c5.newPage();
+    await p5.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(p5);
+    const r1 = await p5.evaluate(async () => { const h = window.hypocentre; h.setCursor(1); document.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true })); h.view.zoom.target = 1.5; h.view.stretch.target = 0; h.invalidate();
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return { zoom: h.view.zoom.x, stretch: h.view.stretch.x, turning: !!h.view.qTarget }; });
+    check('with reduced motion asked for, zoom, the depth scale and the turn to an event arrive within two frames', r1.zoom === 1.5 && r1.stretch === 0 && !r1.turning, JSON.stringify(r1));
+    await c5.close(); await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
+  }
+
   // Straight after load, before anything else has touched the table, and at five scroll positions: no row may be drawn
   // twice (once as its own texture and once left behind in the table's texture). Down the time column there must be
   // one band of text per row height, never more. Runs at every viewport, phone included.

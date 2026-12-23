@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id);
 const canvas = $('stage'), desk = $('desk'), rowsEl = $('rows'), scroller = $('scroller'), grid = $('grid');
 const params = new URLSearchParams(location.search);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+Spring.instant = reducedMotion.matches; reducedMotion.addEventListener('change', () => { Spring.instant = reducedMotion.matches; });
 const css = (r, g, b) => `rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)})`;
 document.documentElement.style.setProperty('--ramp', `linear-gradient(90deg, ${DEPTH_RAMP.map(s => `${css(s[1], s[2], s[3])} ${(Math.sqrt(s[0] / 700) * 100).toFixed(1)}%`).join(', ')})`);
 
@@ -447,7 +448,7 @@ scaleNote.addEventListener('click', toggleScale); showScale();
 
 // ---------- input ----------
 desk.addEventListener('keydown', e => {
-  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.altKey || e.ctrlKey || e.metaKey || (e.shiftKey && e.key.startsWith('Arrow'))) return; // Shift with an arrow turns the Earth
   const page = Math.max(1, Math.floor(scroller.clientHeight / (rows[0]?.offsetHeight || 30)) - 1);
   const move = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1, PageDown: page, PageUp: -page }[e.key];
   if (move) { setCursor(Math.min(store.n - 1, Math.max(0, (cursor < 0 ? -1 : cursor) + move))); e.preventDefault(); }
@@ -458,11 +459,15 @@ desk.addEventListener('keydown', e => {
 });
 addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
-  if (e.key === 'c') { view.cut = !view.cut; invalidate(); }
+  const turn = e.shiftKey && { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (turn) { turnEarth(turn[0], turn[1]); e.preventDefault(); }
+  else if (e.key === 'c') { view.cut = !view.cut; invalidate(); }
   else if (e.key === 's') toggleScale();
   else if (e.key === '+' || e.key === '=') { view.zoom.target = Math.min(4.5, view.zoom.target + 0.5); invalidate(); }
   else if (e.key === '-' || e.key === '_') { view.zoom.target = Math.max(0, view.zoom.target - 0.5); invalidate(); }
 });
+// Turning the Earth from the keyboard: Shift with an arrow key turns it 15 degrees, about the same axes a drag uses.
+function turnEarth(dx, dy) { view.qTarget = null; view.q = qnorm(qmul(qmul(qaxis(camUp, dx * 15 * RAD), qaxis(camRight, dy * 15 * RAD)), view.q)); invalidate(); }
 // ---------- command palette ----------
 const most = pick => { let b = -1; for (let i = 0; i < store.n; i++) if (b < 0 || pick(i) > pick(b)) b = i; return b; };
 const goTo = i => { if (i >= 0) setCursor(i); };
@@ -478,6 +483,10 @@ const palette = createPalette({
     { title: 'Go to the latest earthquake', keepsFocus: true, run: () => goTo(most(i => store.time[i])) },
     { title: 'Zoom in', key: '+', run: () => { view.zoom.target = Math.min(4.5, view.zoom.target + 0.5); invalidate(); } },
     { title: 'Zoom out', key: '\u2212', run: () => { view.zoom.target = Math.max(0, view.zoom.target - 0.5); invalidate(); } },
+    { title: 'Turn the Earth left', key: 'Shift \u2190', run: () => turnEarth(-1, 0) },
+    { title: 'Turn the Earth right', key: 'Shift \u2192', run: () => turnEarth(1, 0) },
+    { title: 'Turn the Earth up', key: 'Shift \u2191', run: () => turnEarth(0, -1) },
+    { title: 'Turn the Earth down', key: 'Shift \u2193', run: () => turnEarth(0, 1) },
     { title: 'Reset the view', run: () => { view.zoom.target = 0; view.q = HOME_Q(); invalidate(); } },
   ].filter(Boolean),
   // Places are searched off the same rows the table shows; the best eight are offered.

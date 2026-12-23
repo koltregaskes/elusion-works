@@ -188,3 +188,6 @@ kbd + kbd { margin-inline-start: 0; }
 /* Phone header: the name and Search share the first line, the feed line sits below at a fixed height, so the header is
    the same size before and after the list arrives. */
 @media (max-width: 760px) { .desk-head { flex-wrap: wrap; align-items: center; row-gap: 5px; } .desk-head .feed { order: 3; flex: 0 0 100%; min-block-size: 20px; display: flex; align-items: center; white-space: nowrap; } .desk-head .feed .tag { margin-inline-start: 8px; } }
+
+/* Reduced motion: the springs in the script arrive at once, and the few transitions here are switched off. */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; } }

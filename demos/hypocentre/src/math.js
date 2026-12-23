@@ -69,6 +69,7 @@ export class Spring {
   set(v) { this.x = this.target = v; this.v = 0; }
   get settled() { return Math.abs(this.x - this.target) < 5e-4 && Math.abs(this.v) < 5e-3; }
   step(dt) {
+    if (Spring.instant) { this.x = this.target; this.v = 0; return this.x; } // reduced motion: arrive at once
     const w = Math.sqrt(this.k), z = this.z, x0 = this.x - this.target, v0 = this.v;
     if (z >= 1) { const e = Math.exp(-w * dt), c = v0 + w * x0; this.x = this.target + (x0 + c * dt) * e; this.v = (c - w * (x0 + c * dt)) * e; }
     else { const wd = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * dt), c = (v0 + z * w * x0) / wd, cs = Math.cos(wd * dt), sn = Math.sin(wd * dt);

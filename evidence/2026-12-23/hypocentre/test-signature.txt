@@ -10,6 +10,8 @@ ok   [canvas 1440x900@1] the retry loads the list
 ok   [canvas 1440x900@1] an empty feed is told apart from a failed one
 ok   [canvas 1440x900@1] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
 ok   [canvas 1440x900@1] offline is named as such, and the list loads by itself when the connection returns
+ok   [canvas 1440x900@1] Shift with an arrow key turns the Earth 15 degrees and leaves the table cursor where it was
+ok   [canvas 1440x900@1] with reduced motion asked for, zoom, the depth scale and the turn to an event arrive within two frames
 ok   [canvas 1440x900@1] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [canvas 1440x900@1] arrow keys move focus to the row and the row is visibly highlighted
 ok   [canvas 1440x900@1] moving the cursor does not re-rasterise the table
@@ -42,6 +44,8 @@ ok   [canvas 1440x900@2] the retry loads the list
 ok   [canvas 1440x900@2] an empty feed is told apart from a failed one
 ok   [canvas 1440x900@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
 ok   [canvas 1440x900@2] offline is named as such, and the list loads by itself when the connection returns
+ok   [canvas 1440x900@2] Shift with an arrow key turns the Earth 15 degrees and leaves the table cursor where it was
+ok   [canvas 1440x900@2] with reduced motion asked for, zoom, the depth scale and the turn to an event arrive within two frames
 ok   [canvas 1440x900@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [canvas 1440x900@2] arrow keys move focus to the row and the row is visibly highlighted
 ok   [canvas 1440x900@2] moving the cursor does not re-rasterise the table
@@ -99,6 +103,8 @@ ok   [overlay 1440x900@1] the retry loads the list
 ok   [overlay 1440x900@1] an empty feed is told apart from a failed one
 ok   [overlay 1440x900@1] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
 ok   [overlay 1440x900@1] offline is named as such, and the list loads by itself when the connection returns
+ok   [overlay 1440x900@1] Shift with an arrow key turns the Earth 15 degrees and leaves the table cursor where it was
+ok   [overlay 1440x900@1] with reduced motion asked for, zoom, the depth scale and the turn to an event arrive within two frames
 ok   [overlay 1440x900@1] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [overlay 1440x900@1] arrow keys move focus to the row and the row is visibly highlighted
 ok   [overlay 1440x900@1] after wheel scrolling, the row under a point is the row the scroll offset says
@@ -129,6 +135,8 @@ ok   [overlay 1440x900@2] the retry loads the list
 ok   [overlay 1440x900@2] an empty feed is told apart from a failed one
 ok   [overlay 1440x900@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
 ok   [overlay 1440x900@2] offline is named as such, and the list loads by itself when the connection returns
+ok   [overlay 1440x900@2] Shift with an arrow key turns the Earth 15 degrees and leaves the table cursor where it was
+ok   [overlay 1440x900@2] with reduced motion asked for, zoom, the depth scale and the turn to an event arrive within two frames
 ok   [overlay 1440x900@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [overlay 1440x900@2] arrow keys move focus to the row and the row is visibly highlighted
 ok   [overlay 1440x900@2] after wheel scrolling, the row under a point is the row the scroll offset says
@@ -173,4 +181,4 @@ ok   [overlay 390x844@2] Escape returns the same element to its row, hit-testabl
 ok   [overlay 390x844@2] the card was really painted where it was hit-tested
 ok   [overlay 390x844@2] no console or page errors
 
-174/174 checks passed
+182/182 checks passed
