@@ -81,7 +81,7 @@ def label_checks(path, scale):
     for fr in frames:
         labs = [l for l in fr["labels"] if l["alpha"] >= FLOOR["label_alpha"]]
         seen += len(labs)
-        if any(l["id"] == "credit1" and l["alpha"] >= 0.9 for l in labs):
+        if any(l["id"] in ("credit0", "credit1") and l["alpha"] >= 0.9 for l in labs):
             credit += 1
         for i in range(len(labs)):
             a = labs[i]["box"]
