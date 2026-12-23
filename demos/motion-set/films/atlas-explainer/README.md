@@ -1,6 +1,6 @@
 # News Atlas explainer
 
-About 49 seconds, no voice. One real day of machine-coded world news (GDELT, Tuesday 22 December
+About 50 seconds, no voice. One real day of machine-coded world news (GDELT, Tuesday 22 December
 2026, UTC) is drawn on a globe; the globe opens into one flat equal-area map; the eight busiest
 lines between countries leave the map and become the bars of one chart. Every line keeps its
 colour and is on screen from the frame it is drawn to the last frame.

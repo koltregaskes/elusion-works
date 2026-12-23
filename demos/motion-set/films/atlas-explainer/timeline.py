@@ -25,9 +25,9 @@ SHOTS = [
     ("unroll",  804,  971,  "the globe opens flat so nothing is hidden",   "no cut: continuous change of projection"),
     ("map",     972,  1019, "the whole day on one equal-area map",         "no cut: the map comes to rest"),
     ("fold",    1020, 1331, "the same lines, laid side by side to compare", "no cut: each line straightens into its own bar"),
-    ("chart",   1332, 1463, "what the day's busiest pairs have in common",  "no cut: the chart comes to rest under its finding"),
+    ("chart",   1332, 1511, "what the day's busiest pairs have in common",  "no cut: the chart comes to rest under its finding"),
 ]
-DURATION = 1464               # 48.8 seconds, 61 beats
+DURATION = 1512               # 50.4 seconds, 63 beats: the finding is held for more than five
 S = {n: (a, b) for n, a, b, _, _ in SHOTS}
 
 DAY0 = S["day"][0]                                   # frame at which quarter-hour 0 starts to arrive

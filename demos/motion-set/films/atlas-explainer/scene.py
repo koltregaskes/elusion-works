@@ -687,11 +687,11 @@ CAPTIONS = [
     (T.S["day"][0] - 6, T.S["places"][0] - 10, "Each circle counts one area. It grows", "as events are reported there"),
     (T.S["places"][0] - 2, T.LINK0 - 34, "The busiest places", "of the day"),
     (T.LINK0 - 26, T.CTX0 + 12, "Each line joins two countries:", "the events between them"),
-    (T.CTX0 + 20, T.OPEN[1] - 4, "Three more busy pairs are close", "neighbours: too close to see here"),
+    (T.CTX0 + 20, T.OPEN[1] - 4, "Three more busy pairs share", "one small corner of this globe"),
     (T.OPEN[1] + 4, T.PULL[1] - 30, "About %s times larger," % WORDS_TO_TEN[TIMES], "each close pair is a clear line"),
     (T.PULL[1] - 22, T.S["map"][0] - 8, "The globe opens flat,", "so nothing is hidden"),
     (T.S["map"][0], T.FOLD[0] - 36, "One day of news", "on one equal-area map"),
-    (T.FOLD[0] - 28, T.MEASURE[0] - 34, "Each line is lifted off the map,", "keeping its length and its width"),
+    (T.FOLD[0] - 28, T.MEASURE[0] - 34, "Each line is lifted off the map", "and laid beside its own name"),
     (T.MEASURE[0] - 26, T.S["chart"][0] - 2, "Now the width becomes the length:", "each bar is as long as its count"),
 ]
 PANEL = (CHART_X0, AXIS_Y + 8.0, CHART_X0 + TICKS[-1] * CHART_PX + 70.0, ROW_Y0 + (len(LINKS) - 1) * ROW_DY + 30.0)    # the chart's ground
@@ -1049,7 +1049,7 @@ def draw_frame(f, scale=1.0):
 
     # ---- chart furniture: axis and values arrive with the bars; then the end card, read from the top down
     if in_fold:
-        axa = seg(f, T.MEASURE[0] - 26, T.MEASURE[0] - 6, "drift")
+        axa = seg(f, T.MEASURE[0] + 40, T.MEASURE[0] + 58, "drift")      # the scale is named only once the bars are true to it
         for tv in TICKS:
             x = CHART_X0 + tv * CHART_PX
             L.draw(c, log, "axis:%d" % tv, "figures", fmt(tv), 20, x, AXIS_Y - 10, INK["sepia_hi"], axa, align="centre")
@@ -1063,10 +1063,10 @@ def draw_frame(f, scale=1.0):
         L.draw(c, log, "tag2", "title", f2, 50, COL_X, 176, INK["bone"], 1.0, reveal=seg(f, ch + 30, ch + 54, "even"))
         # 2 what the chart shows: the film's title, now a line under the finding
         na_ = seg(f, ch + 8, ch + 26, "drift")
-        L.draw(c, log, "kicker", "text", "One day of world news, %s, UTC. Events between two countries: the %s busiest pairs." % (META["day_long"], WORDS[len(LINKS)]),
+        L.draw(c, log, "kicker", "text", "One day of world news, %s, UTC. Events coded between two countries." % META["day_long"],
                23, COL_X, 218, INK["sepia_hi"], seg(f, ch + 40, ch + 56, "drift"))
         # 3 under the chart: how much of the day these pairs are, and where each bar lay
-        L.draw(c, log, "note1", "small", "The %d busiest of %s pairs of countries:" % (len(LINKS), fmt(META["cross_border_pairs"])), 20, COL_X, 746, INK["sepia_hi"], na_)
+        L.draw(c, log, "note1", "small", "The %s busiest of %s pairs of countries:" % (WORDS[len(LINKS)], fmt(META["cross_border_pairs"])), 20, COL_X, 746, INK["sepia_hi"], na_)
         L.draw(c, log, "note2", "small", "%s of the day\u2019s %s events" % (fmt(META["top_links_events"]), fmt(META["cross_border"])), 20, COL_X, 772, INK["sepia_hi"], na_)
         L.draw(c, log, "note3", "small", "between two countries" + share_words() + ".", 20, COL_X, 798, INK["sepia_hi"], na_)
         lx_ = LOC_C[0] - 2 * np.sqrt(2) * LOC_R - 22
