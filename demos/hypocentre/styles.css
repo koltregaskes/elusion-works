@@ -170,3 +170,21 @@ kbd + kbd { margin-inline-start: 0; }
 .pal-none { margin: 0; padding: 0 18px; color: var(--fg-2); font-size: 13.5px; line-height: 1.45; text-wrap: balance; } .pal-none:not(:empty) { padding-block: 14px 18px; }
 @media (pointer: coarse) { .pal-item { min-block-size: 44px; } }
 @media (max-width: 760px) { .pal-open { padding-inline: 9px; } .pal-open kbd { display: none; } .pal-back { padding-block-start: 10px; } }
+
+/* States of the list. The skeleton holds the table's shape from the first paint; it does not pulse. */
+.scroller[hidden], .skeleton-rows[hidden], .state[hidden] { display: none; }
+.skeleton-rows { overflow: hidden; min-block-size: 0; }
+.sk-row { display: grid; grid-template-columns: var(--cols); align-items: center; column-gap: 12px; block-size: var(--row); padding-inline: 16px; }
+.sk-row i { display: block; block-size: 9px; border-radius: 4px; background: var(--raise); }
+.sk-row i:nth-child(2), .sk-row i:nth-child(3) { justify-self: end; }
+.state { display: grid; align-content: center; justify-items: start; gap: 8px; padding: 24px 28px 40px; min-block-size: 0; }
+.state h2 { margin: 0; font: 400 italic 26px/1.15 var(--serif); letter-spacing: -0.01em; color: var(--fg); text-wrap: balance; }
+.state p { margin: 0; max-inline-size: 34ch; color: var(--fg-2); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
+.state small { color: var(--fg-3); font: 400 12px/1.4 var(--mono); } .state small:empty { display: none; }
+.btn { margin-block-start: 10px; min-block-size: 36px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 9px; background: oklch(0.82 0.15 75 / 0.12); color: var(--fg); font: 500 13.5px/1 var(--sans); cursor: pointer; position: relative; }
+.btn::before { content: ""; position: absolute; inset: -4px; }
+.btn:active { transform: scale(0.97); } .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { .btn:hover { background: oklch(0.82 0.15 75 / 0.2); } }
+/* Phone header: the name and Search share the first line, the feed line sits below at a fixed height, so the header is
+   the same size before and after the list arrives. */
+@media (max-width: 760px) { .desk-head { flex-wrap: wrap; align-items: center; row-gap: 5px; } .desk-head .feed { order: 3; flex: 0 0 100%; min-block-size: 20px; display: flex; align-items: center; white-space: nowrap; } .desk-head .feed .tag { margin-inline-start: 8px; } }

@@ -59,6 +59,41 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     await page.keyboard.press('Escape'); await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
   }
 
+  // States of the list. The feed is made to fail, then to answer; to be empty; to be offline; and to never answer.
+  {
+    const p3 = await ctx.newPage(); let fail = true; const url = server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '');
+    await p3.route('**/all_day.geojson', r => fail ? r.fulfill({ status: 503, body: 'no' }) : r.continue());
+    await p3.goto(url); await settle(p3);
+    const e1 = await p3.evaluate(() => { const st = document.getElementById('state'), b = st.querySelector('button').getBoundingClientRect(); const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+      return { state: document.documentElement.dataset.state, title: st.querySelector('h2').textContent, detail: st.querySelector('small').textContent, shown: !st.hidden && b.width > 0, hit: !!hit && hit.closest('button') === st.querySelector('button'), rows: window.hypocentre.rows.length }; });
+    check('when the feed fails the table says so, gives the reason and offers a retry that can be hit', e1.state === 'error' && /could not be loaded/.test(e1.title) && /503/.test(e1.detail) && e1.shown && e1.hit && e1.rows === 0, JSON.stringify(e1));
+    fail = false; await p3.locator('#state button').focus(); await p3.keyboard.press('Enter'); await p3.waitForFunction(() => document.documentElement.dataset.state === 'ready'); await settle(p3);
+    const e2 = await p3.evaluate(() => ({ rows: window.hypocentre.rows.length, hidden: document.getElementById('state').hidden, scroller: !document.getElementById('scroller').hidden }));
+    check('the retry loads the list', e2.rows > 100 && e2.hidden && e2.scroller, JSON.stringify(e2));
+    await p3.unroute('**/all_day.geojson');
+    await p3.route('**/all_day.geojson', r => r.fulfill({ json: { type: 'FeatureCollection', metadata: {}, features: [] } }));
+    await p3.goto(url); await settle(p3);
+    const e3 = await p3.evaluate(() => ({ state: document.documentElement.dataset.state, title: document.querySelector('#state h2').textContent, feed: document.getElementById('feed').textContent }));
+    check('an empty feed is told apart from a failed one', e3.state === 'empty' && /No earthquakes/.test(e3.title) && /^0 events/.test(e3.feed), JSON.stringify(e3));
+    await p3.unroute('**/all_day.geojson');
+    let hold = true; await p3.route('**/all_day.geojson', async r => { while (hold) await new Promise(x => setTimeout(x, 50)); r.continue().catch(() => {}); });
+    await p3.goto(url); await p3.waitForFunction(() => document.documentElement.dataset.state === 'loading');
+    const box = () => p3.evaluate(() => { const g = document.getElementById('grid').getBoundingClientRect(), f = document.querySelector('.desk-foot').getBoundingClientRect(); return [g.top, g.height, f.top].map(Math.round).join(','); });
+    const l1 = await p3.evaluate(() => ({ sk: !document.getElementById('skeleton').hidden, rows: document.querySelectorAll('.sk-row').length })), b1 = await box();
+    hold = false; await p3.waitForFunction(() => document.documentElement.dataset.state === 'ready'); await settle(p3); const b2 = await box();
+    check('while loading a skeleton holds the table\u2019s place, and nothing moves when the rows arrive', l1.sk && l1.rows > 10 && b1 === b2, JSON.stringify({ l1, b1, b2 }));
+    await p3.close();
+    const c4 = await browser.newContext({ viewport: { width: v.w, height: v.h }, deviceScaleFactor: v.dpr }); const p4 = await c4.newPage();
+    await p4.addInitScript(() => { let on = false; Object.defineProperty(navigator, 'onLine', { get: () => on }); window.__goOnline = () => { on = true; dispatchEvent(new Event('online')); }; });
+    let off = true; await p4.route('**/all_day.geojson', r => off ? r.abort('internetdisconnected') : r.continue());
+    await p4.goto(url); await settle(p4);
+    const o1 = await p4.evaluate(() => ({ state: document.documentElement.dataset.state, title: document.querySelector('#state h2').textContent }));
+    off = false; await p4.evaluate(() => window.__goOnline()); await p4.waitForFunction(() => document.documentElement.dataset.state === 'ready', null, { timeout: 10000 }).catch(() => {});
+    const o2 = await p4.evaluate(() => ({ state: document.documentElement.dataset.state, rows: window.hypocentre.rows.length }));
+    check('offline is named as such, and the list loads by itself when the connection returns', o1.state === 'offline' && /offline/.test(o1.title) && o2.state === 'ready' && o2.rows > 100, JSON.stringify({ o1, o2 }));
+    await c4.close();
+  }
+
   // Straight after load, before anything else has touched the table, and at five scroll positions: no row may be drawn
   // twice (once as its own texture and once left behind in the table's texture). Down the time column there must be
   // one band of text per row height, never more. Runs at every viewport, phone included.

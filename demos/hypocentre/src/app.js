@@ -211,6 +211,7 @@ function labelRect(l) {
 }
 const overlap = (a, b, pad = 4) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
 
+const HOME_Q = () => qnorm(qmul(qaxis([1, 0, 0], 8 * RAD), qaxis([0, 1, 0], -(150 + 64) * RAD)));
 // ---------- the address is the state ----------
 // The selected event, the events sent to depth, the depth scale, the cut, the zoom and the turn of the Earth are kept in
 // the address, so a reload or a shared link opens the same view. Written with replaceState once things have come to rest.
@@ -463,7 +464,6 @@ addEventListener('keydown', e => {
   else if (e.key === '-' || e.key === '_') { view.zoom.target = Math.max(0, view.zoom.target - 0.5); invalidate(); }
 });
 // ---------- command palette ----------
-const HOME_Q = () => qnorm(qmul(qaxis([1, 0, 0], 8 * RAD), qaxis([0, 1, 0], -(150 + 64) * RAD)));
 const most = pick => { let b = -1; for (let i = 0; i < store.n; i++) if (b < 0 || pick(i) > pick(b)) b = i; return b; };
 const goTo = i => { if (i >= 0) setCursor(i); };
 const palette = createPalette({
@@ -534,8 +534,11 @@ function pick(x, y) {
 let warming = false; // true from the moment the map arrives until the renderer has been timed once
 async function boot() {
   measure(); new ResizeObserver(measure).observe(document.documentElement);
-  const [feed, lines, map] = await Promise.all([
-    fetch(params.get('feed') || 'data/recorded/all_day.geojson').then(r => r.json()),
+  // The Earth's turn starts on the western Pacific, where the deepest slabs are.
+  view.q = HOME_Q();
+  // The list and the Earth load apart, so one failing does not take the other with it.
+  const listed = loadFeed();
+  const [lines, map] = await Promise.all([
     fetch('data/lines.bin').then(r => r.arrayBuffer()),
     fetch('data/earth.png').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
   ]);
@@ -544,12 +547,40 @@ async function boot() {
   for (let i = 0; i < n; i++) { const kind = dv.getUint8(8 + i * 4), cnt = dv.getUint16(10 + i * 4, true);
     if (kind === 1) for (let j = 0; j < cnt - 1; j++) subduction.push([0, 2, 4, 6].map(k => dv.getInt16(o + j * 4 + k, true) / 32767 * 180));
     o += cnt * 4; }
-  ingest(feed); buildRows(); scene.setPoints(store.lon, store.lat, store.depth, store.mag); refreshStates();
-  // Start looking at the western Pacific, where the deepest slabs are.
-  view.q = qnorm(qmul(qaxis([1, 0, 0], 8 * RAD), qaxis([0, 1, 0], -(150 + 64) * RAD)));
-  readUrl();
+  await listed;
   document.documentElement.dataset.ready = '1'; invalidate();
 }
+// ---------- states of the list: loading, ready, empty, failed, offline ----------
+// One place decides what the table area says. The skeleton is part of the page from the first paint and keeps the
+// table's size, so nothing shifts when the rows arrive.
+const stateEl = $('state'), STATES = {
+  empty: ['No earthquakes in this period', 'The feed is working and holds no events for the past day. That is rare for the whole Earth, so it may be worth a second look.', 'Load again'],
+  error: ['The list could not be loaded', 'The Earth is still here to turn, but its earthquakes did not arrive.', 'Try again'],
+  offline: ['You are offline', 'The list needs a connection the first time. It will load by itself when you are back.', 'Try again'],
+};
+function setState(kind, detail = '') {
+  document.documentElement.dataset.state = kind;
+  stateEl.hidden = !STATES[kind]; $('skeleton').hidden = kind !== 'loading'; scroller.hidden = kind !== 'ready';
+  if (STATES[kind]) { const [title, body, action] = STATES[kind];
+    stateEl.querySelector('h2').textContent = title; stateEl.querySelector('p').textContent = body;
+    stateEl.querySelector('small').textContent = detail; stateEl.querySelector('button').textContent = action; }
+  if (kind !== 'ready' && kind !== 'loading') $('feed').textContent = kind === 'empty' ? '0 events \u00b7 past day' : 'No data';
+  deskDirty = true; invalidate();
+}
+async function loadFeed() {
+  setState('loading');
+  try {
+    const r = await fetch(params.get('feed') || 'data/recorded/all_day.geojson');
+    if (!r.ok) throw new Error(`The server answered ${r.status}.`);
+    const doc = await r.json(); if (!doc || !Array.isArray(doc.features)) throw new Error('The feed was not in the expected format.');
+    ingest(doc); buildRows(); scene.setPoints(store.lon, store.lat, store.depth, store.mag); refreshStates();
+    setState(store.n ? 'ready' : 'empty'); if (!urlReady) readUrl();
+  } catch (err) {
+    setState(navigator.onLine === false ? 'offline' : 'error', err instanceof TypeError ? 'The request did not complete.' : String(err.message || err));
+  }
+}
+stateEl.querySelector('button').addEventListener('click', loadFeed);
+addEventListener('online', () => { if (document.documentElement.dataset.state === 'offline') loadFeed(); });
 // A small surface for tests and the capture harness; not used by the page itself.
 window.hypocentre = { perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || warming || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });

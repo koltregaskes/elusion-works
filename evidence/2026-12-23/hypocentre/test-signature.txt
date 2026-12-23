@@ -5,6 +5,11 @@ ok   [canvas 1440x900@1] the palette opens on Ctrl K with focus in its input, an
 ok   [canvas 1440x900@1] Escape closes the palette and returns focus to the row that had it
 ok   [canvas 1440x900@1] typing a command and pressing Enter runs it: the cursor and focus land on the deepest earthquake
 ok   [canvas 1440x900@1] a search with no result says so and offers a way on
+ok   [canvas 1440x900@1] when the feed fails the table says so, gives the reason and offers a retry that can be hit
+ok   [canvas 1440x900@1] the retry loads the list
+ok   [canvas 1440x900@1] an empty feed is told apart from a failed one
+ok   [canvas 1440x900@1] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
+ok   [canvas 1440x900@1] offline is named as such, and the list loads by itself when the connection returns
 ok   [canvas 1440x900@1] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [canvas 1440x900@1] arrow keys move focus to the row and the row is visibly highlighted
 ok   [canvas 1440x900@1] moving the cursor does not re-rasterise the table
@@ -32,6 +37,11 @@ ok   [canvas 1440x900@2] the palette opens on Ctrl K with focus in its input, an
 ok   [canvas 1440x900@2] Escape closes the palette and returns focus to the row that had it
 ok   [canvas 1440x900@2] typing a command and pressing Enter runs it: the cursor and focus land on the deepest earthquake
 ok   [canvas 1440x900@2] a search with no result says so and offers a way on
+ok   [canvas 1440x900@2] when the feed fails the table says so, gives the reason and offers a retry that can be hit
+ok   [canvas 1440x900@2] the retry loads the list
+ok   [canvas 1440x900@2] an empty feed is told apart from a failed one
+ok   [canvas 1440x900@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
+ok   [canvas 1440x900@2] offline is named as such, and the list loads by itself when the connection returns
 ok   [canvas 1440x900@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [canvas 1440x900@2] arrow keys move focus to the row and the row is visibly highlighted
 ok   [canvas 1440x900@2] moving the cursor does not re-rasterise the table
@@ -56,6 +66,11 @@ ok   [canvas 390x844@2] page runs in the requested mode
 ok   [canvas 390x844@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
 ok   [canvas 390x844@2] an address without state opens the default view (control)
 ok   [canvas 390x844@2] on touch the Search button opens the palette
+ok   [canvas 390x844@2] when the feed fails the table says so, gives the reason and offers a retry that can be hit
+ok   [canvas 390x844@2] the retry loads the list
+ok   [canvas 390x844@2] an empty feed is told apart from a failed one
+ok   [canvas 390x844@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
+ok   [canvas 390x844@2] offline is named as such, and the list loads by itself when the connection returns
 ok   [canvas 390x844@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [canvas 390x844@2] the card is the tagged row element itself, not a copy
 ok   [canvas 390x844@2] the element lives inside the canvas and is drawn by it
@@ -79,6 +94,11 @@ ok   [overlay 1440x900@1] the palette opens on Ctrl K with focus in its input, a
 ok   [overlay 1440x900@1] Escape closes the palette and returns focus to the row that had it
 ok   [overlay 1440x900@1] typing a command and pressing Enter runs it: the cursor and focus land on the deepest earthquake
 ok   [overlay 1440x900@1] a search with no result says so and offers a way on
+ok   [overlay 1440x900@1] when the feed fails the table says so, gives the reason and offers a retry that can be hit
+ok   [overlay 1440x900@1] the retry loads the list
+ok   [overlay 1440x900@1] an empty feed is told apart from a failed one
+ok   [overlay 1440x900@1] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
+ok   [overlay 1440x900@1] offline is named as such, and the list loads by itself when the connection returns
 ok   [overlay 1440x900@1] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [overlay 1440x900@1] arrow keys move focus to the row and the row is visibly highlighted
 ok   [overlay 1440x900@1] after wheel scrolling, the row under a point is the row the scroll offset says
@@ -104,6 +124,11 @@ ok   [overlay 1440x900@2] the palette opens on Ctrl K with focus in its input, a
 ok   [overlay 1440x900@2] Escape closes the palette and returns focus to the row that had it
 ok   [overlay 1440x900@2] typing a command and pressing Enter runs it: the cursor and focus land on the deepest earthquake
 ok   [overlay 1440x900@2] a search with no result says so and offers a way on
+ok   [overlay 1440x900@2] when the feed fails the table says so, gives the reason and offers a retry that can be hit
+ok   [overlay 1440x900@2] the retry loads the list
+ok   [overlay 1440x900@2] an empty feed is told apart from a failed one
+ok   [overlay 1440x900@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
+ok   [overlay 1440x900@2] offline is named as such, and the list loads by itself when the connection returns
 ok   [overlay 1440x900@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [overlay 1440x900@2] arrow keys move focus to the row and the row is visibly highlighted
 ok   [overlay 1440x900@2] after wheel scrolling, the row under a point is the row the scroll offset says
@@ -126,6 +151,11 @@ ok   [overlay 390x844@2] page runs in the requested mode
 ok   [overlay 390x844@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
 ok   [overlay 390x844@2] an address without state opens the default view (control)
 ok   [overlay 390x844@2] on touch the Search button opens the palette
+ok   [overlay 390x844@2] when the feed fails the table says so, gives the reason and offers a retry that can be hit
+ok   [overlay 390x844@2] the retry loads the list
+ok   [overlay 390x844@2] an empty feed is told apart from a failed one
+ok   [overlay 390x844@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
+ok   [overlay 390x844@2] offline is named as such, and the list loads by itself when the connection returns
 ok   [overlay 390x844@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [overlay 390x844@2] the card is the tagged row element itself, not a copy
 ok   [overlay 390x844@2] the element is an ordinary element outside any canvas
@@ -143,4 +173,4 @@ ok   [overlay 390x844@2] Escape returns the same element to its row, hit-testabl
 ok   [overlay 390x844@2] the card was really painted where it was hit-tested
 ok   [overlay 390x844@2] no console or page errors
 
-144/144 checks passed
+174/174 checks passed
