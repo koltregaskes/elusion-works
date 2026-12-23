@@ -84,7 +84,7 @@ class View:
         if abs(self.s - 1) < 1e-9 and abs(self.kappa - 1) < 1e-9:
             return "Orthographic projection"
         if abs(self.s - 0.5) < 1e-9 and abs(self.kappa - 0.5) < 1e-9:
-            return "Hammer equal-area projection"
+            return "Hammer equal-area projection" if abs(self.lat0) < 1e-9 else "Oblique Hammer equal-area projection"
         return ""
 
     def pt(self, lon, lat):

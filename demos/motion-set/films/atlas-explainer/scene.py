@@ -41,7 +41,8 @@ MAP_C = (1182.0, 512.0)
 GLOBE_R = 428.0
 HAMMER_R = 236.0
 REST = dict(lon0=20.0, lat0=40.0)             # where the globe comes to rest
-HAMMER_LON0 = 11.0                            # the cut then runs down the Bering Strait
+HAMMER_LON0 = 11.0                            # oblique: the centre keeps its latitude, so the cut runs down the Pacific
+                                              # from 50 N and the line over the Arctic is not broken
 LOC_C = (1296.0, 922.0); LOC_R = 76.0         # the world map as a locator beside the chart
 INSET = dict(x=1592.0, y=806.0, w=292.0, h=222.0, lon0=42.4, lat0=33.6, km=2300.0)
 ROW_Y0, ROW_DY = 352.0, 70.0
@@ -74,7 +75,7 @@ assert int(LOCATED_CUM[-1]) == META["located"] and (CELL_CUM[:, -1] == CELLS[:, 
 EVENTS_CUM = np.concatenate([[0], np.cumsum(FX["steps"])])
 
 
-def arc(a, b, n=96):
+def arc(a, b, n=384):
     lon, lat, km = proj.great_circle(C[a]["lon"], C[a]["lat"], C[b]["lon"], C[b]["lat"], n)
     return lon, lat, km
 
@@ -114,7 +115,7 @@ def main_view(f):
     fa, fb = T.FOLD
     sh = seg(f, fa, fa + 108, "drift") if f >= fa else 0.0
     R = E.lerp(E.lerp(GLOBE_R, HAMMER_R, tau), LOC_R, sh)
-    return proj.View(E.lerp(REST["lon0"], HAMMER_LON0, tau), REST["lat0"] * (1 - tau), 1 - 0.5 * tau, 1 - 0.5 * tau, R,
+    return proj.View(E.lerp(REST["lon0"], HAMMER_LON0, tau), REST["lat0"], 1 - 0.5 * tau, 1 - 0.5 * tau, R,
                      E.lerp(MAP_C[0], LOC_C[0], sh), E.lerp(MAP_C[1], LOC_C[1], sh))
 
 
@@ -350,6 +351,9 @@ def placed_labels(kind, view):
     items = []
     if kind == "places":
         for p in FX["places"]:
+            # the source codes some cities under two names (Delhi, New Delhi): one label, the busier name
+            if any(q["n"] > p["n"] and abs(q["lat"] - p["lat"]) < 0.25 and abs(q["lon"] - p["lon"]) < 0.25 for q in FX["places"]):
+                continue
             x, y, m = view.pt(np.array([p["lon"]]), np.array([p["lat"]]))
             if m[0] > 0.12:
                 items.append(dict(id="place:" + p["name"], text=p["name"], n=p["n"], x=x[0], y=y[0], gap=circle_r(p["n"], view) * 0.72 + 5))
@@ -482,6 +486,9 @@ def draw_frame(f, scale=1.0):
         src, m = link_px(i, main_view(min(f, fa)))
         if not IN_INSET[i] and (m < 0).any():
             raise SystemExit("link %s is cut by the edge of the map at frame %d" % (l["id"], f))
+        st = np.hypot(*np.diff(src, axis=0).T)
+        if st.max() > 12 * max(np.median(st), 0.05) + 2:
+            raise SystemExit("link %s jumps across the cut of the map at frame %d" % (l["id"], f))
         pts, k = fold_px(i, f, src) if in_fold else (src, 0.0)
         w0 = link_width(i)
         kw = seg(f, T.fold_start(i), T.fold_start(i) + T.FOLD_TRAVEL, "glide") if in_fold else 0.0
@@ -538,7 +545,7 @@ def draw_frame(f, scale=1.0):
     if pn and not in_fold:
         yb = 1008.0 if view.s == 1 else view.cy + view.R * np.sqrt(2) + 36
         a = fade(f, 60, T.UNROLL[0] - 4, 20, 10) if view.s == 1 else fade(f, T.UNROLL[1] + 2, fa - 2, 12, 10)
-        txt = pn + (", centred %d\u00b0E %d\u00b0N" % (round(view.lon0), round(view.lat0)) if view.s == 1 else ", centred %d\u00b0E" % round(view.lon0))
+        txt = pn + ", centred %d\u00b0E %d\u00b0N" % (round(view.lon0), round(view.lat0))
         if abs(view.lon0 - REST["lon0"]) < 1e-9 or view.s != 1:
             L.draw(c, log, "projection", "italic", txt, 20, view.cx, yb, INK["sepia_hi"], a, align="centre")
 
@@ -606,8 +613,8 @@ def draw_frame(f, scale=1.0):
     if oa > 0:
         y = row_y(len(LINKS)) - 6
         c.drawLine(COL_X, y, COL_X + 40, y, paint(INK["grey"], 0.8 * oa, 1.2, skia.Paint.kButt_Cap))
-        L.draw(c, log, "key:other", "text", "Other pairs (next %d shown" % len(FX["context_links"]), 20, COL_X + 54, y + 7, INK["sepia_hi"], oa)
-        L.draw(c, log, "key:other2", "text", "of %s)" % fmt(META["other_links_pairs"]), 20, COL_X + 54, y + 33, INK["sepia_hi"], oa)
+        L.draw(c, log, "key:other", "text", "Grey lines: the next %d pairs," % len(FX["context_links"]), 20, COL_X + 54, y + 7, INK["sepia_hi"], oa)
+        L.draw(c, log, "key:other2", "text", "of %s others" % fmt(META["other_links_pairs"]), 20, COL_X + 54, y + 33, INK["sepia_hi"], oa)
     lw = fade(f, T.link_start(0) - 8, fa + 20, 12, 20)
     if lw > 0:
         L.draw(c, log, "key:w", "small", "Line width: events between the two", 16, 566 + 300, 978 - 30, INK["sepia_hi"], lw)
@@ -630,7 +637,7 @@ def draw_frame(f, scale=1.0):
         L.draw(c, log, "note1", "small", "The %d busiest of %s pairs of countries: %s of the day's" % (len(LINKS), fmt(META["cross_border_pairs"]), fmt(META["top_links_events"])),
                17, CHART_X0, 912, INK["sepia_hi"], na)
         L.draw(c, log, "note2", "small", "%s events between two countries." % fmt(META["cross_border"]), 17, CHART_X0, 936, INK["sepia_hi"], na)
-        L.draw(c, log, "loc:t", "italic", "Where each line was drawn", 18, LOC_C[0], LOC_C[1] - LOC_R * np.sqrt(2) - 12, INK["sepia_hi"], na, align="centre")
+        L.draw(c, log, "loc:t", "italic", "Where each bar lay on the map", 18, LOC_C[0], LOC_C[1] - LOC_R * np.sqrt(2) - 12, INK["sepia_hi"], na, align="centre")
         ta = seg(f, T.S["chart"][0] + 24, T.S["chart"][0] + 50, "even")
         L.draw(c, log, "tag1", "title", "See where the news happened,", 46, CHART_X0, 150, INK["bone"], 1.0, reveal=ta)
         L.draw(c, log, "tag2", "title", "and how it connects.", 46, CHART_X0, 206, INK["bone"], 1.0, reveal=seg(f, T.S["chart"][0] + 36, T.S["chart"][0] + 60, "even"))
