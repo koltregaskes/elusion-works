@@ -322,6 +322,13 @@ def place(items, taken, size, style):
         r = L.run(style, it["text"], size)
         w, asc, desc = r.width, -r.top, r.bottom
         g = it.get("gap", 6.0)
+        if it["text"] in STAND_OFF:                         # a crowded place: the name stands off on the side it lies, with a leader
+            ox, oy, al = STAND_OFF[it["text"]]
+            x, y = it["x"] + ox, it["y"] + oy
+            x0 = x - (w if al == "right" else w / 2 if al == "centre" else 0)
+            box = (x0 - 5, y - asc - 4, x0 + w + 5, y + desc + 4)
+            if all(box[2] < t[0] or box[0] > t[2] or box[3] < t[1] or box[1] > t[3] for t in taken):
+                taken.append(box); out.append(dict(it, lx=x, ly=y, align=al, box=box, leader=True)); continue
         for mult in (1, 5, 10):
           for dx, dy, al in ((1, 0.35, "left"), (-1, 0.35, "right"), (1, -0.9, "left"), (-1, -0.9, "right"), (0, -1.5, "centre"), (1, 1.5, "left"), (-1, 1.5, "right"), (0, 2.3, "centre")):
             x = it["x"] + dx * (g * mult + 2); y = it["y"] + dy * asc * (1 if mult == 1 else 0.6 * mult) + (0 if dx else np.sign(dy) * g)
@@ -329,12 +336,18 @@ def place(items, taken, size, style):
             box = (x0 - 5, y - asc - 4, x0 + w + 5, y + desc + 4)
             if box[0] < 500 or box[2] > W - 30 or box[1] < 30 or box[3] > H - 60:
                 continue
+            # a name never goes below its place when another place lies just to the south: it would read as that one
+            if dy > 1 and any(o is not it and 0 < o["y"] - it["y"] < 70 and abs(o["x"] - it["x"]) < 90 for o in items):
+                continue
             if all(box[2] < t[0] or box[0] > t[2] or box[3] < t[1] or box[1] > t[3] for t in taken):
                 taken.append(box); out.append(dict(it, lx=x, ly=y, align=al, box=box, leader=mult > 1)); break
           else:
             continue
           break
     return out
+
+
+STAND_OFF = {"Beirut": (-30.0, -62.0, "right")}
 
 
 def circle_r(n, view):
@@ -528,6 +541,9 @@ def draw_frame(f, scale=1.0):
     pa = fade(f, T.S["places"][0] + 22, T.link_start(0) - 18, 14, 12)
     if pa > 0:
         for it in placed_labels("places", main_view(T.S["places"][0] + 30)):
+            if it["leader"]:
+                bx_ = min(max(it["x"], it["box"][0]), it["box"][2]); by_ = min(max(it["y"], it["box"][1] + 4), it["box"][3] - 4)
+                c.drawLine(float(it["x"]), float(it["y"]), float(bx_), float(by_), paint(INK["bone"], 0.8 * pa, 1.0))
             L.draw(c, log, it["id"], "text", it["text"], 25, it["lx"], it["ly"], INK["bone"], pa, align=it["align"], halo=INK["halo"])
     ca_ = fade(f, T.link_start(0) - 4, T.UNROLL[0] - 6, 14, 12)
     if ca_ > 0:
