@@ -191,6 +191,16 @@ def deck(i):
     ink.add_lines(fl, 3, [((0.0, zb_(z)), (BAY, zb_(z))) for z in (-18.0, -9.0, 0.0, 9.0, 16.5)], did=k + 5, strength=0.9)     # long joints
     ink.add_lines(fl, 3, [((u, zb_(-HALF + 1.5)), (u, zb_(16.5))) for u in np.arange(POST / 2, BAY, POST * 2)], did=k + 6, strength=0.7)
     ink.add_hatch(fl, 3, 3.0, 5.0, k + 7, angle=0.0, drop=0.82, strength=0.6)
+    # paving: each course between the long joints is cut into slabs, the cuts staggered course to course,
+    # so the floor carries its perspective right to the bottom of the frame
+    zs = (-HALF - 5.0, -18.0, -9.0, 0.0, 9.0, 16.5)
+    cuts = []
+    for r in range(len(zs) - 1):
+        for u in np.arange(1.5 + 3.5 * (r % 2), BAY, 7.0):
+            if rnd(k + 8, int(u) * 7 + r) < 0.18:                # a long slab now and then
+                continue
+            cuts.append(((u, zb_(zs[r])), (u + 0.5 * (rnd(k + 9, int(u) + r) - 0.5), zb_(zs[r + 1]))))
+    ink.add_lines(fl, 3, cuts, did=k + 8, strength=0.62)
     out += [fl, rf]
     for j in range(int(BAY / POST)):
         px = a + POST / 2 + j * POST
@@ -246,7 +256,7 @@ def cable_points(i, n=28, sag=22.0):
     return np.stack([i * BAY + t * BAY, y - sag * 4 * t * (1 - t), np.zeros(n)], 1)
 
 
-def viaduct_far(i0, i1, skip=()):
+def viaduct_far(i0, i1, skip=(), detail=False):
     """The viaduct as seen from kilometres away: one buttress, one arched wall and a deck per bay."""
     out = []
     y1 = FLOOR; y2 = y1 + GAL_H; y3 = y2 + 5
@@ -255,7 +265,12 @@ def viaduct_far(i0, i1, skip=()):
             continue
         x = i * BAY
         T = dict(wob_unit=30.0, bay=i)
-        out.append(frustum("fb%d" % i, x, -6.0, DECK, but_w(-6), but_w(BUT_TOP) + 6, WALL_Z, but_z(-6), WALL_Z, but_z(BUT_TOP), mat="stone", tags=dict(T, rank=2.0)))
+        fb = frustum("fb%d" % i, x, -6.0, DECK, but_w(-6), but_w(BUT_TOP) + 6, WALL_Z, but_z(-6), WALL_Z, but_z(BUT_TOP), mat="stone", tags=dict(T, rank=2.0))
+        if detail:                                  # middle distance: the slot and the two belts, nothing finer
+            wm = but_w(-6) / 2
+            ink.add_poly(fb, 1, [(wm - 2.2, 112), (wm + 2.2, 112), (wm + 2.2, 226), (wm, 233), (wm - 2.2, 226)], SPOT, did=1)
+            ink.add_lines(fb, 1, [((wm - but_w(y) / 2 - 1.5, y + dy), (wm + but_w(y) / 2 + 1.5, y + dy)) for y in (100.0, 240.0) for dy in (0.0, 4.0)], did=key("fbd", i))
+        out.append(fb)
         xa = x; xm = xa + BAY / 2; ys = 150.0; R = 0.5 * BAY - 30.0; n = 10
         arc = [(xm - R * math.cos(math.pi * j / n), ys + 1.25 * R * math.sin(math.pi * j / n)) for j in range(n + 1)]
         outline = [(xa, DECK), (xa, -6.0), (xm - R, -6.0)] + arc + [(xm + R, -6.0), (xa + BAY, -6.0), (xa + BAY, DECK)]
@@ -305,7 +320,7 @@ def mirror(s):
     def tone(n):
         d = float(n @ LIGHT)
         return 0 if d > 0.55 else (1 if d > 0.15 else 2)
-    m.tags["face_tone"] = {fi: tones.get(fi, tone(s.n[fi])) for fi in range(len(s.faces))}
+    m.tags["face_tone"] = {fi: (1 if s.n[fi][1] < -0.25 else tones.get(fi, tone(s.n[fi]))) for fi in range(len(s.faces))}
     return m
 
 

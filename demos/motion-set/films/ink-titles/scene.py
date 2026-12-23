@@ -57,7 +57,7 @@ _W = {}
 def solids(kind):
     if kind not in _W:
         if kind == "near":
-            _W[kind] = world.viaduct(-5, 10) + world.viaduct_far(11, 64) + world.far_strip(64.5 * world.BAY, 420 * world.BAY)
+            _W[kind] = world.viaduct(-5, 10) + world.viaduct_far(11, 64, detail=True) + world.far_strip(64.5 * world.BAY, 420 * world.BAY)
         elif kind == "far":
             _W[kind] = world.viaduct_far(-110, 60) + world.far_strip(-520 * world.BAY, -110.5 * world.BAY)
         elif kind == "refl":
@@ -76,7 +76,8 @@ def solids(kind):
             r = [ink.rnd(9001, i) for i in range(4 * n)]
             x = np.array(r[0:n]) * 5200 - 900; z = 40 + np.array(r[n:2 * n]) ** 1.7 * 3200
             L = (5 + 22 * np.array(r[2 * n:3 * n])) * (1 + z / 500.0)
-            _W[kind] = np.stack([np.stack([x, 0 * x, z], 1), np.stack([x + L, 0 * x, z], 1)], 1)
+            dz = (np.array([ink.rnd(9002, i) for i in range(n)]) - 0.5) * L * 0.5          # each dash at its own slant
+            _W[kind] = np.stack([np.stack([x, 0 * x, z], 1), np.stack([x + L, 0 * x, z + dz], 1)], 1)
         elif kind == "stars":
             n = 170
             az = np.array([ink.rnd(77, i) for i in range(n)]) * 2 * math.pi
@@ -199,9 +200,9 @@ def draw_sea(page, cam, k=1.0, waves=True, st=None, x0=-10, x1=None, refl=None):
         dist = [70.0 * 1.10 ** j for j in range(62)]
         yy = [yh + cam.focal * hcam / d_ for d_ in dist]
         for j in range(len(dist) - 1):
-            if yy[j] < ys[2] + 1 or yy[j + 1] > H + 20:
+            if yy[j] < ys[2] + 1 or yy[j + 1] > H + 20 or ink.rnd(6000, j) < 0.34:      # the swell is not a ruled grid
                 continue
-            th = min(6.5, max(ink.MIN_W, 0.30 * (yy[j] - yy[j + 1])))      # never a fat bar: near water is many thin cuts
+            th = min(6.5, max(ink.MIN_W, (0.16 + 0.30 * ink.rnd(6001, j)) * (yy[j] - yy[j + 1])))      # never a fat bar: near water is many thin cuts
             xx = x0 - 200.0 * ink.rnd(6100 + j, 0)
             i = 0
             while xx < x1:
