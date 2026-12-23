@@ -21,8 +21,7 @@ CACHE = os.path.join(os.path.dirname(os.path.dirname(HERE)), "out", "cache", "po
 import sys
 sys.path.insert(0, HERE)
 from layout import PX, LENS, SENSOR, CAM_D0, px_to_world      # noqa: E402
-WALL_T = 0.16                      # wall thickness (the jamb you see)
-DOOR_T = 0.045
+from room_dims import WALL_T, DOOR_T
 PANEL_SPILL_W = 110.0               # the wall panel's light into the room
 LAMP_W = 170.0                      # the standing light
 LAMP_BAR_GLOW = 5.0                # how bright the bar itself looks

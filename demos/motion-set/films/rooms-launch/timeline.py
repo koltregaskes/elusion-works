@@ -59,7 +59,7 @@ RELEASE = CLICK + 5
 DOOR_START = CLICK + 8           # the latch; from here the frame is a lens looking at a wall
 HANDOVER = DOOR_START            # last frame drawn by the page alone; the lit door takes over as it starts to move
 CURSOR_OUT = (DOOR_START + 6, DOOR_START + 22)   # the pointer lets go as the door swings
-DOOR_OPEN_DEG = 96.0
+DOOR_OPEN_DEG = 85.5             # with the spring's 4 per cent overshoot the door peaks just under 90 and never enters the jamb
 DOLLY = (CLICK + 24, bar(4, 3) + 20)
 LAND = bar(4, 3) + 20
 CAM_END = dict(dx=0.0, y=1.50, up=1.25)     # metres: right of the door's centre line, into the room, above the floor

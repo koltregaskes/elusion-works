@@ -78,6 +78,22 @@ def main():
         words.append(dict(line=k, words=n, written_by=round(start + typed), seconds_up_in_built_range=round(up, 2), need=round(0.3 * n, 2)))
     res["type"] = dict(ok=True, lines=words, note="lines still on screen at the end of the built range carry on into the next shot")
 
+    # jamb: the door is flush with the wall's front face and opens through a 160 mm reveal, so it clears the
+    # jamb only while it stays under 90 degrees; checked at every quarter frame, with the clearance in millimetres
+    import room_dims as RD
+    worst, worst_deg = 1e9, 0.0
+    for q in range(T.DOOR_START * 4, T.BUILT[1] * 4 + 1):
+        deg = anim.door_deg(q / 4.0); th = math.radians(deg)
+        for lx in (0.0015, 0.03, 0.06, 0.09, 0.115, 0.2, 0.5, 1.0, 1.6):
+            for ly in (0.0, -RD.DOOR_T):
+                y = RD.DOOR_T + lx * math.sin(th) + ly * math.cos(th)
+                if y < RD.WALL_T:
+                    gap = lx * math.cos(th) - ly * math.sin(th)
+                    if gap < worst:
+                        worst, worst_deg = gap, deg
+    res["jamb"] = dict(ok=worst >= 0.0, least_clearance_mm=round(worst * 1000, 2), at_degrees=round(worst_deg, 2),
+                       peak_degrees=round(max(anim.door_deg(q / 4.0) for q in range(T.DOOR_START * 4, T.BUILT[1] * 4 + 1)), 2))
+
     if "--strings" in sys.argv:
         seen = json.load(open(sys.argv[sys.argv.index("--strings") + 1]))
         allowed = content_strings(c, set())
