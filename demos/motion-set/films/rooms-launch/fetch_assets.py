@@ -6,13 +6,8 @@ import json, os, sys, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(os.path.dirname(os.path.dirname(HERE)), "out", "cache", "polyhaven")
 API = "https://api.polyhaven.com/files/"
-MODELS = {  # id: resolution
-    "mid_century_lounge_chair": "2k", "modern_wooden_cabinet": "2k", "side_table_01": "2k",
-    "book_encyclopedia_set_01": "2k", "ceramic_vase_03": "2k",
-    "potted_plant_02": "2k", "office_notepads": "1k", "round_spectacles": "1k", "brass_vase_01": "2k",
-}
-TEXTURES = {"herringbone_parquet": "2k", "painted_plaster_wall": "2k", "rough_linen": "2k", "wool_boucle": "2k",
-            "oak_veneer_01": "2k"}
+MODELS = {"ceramic_vase_03": "2k"}   # id: resolution; only what the set uses
+TEXTURES = {"herringbone_parquet": "2k", "painted_plaster_wall": "2k", "oak_veneer_01": "2k"}
 MAPS = ("Diffuse", "nor_gl", "Rough", "arm", "Displacement")
 
 
@@ -50,5 +45,27 @@ def main():
         print("texture", tid, res, sorted(os.listdir(os.path.join(CACHE, "textures", tid))))
 
 
+def ledger(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "ASSETS.json")):
+    """Writes the asset ledger: for every borrowed file its page, authors and licence as the source states them,
+    the day it was fetched and its SHA-256, so a later build can prove it is using the same bytes."""
+    import datetime, hashlib
+    rows = []
+    for kind, ids in (("models", MODELS), ("textures", TEXTURES)):
+        for aid in sorted(ids):
+            info = json.load(urllib.request.urlopen(urllib.request.Request("https://api.polyhaven.com/info/" + aid, headers={"User-Agent": "motion-set-build"}), timeout=60))
+            files = {}
+            d = os.path.join(CACHE, kind, aid)
+            for root, _, names in os.walk(d):
+                for n in sorted(names):
+                    fp = os.path.join(root, n)
+                    files[os.path.relpath(fp, d)] = hashlib.sha256(open(fp, "rb").read()).hexdigest()
+            rows.append(dict(id=aid, kind=kind[:-1], page="https://polyhaven.com/a/" + aid, authors=sorted(info.get("authors", {})),
+                             licence="CC0 1.0 (as stated on the asset page)", resolution=ids[aid],
+                             fetched=datetime.date.fromtimestamp(min(os.path.getmtime(os.path.join(d, f)) for f in files)).isoformat(), sha256=files))
+    json.dump(rows, open(path, "w"), indent=1, sort_keys=True)
+    print("wrote", path, len(rows), "assets")
+
+
 if __name__ == "__main__":
     main()
+    ledger()

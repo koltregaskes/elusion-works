@@ -379,8 +379,7 @@ def build(door_rect, door_png, panel_png, quality="preview", res=(1920, 1080), s
         box("sideboard_gap%d" % k, (xd - 0.002, sy0 - 0.001, floor + 0.08), (xd + 0.002, sy0 + 0.004, floor + SBH - 0.035), m_steel)
     cab_top = floor + SBH
     import_model("ceramic_vase_03", (cx - 1.08, RY1 - 0.26, cab_top), 0.4)
-    import_model("office_notepads", (cx + 0.92, RY1 - 0.27, cab_top), math.radians(-6), 0.55)
-    import_model("potted_plant_02", (cx - 2.02, RY1 - 0.55, floor), 1.1, 1.0)
+    # nothing else: no plant (the brand green is the only green in the film) and no desk clutter
     # no rug: the oak floor carries the lamp's pool and the panel's reflection to the threshold
 
     # the one warm source: a slim standing light of our own, a lit vertical bar on a steel foot, right of the panel

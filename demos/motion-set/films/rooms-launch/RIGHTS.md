@@ -6,8 +6,13 @@ Interface, layout, animation, room set, lighting, compositing and sound are made
 |-------|----------|--------|---------|
 | Geist, Geist Mono (Vercel, Basement Studio) | Interface text and labels | github.com/google/fonts, `ofl/geist`, `ofl/geistmono` | SIL Open Font License 1.1 (copies in `fonts/`) |
 | Fraunces (Undercase Type) | Room names and headings | github.com/google/fonts, `ofl/fraunces` | SIL Open Font License 1.1 (copy in `fonts/`) |
-| Models: mid_century_lounge_chair, modern_wooden_cabinet, side_table_01, book_encyclopedia_set_01, ceramic_vase_03, potted_plant_02, office_notepads, round_spectacles, brass_vase_01 | Furniture and props in the room | polyhaven.com, fetched by `fetch_assets.py` | CC0 1.0 |
-| Textures: herringbone_parquet, painted_plaster_wall, rough_linen, wool_boucle, oak_veneer_01 | Floor, walls, lampshade, rug, door edge | polyhaven.com, fetched by `fetch_assets.py` | CC0 1.0 |
+| Model: ceramic_vase_03 | The vase on the sideboard | polyhaven.com/a/ceramic_vase_03 | CC0 1.0 |
+| Textures: herringbone_parquet, painted_plaster_wall, oak_veneer_01 | Floor, walls, sideboard and door edge | polyhaven.com/a/ followed by each name | CC0 1.0 |
+
+`ASSETS.json` records, for each of these, the page, the authors and licence as the source states them, the day the files
+were fetched and the SHA-256 of every file. `python fetch_assets.py` fetches only this list and rewrites the ledger.
+The sideboard, the standing light, the wall panel, the door and the room are modelled in `room.py`.
+No borrowed texture that faces the camera carries words: the three textures are wood and plaster.
 
 Poly Haven files are downloaded to a local cache when the film is built and are not stored in this repository.
 

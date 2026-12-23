@@ -127,7 +127,7 @@ def main():
     # ---- plan every frame
     plan, jobs = {}, {}
     # every cache is keyed on the source that can change it: the set, the layout, the page
-    set_rev = key([open(os.path.join(HERE, n)).read() for n in ("room.py", "layout.py", "fetch_assets.py")] + [a.quality, a.samples])
+    set_rev = key([open(os.path.join(HERE, n)).read() for n in ("room.py", "room_dims.py", "layout.py")] + [a.quality, a.samples])
     page_rev = key([open(os.path.join(HERE, "ui", n)).read() for n in ("index.html", "ui.css", "ui.js", "data.js")])
     def want(state, clip=None, alpha=False, d=None):
         k = key([page_rev, state, clip, alpha, d or dsf])
@@ -149,7 +149,7 @@ def main():
         curs = [s["cursor"] for s in subs if s["cursor"]]
         if curs:
             moving = any(c != curs[0] for c in curs)
-            cs = curs if moving else [st["cursor"]]
+            cs = curs if moving else [curs[0]]
             clip = cursor_clip(cs)
             if clip:
                 p["cursor"] = ([want(dict(layer="overlay", cursor=c), clip, True) for c in cs], clip)

@@ -1,0 +1,75 @@
+[
+ {
+  "authors": [
+   "James Ray Cock"
+  ],
+  "fetched": "2026-12-23",
+  "id": "ceramic_vase_03",
+  "kind": "model",
+  "licence": "CC0 1.0 (as stated on the asset page)",
+  "page": "https://polyhaven.com/a/ceramic_vase_03",
+  "resolution": "2k",
+  "sha256": {
+   "ceramic_vase_03.bin": "19ced3c9a4231e0e0f0d2693661e40db15590ad99b3c84feecaa19067311fa6b",
+   "ceramic_vase_03.gltf": "f01b35d72b3edf565961dcd1b2d81da90e8c6b51ccddbc62d7c54d9b8ca988b9",
+   "textures/ceramic_vase_03_diff_2k.jpg": "3e9a7a350540769a4b78dafb975ce732c19dfdb011e9987141a8c00ba57ec3b2",
+   "textures/ceramic_vase_03_nor_gl_2k.jpg": "20defcdd0b4c3cc9d30f31b8a17af88b2b307afc725126154cb3da3c1e4970ee",
+   "textures/ceramic_vase_03_rough_2k.jpg": "6066733d04bb9d38cfb7286cfb8644e8993311c232c7713f4fe25be03eeed835"
+  }
+ },
+ {
+  "authors": [
+   "Jenelle van Heerden",
+   "Sergej Majboroda"
+  ],
+  "fetched": "2026-12-23",
+  "id": "herringbone_parquet",
+  "kind": "texture",
+  "licence": "CC0 1.0 (as stated on the asset page)",
+  "page": "https://polyhaven.com/a/herringbone_parquet",
+  "resolution": "2k",
+  "sha256": {
+   "Diffuse.jpg": "8305c12adf1da61f4d267611948bfdc9293c9b9915da64e41cc1ab68c0167ff1",
+   "Displacement.jpg": "0eab67ccfc950465c10f0e0bd1afc8b32383e53b7385bf51a8deaff2fe456697",
+   "Rough.jpg": "9fd86e1c5bff348625bab72091d7ea2fa80d197f8e4a5452b378ce8ae0abd9e5",
+   "arm.jpg": "300b8df5e0aeec4133722b64d271bfac91a965c4a42cdfa46dff82562e471916",
+   "nor_gl.jpg": "8891325197ab8a77689506118fade7bc812944a03bcce47b802e4b8742e590cd"
+  }
+ },
+ {
+  "authors": [
+   "Jenelle van Heerden"
+  ],
+  "fetched": "2026-12-23",
+  "id": "oak_veneer_01",
+  "kind": "texture",
+  "licence": "CC0 1.0 (as stated on the asset page)",
+  "page": "https://polyhaven.com/a/oak_veneer_01",
+  "resolution": "2k",
+  "sha256": {
+   "Diffuse.jpg": "0718c2e1a209afe6138ccb41d70e1a18cd825d1e73db33ad7cf80806fa9ce5a4",
+   "Displacement.jpg": "a6770b37d3d5580e2cc24b46a1aab7b3bbd0ea61cd6658d251b61449b0c9363b",
+   "Rough.jpg": "5c81718ee172299c44e0754fadbe652758b6feed05a8fd88be6efff5aa70ca1e",
+   "arm.jpg": "c1a3453f517fe566ca01f431c72b0ab29120ffce33922f88f3b1100a720b17ce",
+   "nor_gl.jpg": "e74a9d3ddcd86473a21815a28464f4dac4ceb8f86e7f170226dede8ed70d8eb9"
+  }
+ },
+ {
+  "authors": [
+   "Amal Kumar"
+  ],
+  "fetched": "2026-12-23",
+  "id": "painted_plaster_wall",
+  "kind": "texture",
+  "licence": "CC0 1.0 (as stated on the asset page)",
+  "page": "https://polyhaven.com/a/painted_plaster_wall",
+  "resolution": "2k",
+  "sha256": {
+   "Diffuse.jpg": "6fd812ed8dd5be1873c29aeef38ce9bf1fb30a22c6d4b3a12db725e98c26a1be",
+   "Displacement.jpg": "80859875e00fde2c883d37a4eb47728bece60f9eb7c8a907ce40b20d8faf5ed1",
+   "Rough.jpg": "35aad595469533cc3b7cc209cc6c7e065d660211f02c867f4492d3b371b1fee1",
+   "arm.jpg": "8d6a2e391e87130aabb1dc6fea23e6ebcc80aca6559a0aa82e57b75729055be5",
+   "nor_gl.jpg": "2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1"
+  }
+ }
+]
