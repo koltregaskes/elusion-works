@@ -25,15 +25,10 @@ const EARTH_VS = `#version 300 es
 void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
 
 const EARTH_FS = COMMON + `
-uniform sampler2D uMap;
+uniform sampler2D uMap, uNoise;
 out vec4 o;
 ${CUT_GLSL}
-float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vnoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-             mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
 const vec3 LIGHT = vec3(-0.46, 0.52, 0.72);
 float ring(float r, float at, float w) { return 1.0 - smoothstep(0.0, w, abs(r - at)); }
 
@@ -45,7 +40,7 @@ vec3 surface(vec3 p, vec3 rd, float t) {
   vec3 m = textureLod(uMap, uv, clamp(log2(tpp), 0.0, 5.0)).rgb;
   float sd = (m.r - 0.5) * 255.0 / 16.0, aa = max(tpp, 0.4) * 0.75;
   float land = smoothstep(-aa, aa, sd) * (1.0 - smoothstep(0.35, 0.65, m.b));
-  float d = m.g, n = fbm(e * 7.0), n2 = fbm(e * 23.0 + 3.0);
+  float d = m.g, n = texture(uNoise, uv * vec2(6.0, 3.0)).r, n2 = texture(uNoise, uv * vec2(22.0, 11.0)).g;
   vec3 sea = mix(vec3(0.050, 0.300, 0.370), vec3(0.030, 0.150, 0.290), smoothstep(0.0, 0.30, d));
   sea = mix(sea, vec3(0.022, 0.070, 0.190), smoothstep(0.28, 0.55, d));
   sea = mix(sea, vec3(0.085, 0.030, 0.170), smoothstep(0.58, 0.80, d));
@@ -68,12 +63,14 @@ vec3 surface(vec3 p, vec3 rd, float t) {
 }
 
 vec3 face(vec3 p, int kind) {
-  vec3 e = transpose(uRot) * p;
+  // The cut faces carry a fixed painted texture: lookups into a tiling noise map, the second warped by the first.
+  vec2 fp = kind == 2 ? p.xy : p.zy;
   float r = length(p), km = (1.0 - r) * ${EARTH_KM}.0, w = fwidth(r) * 1.1 + 1e-5;
-  vec3 q = e * 3.2; float n = fbm(q + 2.5 * vec3(fbm(q + 1.7), fbm(q + 9.2), fbm(q - 4.1))), fine = fbm(e * 26.0);
+  vec4 n0 = texture(uNoise, fp * 0.55 + 0.13);
+  float n = texture(uNoise, fp * 0.8 + (n0.rg - 0.5) * 0.5).r, fine = texture(uNoise, fp * 6.0).b;
   vec3 c;
   if (r < 0.1917) c = mix(vec3(1.00, 0.86, 0.52), vec3(1.00, 0.96, 0.82), n) * (0.92 + 0.16 * fine);
-  else if (r < 0.5462) { float s = fbm(e * 5.0 + vec3(0.0, n * 3.0, 0.0)); c = mix(vec3(0.93, 0.36, 0.06), vec3(1.00, 0.70, 0.20), smoothstep(0.25, 0.75, s)); c = mix(c, vec3(1.0, 0.85, 0.45), smoothstep(0.26, 0.19, r) * 0.6); }
+  else if (r < 0.5462) { float s = texture(uNoise, fp * 1.3 + vec2(n0.g, n) * 0.7).g; c = mix(vec3(0.93, 0.36, 0.06), vec3(1.00, 0.70, 0.20), smoothstep(0.25, 0.75, s)); c = mix(c, vec3(1.0, 0.85, 0.45), smoothstep(0.26, 0.19, r) * 0.6); }
   else if (r < 0.8964) { float t = (r - 0.5462) / 0.3502; c = mix(vec3(0.56, 0.18, 0.06), vec3(0.27, 0.085, 0.075), pow(t, 0.7)); c *= 0.75 + 0.6 * n; c += vec3(0.70, 0.26, 0.04) * exp(-(r - 0.5462) * 22.0) * 0.6; }
   else if (r < 0.9356) { c = vec3(0.36, 0.12, 0.10) * (0.8 + 0.5 * n); }
   else if (r < 0.9945) { c = mix(vec3(0.20, 0.065, 0.085), vec3(0.28, 0.10, 0.09), n) * (0.85 + 0.4 * fine); }
@@ -116,11 +113,10 @@ void main() {
 }`;
 
 const LINE_VS = COMMON + `
-layout(location = 0) in vec2 aCorner; layout(location = 1) in vec4 aSeg; layout(location = 2) in float aKind;
+layout(location = 0) in vec2 aCorner; layout(location = 1) in vec3 aA; layout(location = 2) in vec3 aB; layout(location = 3) in float aKind;
 out float vKind; out float vGhost; out float vAcross;
-vec3 sph(vec2 ll) { return vec3(cos(ll.y) * cos(ll.x), sin(ll.y), -cos(ll.y) * sin(ll.x)); }
 void main() {
-  vec3 a = uRot * sph(aSeg.xy) * 1.0012, b = uRot * sph(aSeg.zw) * 1.0012, m = (a + b) * 0.5;
+  vec3 a = uRot * aA * 1.0012, b = uRot * aB * 1.0012, m = (a + b) * 0.5;
   vec4 ca = uVP * vec4(a, 1.0), cb = uVP * vec4(b, 1.0);
   vec2 sa = ca.xy / ca.w * uRes, sb = cb.xy / cb.w * uRes, dir = normalize(sb - sa + 1e-6), nrm = vec2(-dir.y, dir.x);
   float width = (aKind < 0.5 ? 1.15 : aKind < 1.5 ? 2.0 : 1.4) * uPxRatio + 1.0;
@@ -190,6 +186,27 @@ void main() {
   }
 }`;
 
+const STALK_VS = COMMON + `
+layout(location = 0) in vec2 aCorner; layout(location = 1) in vec3 aLLD; layout(location = 3) in float aState;
+out float vKm; out float vAlong; out float vAcross;
+void main() {
+  vec3 e = uRot * vec3(cos(aLLD.y) * cos(aLLD.x), sin(aLLD.y), -cos(aLLD.y) * sin(aLLD.x));
+  vec4 ca = uVP * vec4(e, 1.0), cb = uVP * vec4(e * (1.0 - aLLD.z / ${EARTH_KM}.0), 1.0);
+  vec2 sa = ca.xy / ca.w * uRes, sb = cb.xy / cb.w * uRes, dir = normalize(sb - sa + 1e-6), nrm = vec2(-dir.y, dir.x);
+  float width = 1.0 * uPxRatio + 1.0;
+  vec4 c = mix(ca, cb, aCorner.x); c.xy += nrm * aCorner.y * width / uRes * c.w;
+  if (aState < 0.5 || aLLD.z < 1.0) c = vec4(2.0, 2.0, 2.0, 1.0);
+  gl_Position = c; vKm = aLLD.z * aCorner.x; vAlong = aCorner.x; vAcross = aCorner.y * width;
+}`;
+const STALK_FS = `#version 300 es
+precision highp float;
+uniform float uPxRatio; in float vKm; in float vAlong; in float vAcross; out vec4 o;
+${RAMP_GLSL}
+void main() {
+  float a = (1.0 - smoothstep(uPxRatio * 0.5 - 0.5, uPxRatio * 0.5 + 0.5, abs(vAcross) * 0.5)) * 0.9;
+  o = vec4(depthRamp(vKm) * a, a);
+}`;
+
 // A screen-space rectangle textured with a live HTML element. With uOcclude the fragment is hidden
 // wherever rock lies between the eye and the anchor point, using the same solid test as the Earth.
 const HTML_VS = `#version 300 es
@@ -203,10 +220,11 @@ void main() {
   vec4 c = texture(uTex, vUv * uUvScale) * uAlpha;
   if (uOcclude > 0.5) {
     vec2 ndc = gl_FragCoord.xy / uRes * 2.0 - 1.0; vec4 f = uInvVP * vec4(ndc, 1.0, 1.0);
-    // The card is treated as a plate parallel to the section face, at the depth of its hypocentre. Rock in front of that plate hides it.
+    // The card is treated as a plate parallel to the section face, at the depth of its hypocentre. Rock in front of that
+    // plate hides it. The side face does not count: a card may lie across the fold between the two cut faces.
     vec3 rd = normalize(f.xyz / f.w - uEye);
     int kind; float a, b; float t = hitSolid(uEye, rd, kind, a, b), tCard = (uPlaneZ - uEye.z) / rd.z;
-    if (t >= 0.0 && t < tCard - 1e-4) c *= 0.0;
+    if (t >= 0.0 && kind != 3 && t < tCard - 1e-4) c *= 0.0;
   }
   o = c;
 }`;
@@ -231,7 +249,7 @@ const FOV = 30 * RAD;
 export function createScene(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) return null;
-  const earth = program(gl, EARTH_VS, EARTH_FS), line = program(gl, LINE_VS, LINE_FS), point = program(gl, POINT_VS, POINT_FS), html = program(gl, HTML_VS, HTML_FS);
+  const earth = program(gl, EARTH_VS, EARTH_FS), line = program(gl, LINE_VS, LINE_FS), point = program(gl, POINT_VS, POINT_FS), stalk = program(gl, STALK_VS, STALK_FS), html = program(gl, HTML_VS, HTML_FS);
   const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1, -1, -1, 1, -1, -1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
 
@@ -240,12 +258,27 @@ export function createScene(canvas) {
   let mapReady = false;
 
   // Lines: instanced segments.
-  const lineVao = gl.createVertexArray(), lineBuf = gl.createBuffer(); let lineCount = 0;
-  gl.bindVertexArray(lineVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
-  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 20, 0); gl.vertexAttribDivisor(1, 1);
-  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 20, 16); gl.vertexAttribDivisor(2, 1);
+  const lineSets = [0, 1, 2].map(() => {
+    const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribDivisor(1, 1);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribDivisor(2, 1);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 28, 24); gl.vertexAttribDivisor(3, 1);
+    return { vao, buf, count: 0 };
+  });
+  // A small tiling noise map, built once. R and G are smooth fields, B is fine grain.
+  const noise = gl.createTexture();
+  { const N = 256, data = new Uint8Array(N * N * 4);
+    const lattice = (seed, period) => { const g = new Float32Array(period * period); let s = seed; for (let i = 0; i < g.length; i++) { s = (s * 1664525 + 1013904223) >>> 0; g[i] = s / 4294967296; }
+      return (x, y) => { const fx = x * period / N, fy = y * period / N, x0 = Math.floor(fx) % period, y0 = Math.floor(fy) % period, x1 = (x0 + 1) % period, y1 = (y0 + 1) % period; let tx = fx - Math.floor(fx), ty = fy - Math.floor(fy); tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+        return (g[y0 * period + x0] * (1 - tx) + g[y0 * period + x1] * tx) * (1 - ty) + (g[y1 * period + x0] * (1 - tx) + g[y1 * period + x1] * tx) * ty; }; };
+    const octaves = (seed, periods, weights) => { const o = periods.map((p, i) => lattice(seed + i * 977, p)); return (x, y) => o.reduce((t, f, i) => t + f(x, y) * weights[i], 0); };
+    const r = octaves(11, [4, 8, 16, 32, 64], [0.5, 0.25, 0.125, 0.07, 0.055]), g = octaves(503, [4, 8, 16, 32, 64], [0.5, 0.25, 0.125, 0.07, 0.055]), bf = octaves(9001, [32, 64, 128], [0.5, 0.3, 0.2]);
+    const st = v => Math.max(0, Math.min(255, Math.round(((v - 0.5) * 1.9 + 0.5) * 255)));
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = (y * N + x) * 4; data[k] = st(r(x, y)); data[k + 1] = st(g(x, y)); data[k + 2] = st(bf(x, y)); data[k + 3] = 255; }
+    gl.bindTexture(gl.TEXTURE_2D, noise); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, data); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); }
 
   // Points: instanced quads; state is a separate small buffer because it changes with hover and selection.
   const pointVao = gl.createVertexArray(), pointBuf = gl.createBuffer(), stateBuf = gl.createBuffer(); let pointCount = 0;
@@ -257,6 +290,11 @@ export function createScene(canvas) {
   gl.bindBuffer(gl.ARRAY_BUFFER, stateBuf);
   gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 4, 0); gl.vertexAttribDivisor(3, 1);
 
+  const stalkVao = gl.createVertexArray(); gl.bindVertexArray(stalkVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, pointBuf); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 16, 0); gl.vertexAttribDivisor(1, 1);
+  gl.bindBuffer(gl.ARRAY_BUFFER, stateBuf); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 4, 0); gl.vertexAttribDivisor(3, 1);
+
   const htmlVao = gl.createVertexArray(); gl.bindVertexArray(htmlVao);
   gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 64);
   gl.bindVertexArray(null);
@@ -265,7 +303,7 @@ export function createScene(canvas) {
 
   // view: { cx, cy, radius } in CSS px for where the globe sits at zoom 0; zoom is in octaves; focus is a world point.
   function setCamera({ w, h, dpr, q, zoom, focus, view, cut }) {
-    cam.w = w; cam.h = h; cam.dpr = dpr; cam.cut = cut ? 1 : 0;
+    cam.w = w; cam.h = h; cam.dpr = dpr; cam.cut = cut ? 1 : 0; cam.zoom = zoom;
     const frac = view.radius / h, d0 = 1 / Math.sin(Math.atan(2 * frac * Math.tan(FOV / 2)));
     const dist = d0 * Math.pow(2, -zoom); cam.dist = dist;
     cam.eye = [focus[0] + CAM_DIR[0] * dist, focus[1] + CAM_DIR[1] * dist, focus[2] + CAM_DIR[2] * dist];
@@ -289,12 +327,28 @@ export function createScene(canvas) {
     return { ro: cam.eye, rd: [d[0] / l, d[1] / l, d[2] / l] };
   }
 
+  // The world can be drawn into a smaller buffer while things move and at full size once they stop.
+  const targets = new Map(); let rw = 1, rh = 1, rs = 1;
+  function target(scale) {
+    const w = Math.max(1, Math.round(canvas.width * scale)), h = Math.max(1, Math.round(canvas.height * scale)), key = w + 'x' + h;
+    let t = targets.get(key);
+    if (!t) {
+      for (const old of targets.values()) if (old.cw !== canvas.width || old.ch !== canvas.height) { gl.deleteFramebuffer(old.fbo); gl.deleteTexture(old.tex); gl.deleteRenderbuffer(old.depth); targets.delete(old.key); }
+      const fbo = gl.createFramebuffer(), tex = gl.createTexture(), depth = gl.createRenderbuffer();
+      gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+      targets.set(key, t = { key, fbo, tex, depth, w, h, cw: canvas.width, ch: canvas.height });
+    }
+    return t;
+  }
   function common(pr) {
     gl.useProgram(pr.p);
     gl.uniformMatrix4fv(pr.u.uVP, false, cam.vp); gl.uniformMatrix4fv(pr.u.uInvVP, false, cam.inv);
     gl.uniformMatrix3fv(pr.u.uRot, false, cam.rot); gl.uniform3fv(pr.u.uEye, cam.eye);
-    gl.uniform2f(pr.u.uRes, canvas.width, canvas.height); gl.uniform1f(pr.u.uCut, cam.cut); gl.uniform1f(pr.u.uPx, cam.px);
-    if (pr.u.uPxRatio) gl.uniform1f(pr.u.uPxRatio, cam.dpr);
+    gl.uniform2f(pr.u.uRes, rw, rh); gl.uniform1f(pr.u.uCut, cam.cut); gl.uniform1f(pr.u.uPx, cam.px / rs);
+    if (pr.u.uPxRatio) gl.uniform1f(pr.u.uPxRatio, cam.dpr * rs);
   }
 
   return {
@@ -308,14 +362,20 @@ export function createScene(canvas) {
       mapReady = true;
     },
     setLines(buffer) {
-      const dv = new DataView(buffer), n = dv.getUint32(4, true); let o = 8 + n * 4; const out = [];
-      const k = Math.PI / 32767;
+      const dv = new DataView(buffer), n = dv.getUint32(4, true), k = Math.PI / 32767, fine = [], coarse = [], light = []; let o = 8 + n * 4;
+      const vec = j => { const lo = dv.getInt16(o + j * 4, true) * k, la = dv.getInt16(o + j * 4 + 2, true) * k; return [Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)]; };
       for (let i = 0; i < n; i++) {
         const kind = dv.getUint8(8 + i * 4), cnt = dv.getUint16(10 + i * 4, true);
-        for (let j = 0; j < cnt - 1; j++) out.push(dv.getInt16(o + j * 4, true) * k, dv.getInt16(o + j * 4 + 2, true) * k, dv.getInt16(o + j * 4 + 4, true) * k, dv.getInt16(o + j * 4 + 6, true) * k, kind);
+        for (let j = 0; j < cnt - 1; j++) fine.push(...vec(j), ...vec(j + 1), kind);
+        // Whole-Earth set: every fourth coast vertex, and coast rings too small to see are dropped.
+        const stride = kind === 0 ? 4 : 2;
+        if (!(kind === 0 && cnt < 12)) for (let j = 0; j < cnt - 1; j += stride) coarse.push(...vec(j), ...vec(Math.min(cnt - 1, j + stride)), kind);
+        // Lightest set, used only while the governor has the world at a small scale: plate boundaries and long coasts.
+        const far = kind === 0 ? 12 : 3;
+        if (!(kind === 0 && cnt < 60)) for (let j = 0; j < cnt - 1; j += far) light.push(...vec(j), ...vec(Math.min(cnt - 1, j + far)), kind);
         o += cnt * 4;
       }
-      lineCount = out.length / 5; gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW);
+      [fine, coarse, light].forEach((d, i) => { lineSets[i].count = d.length / 7; gl.bindBuffer(gl.ARRAY_BUFFER, lineSets[i].buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); });
     },
     setPoints(lon, lat, depth, mag) {
       pointCount = lon.length; const a = new Float32Array(pointCount * 4);
@@ -324,19 +384,30 @@ export function createScene(canvas) {
     },
     setStates(states) { gl.bindBuffer(gl.ARRAY_BUFFER, stateBuf); gl.bufferData(gl.ARRAY_BUFFER, states, gl.DYNAMIC_DRAW); },
     createTexture() { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; },
-    drawWorld() {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+    drawWorld(scale = 1) {
+      const t = scale < 0.999 ? target(scale) : null;
+      rw = t ? t.w : canvas.width; rh = t ? t.h : canvas.height; rs = t ? scale : 1;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fbo : null); gl.viewport(0, 0, rw, rh);
       gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true);
-      common(earth); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, map); gl.uniform1i(earth.u.uMap, 0);
+      common(earth); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noise); gl.uniform1i(earth.u.uNoise, 1);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, map); gl.uniform1i(earth.u.uMap, 0);
       gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      if (lineCount) { common(line); gl.bindVertexArray(lineVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lineCount); }
+      const ls = lineSets[scale < 0.5 ? 2 : cam.zoom > 1.2 ? 0 : 1];
+      if (ls.count) { common(line); gl.bindVertexArray(ls.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ls.count); }
       if (pointCount) {
+        common(stalk); gl.bindVertexArray(stalkVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
         common(point); gl.bindVertexArray(pointVao);
         gl.uniform1i(point.u.uMode, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
         gl.uniform1i(point.u.uMode, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
       }
-      gl.bindVertexArray(null);
+      gl.bindVertexArray(null); gl.depthMask(true);
+      if (t) {
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+        gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+      rw = canvas.width; rh = canvas.height; rs = 1; gl.viewport(0, 0, rw, rh);
     },
     // rect in CSS px; uv scale lets a texture larger than the element be reused.
     drawHtml(texture, rect, { alpha = 1, planeZ = null, uvScale = [1, 1] } = {}) {

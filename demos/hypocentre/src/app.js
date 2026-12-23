@@ -22,6 +22,22 @@ const subduction = []; // [lonA, latA, lonB, latB] for choosing a section across
 const view = { q: [0, 0, 0, 1], qTarget: null, zoom: new Spring(0, { stiffness: 220 }), cut: params.get('cut') !== '0', layout: null, dpr: 1, w: 1, h: 1 };
 const rows = []; // row element per event index
 const pinned = new Map(); // event index -> { el, gap, t: Spring, from, tex, tw, th, w, h }
+const perf = { frames: 0, last: 0, scale: 1, worst: 0 };
+// Resolution governor. While the view is moving the world is drawn at the largest scale on this ladder that holds the
+// frame budget; the moment it stops, one full-resolution frame replaces it. A fast GPU never leaves the top rung.
+const LADDER = [1, 0.75, 0.56, 0.42, 0.32];
+const governor = { rung: 0, ema: 16.7, good: 0, hold: 0, forced: +params.get('scale') > 0 };
+function govern(interval, moving) {
+  if (!moving) return 1;
+  governor.ema += (interval - governor.ema) * 0.35;
+  const last = LADDER.length - 1;
+  if (interval > 45 && governor.rung < last) { governor.rung = Math.min(last, governor.rung + 2); governor.ema = 20; governor.good = 0; governor.hold = 90; }
+  else if (governor.ema > 21 && governor.rung < last) { governor.rung++; governor.ema = 16.7; governor.good = 0; governor.hold = 90; }
+  else if (governor.ema < 17.6) { if (governor.hold > 0) governor.hold--; else if (++governor.good > 45 && governor.rung > 0) { governor.rung--; governor.good = 0; } }
+  else governor.good = 0;
+  return LADDER[governor.rung];
+}
+let lastInterval = 16.7, wasMoving = false, lastSig = NaN, settleTimer = 0;
 let cursor = -1, states = new Float32Array(0), lastT = 0, dirty = true, deskTex = null, deskTexSize = [0, 0];
 
 const SECTION_ANGLE = 20 * RAD;
@@ -76,8 +92,8 @@ function buildRows() {
 // ---------- layout ----------
 function measure() {
   const d = $('slotDesk').getBoundingClientRect(), g = $('slotGlobe').getBoundingClientRect();
-  view.w = innerWidth; view.h = innerHeight; view.dpr = Math.min(devicePixelRatio || 1, 2);
-  view.layout = { desk: { x: Math.round(d.left), y: Math.round(d.top), w: Math.round(d.width), h: Math.round(d.height) }, globe: { cx: g.left + g.width / 2, cy: g.top + g.height / 2, radius: Math.min(g.width, g.height) * 0.45 } };
+  view.w = innerWidth; view.h = innerHeight; view.dpr = Math.min(devicePixelRatio || 1, 2) * (+params.get('scale') || 1);
+  view.layout = { desk: { x: Math.round(d.left), y: Math.round(d.top), w: Math.round(d.width), h: Math.round(d.height) }, globe: { cx: g.left + g.width / 2, cy: g.top + g.height / 2, radius: Math.min(g.width, g.height) * (g.width < 600 ? 0.48 : 0.45) } };
   canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
   const L = view.layout.desk;
   desk.style.width = L.w + 'px'; desk.style.height = L.h + 'px';
@@ -146,11 +162,31 @@ function pull(i, { animate = true } = {}) {
 }
 function recall(i) {
   const p = pinned.get(i); if (!p) return;
-  p.el.classList.remove('is-out', 'flip'); p.el.removeAttribute('drawable'); p.el.removeAttribute('style');
+  if (HIC) { canvas.clearElementGeometry(p.el); p.el.removeAttribute('drawable'); }
+  p.el.classList.remove('is-out', 'flip'); p.el.removeAttribute('style');
   p.el.style.top = `calc(var(--row) * ${i})`; p.el.style.setProperty('--d', css(...depthColour(store.depth[i])));
-  if (HIC) canvas.clearElementGeometry?.(p.el);
   p.gap.remove(); if (p.tex) scene.gl.deleteTexture(p.tex);
   pinned.delete(i); refreshStates(); invalidate();
+}
+
+// ---------- labels on the section face ----------
+// Each is a real element placed at a world point on the face z = 0: [x, y, text, note, class, min zoom, max zoom, align].
+// Whole-Earth labels have fixed places; zoomed ones are given as a depth in km and follow the section target.
+const polar = (r, deg) => [Math.cos(deg * RAD) * r, Math.sin(deg * RAD) * r];
+const LABELS = [[0.014, -0.012, 'Inner core', 'solid iron', 'on-light', 0, 1.3, 0], [...polar(0.37, -27), 'Outer core', 'liquid iron', 'on-light', 0, 1.3, 0.5], [...polar(0.72, -27), 'Lower mantle', '', '', 0, 1.5, 0.5],
+  [...polar(0.1917, -63), '5,150\u00a0km', '', 'tick', 0, 1.3, 0], [...polar(0.5462, -63), '2,891\u00a0km', '', 'tick', 0, 1.5, 0], [...polar(1 - 660 / EARTH_KM, -63), '660\u00a0km', '', 'tick', 0, 1.5, 0],
+  [45, null, 'Upper mantle', '', '', 1.5, 9, 0], [535, null, 'Transition zone', '', '', 1.5, 9, 0], [760, null, 'Lower mantle', '', '', 1.5, 9, 0],
+  ...[100, 200, 300, 410, 500, 660].map(km => [km, null, `${km}\u00a0km`, '', 'tick', 1.5, 9, 0])];
+const labels = LABELS.map(([x, y, text, note, cls, zmin, zmax, align]) => {
+  const e = el('div', 'lab ' + cls, text); if (note) e.append(el('small', '', note));
+  if (HIC) { e.setAttribute('drawable', ''); canvas.appendChild(e); } else document.body.appendChild(e);
+  return { el: e, x, y, km: y == null ? x : null, tick: cls === 'tick', zmin, zmax, align, tex: null, tw: 0, th: 0, shown: true };
+});
+function labelRect(l) {
+  let x = l.x, y = l.y;
+  if (l.km != null) { const a = SECTION_ANGLE - (l.tick ? 0.34 : 0.20) * Math.pow(2, -view.zoom.x), r = 1 - l.km / EARTH_KM; x = Math.cos(a) * r; y = Math.sin(a) * r; }
+  const p = scene.project([x, y, 0]), w = l.el.offsetWidth, h = l.el.offsetHeight, snap = v => Math.round(v * view.dpr) / view.dpr;
+  return { x: snap(p.x - w * l.align + (l.tick ? 2 : 0)), y: snap(p.y - (l.tick ? h + 1 : h / 2)), w, h };
 }
 
 // ---------- drawing ----------
@@ -158,7 +194,8 @@ function invalidate() { dirty = true; if (HIC) canvas.requestPaint(); else if (!
 let raf = 0;
 
 function step(now) {
-  const dt = Math.min(0.05, lastT ? (now - lastT) / 1000 : 0.016); lastT = now; let moving = false;
+  const dt = Math.min(0.1, lastT && now - lastT < 400 ? (now - lastT) / 1000 : 0.016); lastT = now; let moving = false;
+  perf.frames++; perf.interval = lastInterval = perf.last ? now - perf.last : 16.7; perf.last = now;
   if (view.qTarget) {
     view.q = slerp(view.q, view.qTarget, 1 - Math.exp(-dt * 13));
     if (qangle(view.q, view.qTarget) < 2e-4) { view.q = view.qTarget; view.qTarget = null; } else moving = true;
@@ -191,13 +228,21 @@ function uploadElement(target, e) {
 const deskTarget = { tex: null, tw: 0, th: 0 };
 
 function paint(changed) {
-  const moving = step(performance.now());
+  let moving = step(performance.now());
   if (HIC) {
     const set = changed ? new Set(changed) : null;
     try { if (!deskTarget.tex || !set || set.has(desk)) uploadElement(deskTarget, desk); } catch (err) { /* no snapshot yet; the next paint has one */ }
     for (const p of pinned.values()) { try { if (!p.tex || !set || set.has(p.el)) uploadElement(p, p.el); } catch (err) { /* first frame after becoming drawable */ } }
+    for (const l of labels) { try { if (l.shown && (!l.tex || !set || set.has(l.el))) uploadElement(l, l.el); } catch (err) { /* no snapshot yet */ } }
   }
-  scene.drawWorld();
+  // The governor only cares whether the camera changed since the last frame, not whether a card is in flight.
+  const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0);
+  const camMoving = sig !== lastSig || !!view.qTarget || !view.zoom.settled || !!drag; lastSig = sig;
+  perf.scale = govern(wasMoving ? lastInterval : 16.7, camMoving); wasMoving = camMoving;
+  scene.drawWorld(perf.scale);
+  // A frame drawn below full size is always followed by a full one once the view has been still for a moment.
+  clearTimeout(settleTimer);
+  if (perf.scale < 1 && !moving) settleTimer = setTimeout(invalidate, 110);
   const L = view.layout.desk;
   if (HIC && deskTarget.tex) {
     scene.drawHtml(deskTarget.tex, L);
@@ -213,6 +258,14 @@ function paint(changed) {
     } else {
       p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = p.hidden ? '0' : '1'; p.el.style.pointerEvents = p.hidden ? 'none' : '';
     }
+  }
+  for (const l of labels) {
+    const z = view.zoom.x, show = view.cut && z >= l.zmin && z < l.zmax && (view.layout.globe.radius > 230 || l.km != null);
+    if (show !== l.shown) { l.shown = show; l.el.hidden = !show; if (show) moving = true; }
+    if (!show) continue;
+    const r = labelRect(l);
+    if (HIC) { if (l.tex) scene.drawHtml(l.tex, r, { planeZ: 0.0005 }); canvas.updateElementGeometry(l.el, { canvasTransform: new DOMMatrix().translate(r.x, r.y) }); }
+    else l.el.style.transform = `translate(${r.x}px, ${r.y}px)`;
   }
   dirty = false;
   if (moving) invalidate();
@@ -250,8 +303,8 @@ canvas.addEventListener('pointermove', e => {
   const k = 1 / (view.layout.globe.radius * Math.pow(2, view.zoom.x));
   view.q = qnorm(qmul(qmul(qaxis(camUp, dx * k), qaxis(camRight, dy * k)), view.q)); invalidate();
 });
-const endDrag = e => { if (!drag) return; const wasClick = drag.moved < 4; drag = null; if (wasClick) pick(e.clientX, e.clientY); };
-canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', () => { drag = null; });
+const endDrag = e => { if (!drag) return; const wasClick = drag.moved < 4; drag = null; invalidate(); if (wasClick) pick(e.clientX, e.clientY); };
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', () => { drag = null; invalidate(); });
 canvas.addEventListener('wheel', e => { if (e.target !== canvas) return; e.preventDefault(); view.zoom.target = Math.min(4.5, Math.max(0, view.zoom.target - e.deltaY * 0.0022)); invalidate(); }, { passive: false });
 
 function pick(x, y) {
@@ -284,5 +337,5 @@ async function boot() {
   document.documentElement.dataset.ready = '1'; invalidate();
 }
 // A small surface for tests and the capture harness; not used by the page itself.
-window.hypocentre = { store, view, pinned, rows, scene, pull, recall, setCursor, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+window.hypocentre = { perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });

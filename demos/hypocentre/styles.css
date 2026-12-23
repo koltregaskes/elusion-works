@@ -70,18 +70,29 @@ body > .desk { position: fixed; z-index: 2; box-shadow: 0 1px 0 oklch(1 0 0 / 0.
   background: repeating-linear-gradient(-45deg, transparent 0 6px, oklch(0.30 0.02 265 / 0.22) 6px 7px); pointer-events: none; }
 .gap i { inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--d); }
 
-/* A row that has been sent to depth: the same element, restyled as a card. Its box includes room for the leader and the shadow. */
-.row.is-out { inline-size: max-content; inset-inline: 0 auto; block-size: auto; grid-template-columns: auto auto auto auto; column-gap: 10px; padding: 12px 14px 14px 30px; border: 0; background: none; content-visibility: visible; isolation: isolate; }
-.row.is-out::before { content: ""; position: absolute; inset: 4px 6px 6px 22px; z-index: -1; border-radius: 9px; background: oklch(0.16 0.02 265 / 0.93); border: 1px solid color-mix(in oklch, var(--d) 70%, transparent);
-  box-shadow: 0 1px 0 oklch(1 0 0 / 0.07) inset, 0 1px 2px oklch(0 0 0 / 0.6), 0 5px 10px -2px oklch(0 0 0 / 0.55); }
-.row.is-out::after { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: calc(50% - 1.5px); inline-size: 22px; block-size: 1px; background: var(--d); }
-.row.is-out.flip { padding: 12px 30px 14px 14px; }
-.row.is-out.flip::before { inset: 4px 22px 6px 6px; }
-.row.is-out.flip::after { inset-inline: auto 0; }
+/* A row that has been sent to depth: the same element, restyled as a two-line card. Its box includes room for the leader and the shadow. */
+.row.is-out { inline-size: max-content; max-inline-size: 292px; inset-inline: 0 auto; block-size: auto; grid-template-columns: auto auto 1fr; grid-template-areas: "place place place" "mag depth time"; column-gap: 12px; row-gap: 5px;
+  padding: 13px 16px 16px 34px; border: 0; background: none; content-visibility: visible; isolation: isolate; }
+.row.is-out::before { content: ""; position: absolute; inset: 4px 6px 7px 24px; z-index: -1; border-radius: 9px; background: oklch(0.15 0.02 265 / 0.94); border: 1px solid color-mix(in oklch, var(--d) 62%, oklch(0.3 0.02 265));
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.07) inset, 0 1px 2px oklch(0 0 0 / 0.6), 0 5px 9px -2px oklch(0 0 0 / 0.55); }
+.row.is-out::after { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: calc(50% - 2px); inline-size: 24px; block-size: 1px; background: var(--d); }
+.row.is-out .c-place { grid-area: place; font-weight: 500; max-inline-size: 240px; }
+.row.is-out .c-mag { grid-area: mag; color: var(--fg); } .row.is-out .c-mag::before { content: "M\00a0"; color: var(--fg-3); font-weight: 400; }
+.row.is-out .c-depth { grid-area: depth; flex-direction: row-reverse; color: var(--fg); }
+.row.is-out .c-time { grid-area: time; } .row.is-out .c-time::after { content: "\00a0UTC"; }
 .row.is-out .c-net { display: none; }
-.row.is-out .c-place { max-inline-size: 24ch; }
+.row.is-out.flip { padding: 13px 34px 16px 16px; }
+.row.is-out.flip::before { inset: 4px 24px 7px 6px; }
+.row.is-out.flip::after { inset-inline: auto 0; }
 .row.is-out:focus-visible { box-shadow: none; background: none; }
-.row.is-out:focus-visible::before { outline: 1.5px solid var(--focus); outline-offset: 1px; }
+.row.is-out:focus-visible::before { outline: 1.5px solid var(--focus); outline-offset: 1.5px; }
+
+/* Labels that live on the section face. Real text, placed in the scene. */
+.lab { position: absolute; inset: 0 auto auto 0; inline-size: max-content; padding: 2px 5px; font: 500 10.5px/1.25 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: oklch(0.90 0.05 70 / 0.82); white-space: nowrap; pointer-events: none; }
+.lab small { display: block; font-size: 9.5px; font-weight: 400; letter-spacing: 0.03em; opacity: 0.78; text-transform: none; }
+.lab.on-light { color: oklch(0.26 0.07 55 / 0.9); }
+.lab.tick { font-weight: 400; font-size: 10px; text-transform: none; letter-spacing: 0; color: oklch(0.93 0.04 70 / 0.72); }
+body > .lab { position: fixed; z-index: 1; }
 
 .desk-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 16px 10px; border-block-start: 1px solid var(--line-soft); color: var(--fg-3); font-size: 11.5px; }
 .ramp { display: grid; grid-template-columns: 1fr 1fr 2.3fr 4fr; inline-size: 210px; font: 400 10px/1 var(--mono); row-gap: 5px; }
@@ -99,5 +110,9 @@ kbd + kbd { margin-inline-start: 0; }
   .cols, .row { padding-inline: 12px; column-gap: 10px; }
   .c-net, .hint { display: none; }
   .desk-head { padding: 10px 12px 9px; }
+  .row.is-out { max-inline-size: 214px; padding: 11px 12px 14px 26px; row-gap: 4px; column-gap: 9px; font-size: 12px; }
+  .row.is-out::before { inset: 4px 4px 7px 18px; } .row.is-out::after { inline-size: 18px; }
+  .row.is-out .c-place { max-inline-size: 176px; } .row.is-out .c-time::after { content: none; }
+  .row.is-out.flip { padding: 11px 26px 14px 12px; } .row.is-out.flip::before { inset: 4px 18px 7px 4px; }
   .mark { font-size: 22px; }
 }
