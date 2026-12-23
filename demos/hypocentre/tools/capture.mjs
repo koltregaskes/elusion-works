@@ -37,6 +37,9 @@ for (const v of VIEWS) for (const mode of modes) {
   await shot('02-cursor-on-deepest');
   await page.keyboard.press('Enter'); await page.waitForTimeout(900);
   await shot('03-row-at-depth');
+  // The same view at true scale, for comparison: S switches the depth scale and the note beside the globe says which is on.
+  await page.keyboard.press('s'); await page.waitForTimeout(700); await shot('03b-true-depth-scale');
+  await page.keyboard.press('s'); await page.waitForTimeout(700);
   const rowBox = await page.locator('.row').nth(1).boundingBox();
   if (rowBox && !v.touch) { await page.mouse.dblclick(rowBox.x + 200, rowBox.y + rowBox.height / 2); await page.waitForTimeout(1100); }
   else { await page.evaluate(() => window.hypocentre.pull(1)); await page.waitForTimeout(1100); }

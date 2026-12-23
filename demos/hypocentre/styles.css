@@ -6,14 +6,14 @@
 :root {
   color-scheme: dark;
   --bg: oklch(0.13 0.015 265);
-  --panel: oklch(0.17 0.018 265 / 0.93);
+  --panel: oklch(0.17 0.018 265 / 0.95);
   --panel-solid: oklch(0.17 0.018 265);
   --raise: oklch(0.22 0.022 265);
   --line: oklch(0.32 0.025 265 / 0.7);
   --line-soft: oklch(0.30 0.02 265 / 0.38);
   --fg: oklch(0.95 0.012 85);
   --fg-2: oklch(0.78 0.02 85);
-  --fg-3: oklch(0.63 0.022 265);
+  --fg-3: oklch(0.70 0.022 265);
   --accent: oklch(0.82 0.15 75);
   --focus: oklch(0.86 0.16 85);
   --row: 30px;
@@ -120,3 +120,13 @@ kbd + kbd { margin-inline-start: 0; }
 /* Data credits: a quiet last line of the desk, always on screen. */
 .desk-foot { flex-wrap: wrap; row-gap: 7px; }
 .credit { flex: 1 0 100%; margin: 0; color: var(--fg-3); font: 400 10.5px/1.35 var(--sans); }
+
+/* The depth scale note: always states which scale is on screen, and switches it. */
+.scale-note { position: fixed; z-index: 3; inset-block-end: 14px; inset-inline-end: 18px; display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--fg-2); font: 400 12px/1 var(--sans); cursor: pointer; transition: background-color 120ms ease-out, transform 120ms ease-out; }
+.scale-note b { font-weight: 500; color: var(--fg); }
+.scale-note[aria-pressed="true"] b { color: var(--accent); }
+.scale-note:hover { background: var(--panel-solid); } .scale-note:active { transform: scale(0.97); }
+.scale-note:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* While the globe is being dragged nothing inside the canvas may be selected. */
+#stage.dragging, #stage.dragging * { user-select: none; }
+@media (max-width: 760px) { .scale-note { inset-block: 8px auto; inset-inline: auto 8px; font-size: 11px; padding: 0 10px; } .scale-note span, .scale-note kbd { display: none; } }

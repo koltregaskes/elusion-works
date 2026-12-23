@@ -39,7 +39,16 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
   // The card is pinned to its hypocentre: its leader ends at the projected point (left edge, or right edge when flipped).
   const edge = s.flip ? s.rect.x + s.rect.w : s.rect.x, dx = Math.abs(edge - s.anchor.x), dy = Math.abs(s.rect.y + s.rect.h / 2 - s.anchor.y);
   check('the card sits at the projected hypocentre (within 1.5 px)', dx <= 1.5 && dy <= 1.5, `dx ${dx.toFixed(2)} dy ${dy.toFixed(2)}`);
-  check('the hypocentre is at depth, not on the surface', await page.evaluate(k => { const h = window.hypocentre, w = h.scene.worldOf(h.store.lon[k], h.store.lat[k], h.store.depth[k]); return Math.abs(Math.hypot(...w) - (1 - h.store.depth[k] / 6371)) < 1e-4 && Math.hypot(...w) < 0.95; }, i));
+  // Depth. Computed here, not read from the page: true scale is radius 1 - d / 6371; the stretched scale draws the outer
+  // 700 km at three times its thickness and compresses the rest. The page must say which one is on screen.
+  const R = 6371, rind = 700 / R, expected = (d, stretched) => { const r = 1 - d / R, sk = stretched ? 3 * rind : rind; return r > 1 - rind ? 1 - (1 - r) / rind * sk : r / (1 - rind) * (1 - sk); };
+  const depthState = () => page.evaluate(k => { const h = window.hypocentre, w = h.scene.worldOf(h.store.lon[k], h.store.lat[k], h.store.depth[k]), n = document.getElementById('scaleNote'); return { radius: Math.hypot(...w), depth: h.store.depth[k], label: n.textContent, pressed: n.getAttribute('aria-pressed'), visible: n.getBoundingClientRect().width > 0 }; }, i);
+  const st = await depthState();
+  check('stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x', Math.abs(st.radius - expected(st.depth, true)) < 1e-4 && /stretched 3\u00d7/.test(st.label) && st.pressed === 'true' && st.visible, JSON.stringify(st));
+  await page.evaluate(() => document.body.focus()); await page.keyboard.press('s'); await settle(page);
+  const tr = await depthState();
+  check('true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true', Math.abs(tr.radius - (1 - tr.depth / R)) < 1e-4 && tr.radius < 0.95 && /True depth scale/.test(tr.label) && tr.pressed === 'false', JSON.stringify(tr));
+  await page.keyboard.press('s'); await settle(page);
 
   // What the user sees there really is the card: the pixels at the card differ from the same pixels after recall.
   const clip = { x: Math.max(0, Math.round(s.rect.x + 30)), y: Math.max(0, Math.round(s.rect.y + 8)), width: Math.max(8, Math.round(s.rect.w - 60)), height: Math.max(8, Math.round(s.rect.h - 20)) };

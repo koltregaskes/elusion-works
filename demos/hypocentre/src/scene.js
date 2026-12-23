@@ -18,7 +18,12 @@ const RAMP_GLSL = `vec3 depthRamp(float km) {
 
 const COMMON = `#version 300 es
 precision highp float;
-uniform mat4 uVP, uInvVP; uniform mat3 uRot; uniform vec3 uEye; uniform vec2 uRes; uniform float uCut, uPx, uPxRatio, uDot;
+uniform mat4 uVP, uInvVP; uniform mat3 uRot; uniform vec3 uEye; uniform vec2 uRes; uniform float uCut, uPx, uPxRatio, uDot, uStretch;
+// Depth scale. At uStretch = 0 radius is true to scale. At 1 the outer 700 km, where earthquakes happen, is drawn at
+// three times its true thickness and everything below is compressed to fit. The page says so whenever this is on.
+const float RIND = 0.109873, RIND3 = 0.329619;
+float warp(float r) { float s = mix(RIND, RIND3, uStretch); return r > 1.0 - RIND ? 1.0 - (1.0 - r) / RIND * s : r / (1.0 - RIND) * (1.0 - s); }
+float unwarp(float q) { float s = mix(RIND, RIND3, uStretch); return q > 1.0 - s ? 1.0 - (1.0 - q) / s * RIND : q / (1.0 - s) * (1.0 - RIND); }
 `;
 
 const EARTH_VS = `#version 300 es
@@ -65,7 +70,7 @@ vec3 surface(vec3 p, vec3 rd, float t) {
 vec3 face(vec3 p, int kind) {
   // The cut faces carry a fixed painted texture: lookups into a tiling noise map, the second warped by the first.
   vec2 fp = kind == 2 ? p.xy : p.zy;
-  float r = length(p), km = (1.0 - r) * ${EARTH_KM}.0, w = fwidth(r) * 1.1 + 1e-5;
+  float r = unwarp(length(p)), km = (1.0 - r) * ${EARTH_KM}.0, w = fwidth(r) * 1.1 + 1e-5;
   vec4 n0 = texture(uNoise, fp * 0.55 + 0.13);
   float n = texture(uNoise, fp * 0.8 + (n0.rg - 0.5) * 0.5).r, fine = texture(uNoise, fp * 6.0).b;
   vec3 c;
@@ -144,10 +149,10 @@ void main() {
 const POINT_VS = COMMON + `
 uniform highp int uMode;
 layout(location = 0) in vec2 aCorner; layout(location = 1) in vec3 aLLD; layout(location = 2) in float aMag; layout(location = 3) in float aState;
-out vec2 vUv; out float vKm; out float vState; out float vSize; out float vGhost; out float vNear;
+out vec2 vUv; out float vKm; out float vState; out float vSize; out float vGhost; out float vNear; out float vWeight;
 void main() {
   vec3 e = vec3(cos(aLLD.y) * cos(aLLD.x), sin(aLLD.y), -cos(aLLD.y) * sin(aLLD.x));
-  float r = uMode == 1 ? 1.0016 : 1.0 - aLLD.z / ${EARTH_KM}.0;
+  float r = uMode == 1 ? 1.0016 : warp(1.0 - aLLD.z / ${EARTH_KM}.0);
   vec3 w = uRot * (e * r);
   vec4 c = uVP * vec4(w, 1.0);
   vGhost = (uCut > 0.5 && w.x > 0.0 && w.z > 0.0) ? 1.0 : 0.0;
@@ -160,12 +165,14 @@ void main() {
   size += 1.5;
   if (aState < -0.5) size = 0.0;
   c.xy += aCorner * size * 2.0 / uRes * c.w;
+  // On the surface a swarm of small events should read as a haze and the few large ones should stand out of it.
+  vWeight = aState > 0.5 ? 1.0 : smoothstep(1.0, 4.5, aMag);
   gl_Position = c; vUv = aCorner; vKm = aLLD.z; vState = aState; vSize = size;
 }`;
 const POINT_FS = `#version 300 es
 precision highp float;
 uniform highp int uMode; uniform float uPxRatio;
-in vec2 vUv; in float vKm; in float vState; in float vSize; in float vGhost; in float vNear; out vec4 o;
+in vec2 vUv; in float vKm; in float vState; in float vSize; in float vGhost; in float vNear; in float vWeight; out vec4 o;
 ${RAMP_GLSL}
 void main() {
   float d = length(vUv) * vSize, edge = vSize - 1.5, aa = 1.0;
@@ -181,7 +188,7 @@ void main() {
     float w = (vState > 0.5 ? 1.6 : 1.0) * uPxRatio;
     float ringA = (1.0 - smoothstep(edge - aa, edge, d)) * smoothstep(edge - w - aa, edge - w, d);
     float fillA = (1.0 - smoothstep(edge - aa, edge, d)) * 0.22;
-    alpha = max(ringA, fillA) * mix(0.95, 0.16, vGhost);
+    alpha = max(ringA * mix(0.30, 1.0, vWeight), fillA * mix(0.5, 1.0, vWeight)) * mix(0.95, 0.16, vGhost);
     o = vec4(mix(col, vec3(1.0), vState > 0.5 ? 0.5 : 0.1) * alpha, alpha);
   }
 }`;
@@ -191,7 +198,7 @@ layout(location = 0) in vec2 aCorner; layout(location = 1) in vec3 aLLD; layout(
 out float vKm; out float vAlong; out float vAcross;
 void main() {
   vec3 e = uRot * vec3(cos(aLLD.y) * cos(aLLD.x), sin(aLLD.y), -cos(aLLD.y) * sin(aLLD.x));
-  vec4 ca = uVP * vec4(e, 1.0), cb = uVP * vec4(e * (1.0 - aLLD.z / ${EARTH_KM}.0), 1.0);
+  vec4 ca = uVP * vec4(e, 1.0), cb = uVP * vec4(e * warp(1.0 - aLLD.z / ${EARTH_KM}.0), 1.0);
   vec2 sa = ca.xy / ca.w * uRes, sb = cb.xy / cb.w * uRes, dir = normalize(sb - sa + 1e-6), nrm = vec2(-dir.y, dir.x);
   float width = 1.0 * uPxRatio + 1.0;
   vec4 c = mix(ca, cb, aCorner.x); c.xy += nrm * aCorner.y * width / uRes * c.w;
@@ -300,10 +307,11 @@ export function createScene(canvas) {
   gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 64);
   gl.bindVertexArray(null);
 
-  const cam = { vp: null, inv: null, eye: [0, 0, 5], rot: qmat3([0, 0, 0, 1]), w: 1, h: 1, dpr: 1, cut: 1, dist: 5 };
+  const cam = { vp: null, inv: null, eye: [0, 0, 5], rot: qmat3([0, 0, 0, 1]), w: 1, h: 1, dpr: 1, cut: 1, dist: 5, stretch: 0 };
 
   // view: { cx, cy, radius } in CSS px for where the globe sits at zoom 0; zoom is in octaves; focus is a world point.
-  function setCamera({ w, h, dpr, q, zoom, focus, view, cut }) {
+  function setCamera({ w, h, dpr, q, zoom, focus, view, cut, stretch = 0 }) {
+    cam.stretch = stretch;
     cam.w = w; cam.h = h; cam.dpr = dpr; cam.cut = cut ? 1 : 0; cam.zoom = zoom; cam.radius = view.radius;
     const frac = view.radius / h, d0 = 1 / Math.sin(Math.atan(2 * frac * Math.tan(FOV / 2)));
     const dist = d0 * Math.pow(2, -zoom); cam.dist = dist;
@@ -320,7 +328,10 @@ export function createScene(canvas) {
     const c = transform(cam.vp, world);
     return { x: (c[0] * 0.5 + 0.5) * cam.w, y: (0.5 - c[1] * 0.5) * cam.h, dist: Math.hypot(world[0] - cam.eye[0], world[1] - cam.eye[1], world[2] - cam.eye[2]) };
   }
-  const worldOf = (lon, lat, km) => { const u = unit(lon, lat), r = 1 - km / EARTH_KM; return m3v(cam.rot, [u[0] * r, u[1] * r, u[2] * r]); };
+  const RIND = 700 / EARTH_KM, RIND3 = 3 * RIND;
+  // Drawn radius for a depth in km; the same mapping as warp() in the shaders.
+  const radius = km => { const r = 1 - km / EARTH_KM, s = RIND + (RIND3 - RIND) * cam.stretch; return r > 1 - RIND ? 1 - (1 - r) / RIND * s : r / (1 - RIND) * (1 - s); };
+  const worldOf = (lon, lat, km) => { const u = unit(lon, lat), r = radius(km); return m3v(cam.rot, [u[0] * r, u[1] * r, u[2] * r]); };
   // The world ray under a CSS pixel.
   function ray(x, y) {
     const f = transform(cam.inv, [x / cam.w * 2 - 1, 1 - y / cam.h * 2, 1]);
@@ -348,13 +359,13 @@ export function createScene(canvas) {
     gl.useProgram(pr.p);
     gl.uniformMatrix4fv(pr.u.uVP, false, cam.vp); gl.uniformMatrix4fv(pr.u.uInvVP, false, cam.inv);
     gl.uniformMatrix3fv(pr.u.uRot, false, cam.rot); gl.uniform3fv(pr.u.uEye, cam.eye);
-    gl.uniform2f(pr.u.uRes, rw, rh); gl.uniform1f(pr.u.uCut, cam.cut); gl.uniform1f(pr.u.uPx, cam.px / rs);
+    gl.uniform2f(pr.u.uRes, rw, rh); gl.uniform1f(pr.u.uCut, cam.cut); if (pr.u.uStretch) gl.uniform1f(pr.u.uStretch, cam.stretch); gl.uniform1f(pr.u.uPx, cam.px / rs);
     if (pr.u.uPxRatio) gl.uniform1f(pr.u.uPxRatio, cam.dpr * rs);
     if (pr.u.uDot) gl.uniform1f(pr.u.uDot, Math.min(1, Math.max(0.62, cam.radius / 400)) * (1 + 0.18 * cam.zoom));
   }
 
   return {
-    gl, cam, setCamera, project, worldOf, ray,
+    gl, cam, setCamera, project, worldOf, radius, ray,
     get mapReady() { return mapReady; },
     setMap(image) {
       gl.bindTexture(gl.TEXTURE_2D, map); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);

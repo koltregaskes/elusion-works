@@ -58,9 +58,28 @@ node demos/hypocentre/tools/capture.mjs             # stills and H.264 recording
   watches frame intervals; when the view is still it is redrawn at full size. HTML is always drawn at full
   size. A fast GPU never leaves full size.
 
+## Depth scale
+
+Almost every earthquake is in the outer 700 km, which at true scale is a rind one ninth of the radius thick. Two ways
+of making depth legible there were built and compared on the same event (522 km, south of the Fiji Islands):
+
+- **Stretched scale.** The outer 700 km is drawn at three times its true thickness and everything below is compressed
+  to fit. The whole Earth stays in frame and a card lands well inside the body. Still: `03-row-at-depth`.
+- **True scale, camera flies into the section.** Depth is exact but the globe leaves the frame and the table sits over
+  the core. Stills: `03b-true-depth-scale` (before zooming) and `06-zoomed-section`.
+
+The stretched scale is the default because it keeps the Earth and the event in one picture. It is never implied to be
+true scale: a note beside the globe always states which scale is on ("Depth stretched 3×" or "True depth scale"), the
+same note switches it, and so does the S key. The mapping is piecewise linear, identical in the shaders and in
+`scene.radius()`, and the tests compute the expected radius independently for both scales and check the label.
+
+Section labels are placed in priority order; a label is shown only if it clears the table, every card and every label
+already placed. Surface rings are weighted by magnitude so a swarm of small events reads as a haze and larger ones
+stand out. Panel text contrast is measured over the bright core by `tools/measure-contrast.mjs` (worst case 6.5:1).
+
 ## Seismology the view tries to respect
 
-- Depth is plotted to scale: a hypocentre at 636 km sits a tenth of the way to the centre.
+- Depth is drawn on a stated scale. At true scale a hypocentre at 636 km sits a tenth of the way to the centre; the default stretched scale says so on the page.
 - Depths of exactly 5, 10, 33 or 35 km are usually values a network assigned when depth could not be resolved,
   not measurements. They are marked as fixed.
 - In the open quadrant, only events within about 150 km of a cut face are drawn at full strength, the usual

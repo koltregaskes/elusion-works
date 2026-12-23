@@ -19,7 +19,7 @@ if (HIC) { desk.setAttribute('drawable', ''); canvas.appendChild(desk); }
 // ---------- state ----------
 const store = { n: 0, id: [], time: null, mag: null, depth: null, lon: null, lat: null, place: [], net: [], meta: null };
 const subduction = []; // [lonA, latA, lonB, latB] for choosing a section across the nearest trench
-const view = { q: [0, 0, 0, 1], qTarget: null, zoom: new Spring(0, { stiffness: 220 }), cut: params.get('cut') !== '0', layout: null, dpr: 1, w: 1, h: 1 };
+const view = { q: [0, 0, 0, 1], qTarget: null, zoom: new Spring(0, { stiffness: 220 }), cut: params.get('cut') !== '0', stretch: new Spring(params.get('true') === '1' ? 0 : 1, { stiffness: 170 }), layout: null, dpr: 1, w: 1, h: 1 };
 const rows = []; // row element per event index
 const pinned = new Map(); // event index -> { el, gap, t: Spring, from, tex, tw, th, w, h }
 const perf = { frames: 0, last: 0, scale: 1, worst: 0 };
@@ -177,22 +177,25 @@ function recall(i) {
 // ---------- labels on the section face ----------
 // Each is a real element placed at a world point on the face z = 0: [x, y, text, note, class, min zoom, max zoom, align].
 // Whole-Earth labels have fixed places; zoomed ones are given as a depth in km and follow the section target.
-const polar = (r, deg) => [Math.cos(deg * RAD) * r, Math.sin(deg * RAD) * r];
-const LABELS = [[0.014, -0.012, 'Inner core', 'solid iron', 'on-light', 0, 1.3, 0], [...polar(0.37, -27), 'Outer core', 'liquid iron', 'on-light', 0, 1.3, 0.5], [...polar(0.72, -27), 'Lower mantle', '', '', 0, 1.5, 0.5],
-  [...polar(0.1917, -63), '5,150\u00a0km', '', 'tick', 0, 1.3, 0], [...polar(0.5462, -63), '2,891\u00a0km', '', 'tick', 0, 1.5, 0], [...polar(1 - 660 / EARTH_KM, -63), '660\u00a0km', '', 'tick', 0, 1.5, 0],
-  [45, null, 'Upper mantle', '', '', 1.5, 9, 0], [535, null, 'Transition zone', '', '', 1.5, 9, 0], [760, null, 'Lower mantle', '', '', 1.5, 9, 0],
-  ...[100, 200, 300, 410, 500, 660].map(km => [km, null, `${km}\u00a0km`, '', 'tick', 1.5, 9, 0])];
-const labels = LABELS.map(([x, y, text, note, cls, zmin, zmax, align]) => {
+// Labels on the section face. Each is placed by depth (km) along a bearing on the face, so it follows the depth scale.
+// [km, bearing in degrees, text, note, class, priority (lower wins a collision), zoom needed at true scale]
+const LABELS = [
+  [6371, 0, 'Inner core', 'solid iron', 'on-light', 0, 0], [3900, -27, 'Outer core', 'liquid iron', 'on-light', 0, 0], [1800, -27, 'Lower mantle', '', '', 1, 0],
+  [535, -27, 'Transition zone', '', '', 3, 1.2], [200, -27, 'Upper mantle', '', '', 2, 1.2],
+  [5150, -63, '5,150\u00a0km', '', 'tick', 4, 0], [2891, -63, '2,891\u00a0km', '', 'tick', 4, 0], [660, -63, '660\u00a0km', '', 'tick', 1, 0],
+  [410, -63, '410\u00a0km', '', 'tick', 3, 1.2], [300, -63, '300\u00a0km', '', 'tick', 5, 1.2], [100, -63, '100\u00a0km', '', 'tick', 4, 1.2], [200, -63, '200\u00a0km', '', 'tick', 6, 2], [500, -63, '500\u00a0km', '', 'tick', 6, 2]];
+const labels = LABELS.map(([km, deg, text, note, cls, rank, zmin]) => {
   const e = el('div', 'lab ' + cls, text); if (note) e.append(el('small', '', note));
   if (HIC) { e.setAttribute('drawable', ''); canvas.appendChild(e); } else document.body.appendChild(e);
-  return { el: e, x, y, km: y == null ? x : null, tick: cls === 'tick', zmin, zmax, align, tex: null, tw: 0, th: 0, shown: true };
-});
+  return { el: e, km, deg, tick: cls === 'tick', rank, zmin, tex: null, tw: 0, th: 0, shown: true };
+}).sort((a, b) => a.rank - b.rank);
 function labelRect(l) {
-  let x = l.x, y = l.y;
-  if (l.km != null) { const a = SECTION_ANGLE - (l.tick ? 0.34 : 0.20) * Math.pow(2, -view.zoom.x), r = 1 - l.km / EARTH_KM; x = Math.cos(a) * r; y = Math.sin(a) * r; }
-  const p = scene.project([x, y, 0]), w = l.el.offsetWidth, h = l.el.offsetHeight, snap = v => Math.round(v * view.dpr) / view.dpr;
-  return { x: snap(p.x - w * l.align + (l.tick ? 2 : 0)), y: snap(p.y - (l.tick ? h + 1 : h / 2)), w, h };
+  // Zoomed in, the bearings close up toward the section target so the labels stay beside the selected hypocentre.
+  const k = Math.pow(2, -view.zoom.x), a = SECTION_ANGLE + (l.deg * RAD - SECTION_ANGLE) * k, r = l.km >= 6371 ? 0.016 : scene.radius(l.km);
+  const p = scene.project([Math.cos(a) * r, Math.sin(a) * r, 0]), w = l.w = l.el.offsetWidth || l.w || 0, h = l.h = l.el.offsetHeight || l.h || 0, snap = v => Math.round(v * view.dpr) / view.dpr;
+  return { x: snap(p.x - (l.tick ? -3 : l.km >= 6371 ? 0 : w / 2)), y: snap(p.y - (l.tick ? h + 1 : h / 2)), w, h };
 }
+const overlap = (a, b, pad = 4) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
 
 // ---------- drawing ----------
 function invalidate() { dirty = true; if (HIC) canvas.requestPaint(); else if (!raf) raf = requestAnimationFrame(frame); }
@@ -209,10 +212,12 @@ function step(now) {
   for (const p of pinned.values()) if (!p.t.settled) { p.t.step(dt); moving = true; }
   const z = view.zoom.x, s = Math.min(1, Math.max(0, z / 1.6)), k = s * s * (3 - 2 * s) * 0.93;
   // Zooming closes in on the selected hypocentre itself, so the focus sits at its depth along the section target.
-  const want = 1 - Math.max(0, cursor >= 0 ? store.depth[cursor] : 0) / EARTH_KM;
+  if (!view.stretch.settled) { view.stretch.step(dt); moving = true; }
+  scene.cam.stretch = view.stretch.x;
+  const want = scene.radius(Math.max(0, cursor >= 0 ? store.depth[cursor] : 0));
   if (Math.abs(want - focusR) > 1e-5) { focusR += (want - focusR) * (1 - Math.exp(-dt * 13)); if (z > 0.01) moving = true; } else focusR = want;
   const f = k * focusR;
-  scene.setCamera({ w: view.w, h: view.h, dpr: view.dpr, q: view.q, zoom: z, focus: [TARGET[0] * f, TARGET[1] * f, TARGET[2] * f], view: view.layout.globe, cut: view.cut });
+  scene.setCamera({ w: view.w, h: view.h, dpr: view.dpr, q: view.q, zoom: z, focus: [TARGET[0] * f, TARGET[1] * f, TARGET[2] * f], view: view.layout.globe, cut: view.cut, stretch: view.stretch.x });
   return moving;
 }
 function cardRect(p) {
@@ -245,7 +250,7 @@ function paint(changed) {
     for (const l of labels) { try { if (l.shown && (!l.tex || !set || set.has(l.el))) uploadElement(l, l.el); } catch (err) { /* no snapshot yet */ } }
   }
   // The governor only cares whether the camera changed since the last frame, not whether a card is in flight.
-  const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0);
+  const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29;
   const camMoving = sig !== lastSig || !!view.qTarget || !view.zoom.settled || !!drag; lastSig = sig;
   perf.scale = govern(wasMoving ? lastInterval : 16.7, camMoving); wasMoving = camMoving;
   scene.drawWorld(perf.scale);
@@ -259,7 +264,7 @@ function paint(changed) {
   }
   for (const p of pinned.values()) {
     p.w = p.el.offsetWidth; p.h = p.el.offsetHeight;
-    const r = cardRect(p), world = scene.worldOf(store.lon[p.i], store.lat[p.i], store.depth[p.i]);
+    const r = p.rect = cardRect(p), world = scene.worldOf(store.lon[p.i], store.lat[p.i], store.depth[p.i]);
     // A card whose hypocentre has left the globe's part of the screen (zoomed past it, or under the table) is put away
     // until it returns; a card whose hypocentre is behind rock is hidden by that rock.
     const a = scene.project(world), away = r.t > 0.98 && (a.x < -8 || a.x > view.w + 8 || a.y < -8 || a.y > view.h + 8 || (a.x > L.x && a.x < L.x + L.w && a.y > L.y && a.y < L.y + L.h));
@@ -271,11 +276,14 @@ function paint(changed) {
       p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = away ? '0' : p.hidden ? '0.16' : '1'; p.el.style.pointerEvents = p.hidden ? 'none' : '';
     }
   }
+  // Labels: in rank order, a label is shown only if it clears every label already placed, every card and the table.
+  const placed = [L]; for (const p of pinned.values()) if (p.rect && !p.hidden) placed.push(p.rect);
   for (const l of labels) {
-    const z = view.zoom.x, show = view.cut && z >= l.zmin && z < l.zmax && (view.layout.globe.radius > 230 || l.km != null);
+    const z = view.zoom.x, r = labelRect(l);
+    const show = r.w > 0 && view.cut && (view.stretch.x > 0.5 || z >= l.zmin) && (view.layout.globe.radius > 230 || l.rank <= 1) && r.x > 0 && r.y > 0 && r.x + r.w < view.w && r.y + r.h < view.h && !placed.some(q => overlap(r, q));
+    if (show) placed.push(r);
     if (show !== l.shown) { l.shown = show; l.el.hidden = !show; if (show) moving = true; }
     if (!show) continue;
-    const r = labelRect(l);
     if (HIC) { if (l.tex) scene.drawHtml(l.tex, r, { planeZ: 0.0005 }); canvas.updateElementGeometry(l.el, { canvasTransform: new DOMMatrix().translate(r.x, r.y) }); }
     else l.el.style.transform = `translate(${r.x}px, ${r.y}px)`;
   }
@@ -284,6 +292,18 @@ function paint(changed) {
 }
 function frame() { raf = 0; paint(null); }
 if (HIC) canvas.onpaint = e => paint(e.changedElements);
+
+// ---------- depth scale ----------
+// The note beside the globe always states which depth scale is on screen; it is also the control that changes it.
+const scaleNote = $('scaleNote');
+function showScale() {
+  const on = view.stretch.target > 0.5;
+  scaleNote.setAttribute('aria-pressed', String(on));
+  scaleNote.querySelector('b').textContent = on ? 'Depth stretched 3\u00d7' : 'True depth scale';
+  scaleNote.querySelector('span').textContent = on ? 'in the outer 700\u00a0km, where earthquakes are' : 'the outer 700\u00a0km is a thin rind';
+}
+function toggleScale() { view.stretch.target = view.stretch.target > 0.5 ? 0 : 1; showScale(); invalidate(); }
+scaleNote.addEventListener('click', toggleScale); showScale();
 
 // ---------- input ----------
 desk.addEventListener('keydown', e => {
@@ -299,6 +319,7 @@ desk.addEventListener('keydown', e => {
 addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
   if (e.key === 'c') { view.cut = !view.cut; invalidate(); }
+  else if (e.key === 's') toggleScale();
   else if (e.key === '+' || e.key === '=') { view.zoom.target = Math.min(4.5, view.zoom.target + 0.5); invalidate(); }
   else if (e.key === '-' || e.key === '_') { view.zoom.target = Math.max(0, view.zoom.target - 0.5); invalidate(); }
 });
@@ -312,15 +333,15 @@ rowsEl.addEventListener('focusin', e => { const r = e.target.closest?.('.row'); 
 let drag = null;
 // Pressing on the globe must not start a text selection in the table that lives inside the same canvas.
 canvas.addEventListener('mousedown', e => { if (e.target === canvas) e.preventDefault(); });
-canvas.addEventListener('pointerdown', e => { if (e.target !== canvas) return; canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, moved: 0 }; view.qTarget = null; });
+canvas.addEventListener('pointerdown', e => { if (e.target !== canvas) return; canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, moved: 0 }; view.qTarget = null; canvas.classList.add('dragging'); getSelection().removeAllRanges(); });
 canvas.addEventListener('pointermove', e => {
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
   const k = 1 / (view.layout.globe.radius * Math.pow(2, view.zoom.x));
   view.q = qnorm(qmul(qmul(qaxis(camUp, dx * k), qaxis(camRight, dy * k)), view.q)); invalidate();
 });
-const endDrag = e => { if (!drag) return; const wasClick = drag.moved < 4; drag = null; invalidate(); if (wasClick) pick(e.clientX, e.clientY); };
-canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', () => { drag = null; invalidate(); });
+const endDrag = e => { if (!drag) return; const wasClick = drag.moved < 4; drag = null; canvas.classList.remove('dragging'); invalidate(); if (wasClick) pick(e.clientX, e.clientY); };
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', () => { drag = null; canvas.classList.remove('dragging'); invalidate(); });
 canvas.addEventListener('wheel', e => { if (e.target !== canvas) return; e.preventDefault(); view.zoom.target = Math.min(4.5, Math.max(0, view.zoom.target - e.deltaY * 0.0022)); invalidate(); }, { passive: false });
 
 function pick(x, y) {
@@ -353,5 +374,5 @@ async function boot() {
   document.documentElement.dataset.ready = '1'; invalidate();
 }
 // A small surface for tests and the capture harness; not used by the page itself.
-window.hypocentre = { perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+window.hypocentre = { perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });
