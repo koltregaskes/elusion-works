@@ -72,6 +72,29 @@ def country_labels():
     return out
 
 
+def country_ring(code):
+    """The largest ring (the mainland) of a country by its three-letter code: an (n, 2) array of lon, lat,
+    with a point at least every half degree."""
+    best = None
+    for f in _load("ne_110m_admin_0_countries"):
+        p = f["properties"]
+        if code not in (p.get("ADM0_A3"), p.get("ISO_A3"), p.get("ISO_A3_EH"), p.get("GU_A3")):
+            continue
+        for poly in _rings([f]):
+            r = poly[0]
+            x = r[:, 0] * np.cos(np.radians(r[:, 1])); y = r[:, 1]
+            area = abs(np.sum(x[:-1] * y[1:] - x[1:] * y[:-1]))
+            if best is None or area > best[0]:
+                best = (area, r)
+    if best is None:
+        return None
+    r = best[1]; out = []
+    for a_, b_ in zip(r[:-1], r[1:]):
+        n = max(1, int(np.ceil(np.abs(b_ - a_).max() / 0.5)))
+        out.append(a_ + (b_ - a_) * (np.arange(n) / n)[:, None])
+    return np.concatenate(out + [r[-1:]])
+
+
 def _mask():
     p = os.path.join(CACHE, "land_%d.npy" % TW)
     if os.path.exists(p):

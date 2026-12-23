@@ -387,7 +387,7 @@ def base_layer(view, scale, f, clip=None):
     """Plate, map ground, graticule and coast: cached while the projection does not change.
     In the opening the globe is drawn on: first its outline and graticule, then sea, land and coast.
     `clip` is the window the map is seen through during the push in."""
-    g1 = seg(f, 24, 52, "drift"); g2 = seg(f, 40, 84, "drift")
+    g1 = seg(f, -30, 10, "drift"); g2 = seg(f, -10, 56, "drift")      # the globe is already there on the first frame; its land and coast come in
     k = (view.key(), scale, round(g1, 4), round(g2, 4), clip)
     if k not in _base:
         _base.clear()
@@ -407,6 +407,42 @@ def base_layer(view, scale, f, clip=None):
 
 # ---------------------------------------------------------------- story lines: map position, bar position, and the fold between
 FAN = {}
+FAN_WORLD = {}       # {link: (the middle link of its group, offset in px)}
+FAN_NODE = "USA"
+
+
+def _node_px(v):
+    x, y, _ = v.pt(np.array([C[FAN_NODE]["lon"]]), np.array([C[FAN_NODE]["lat"]]))
+    return np.array([x[0], y[0]])
+
+
+def _fan_world():
+    """The world lines that leave the busiest shared place within 25 degrees of one another (measured on the
+    globe at rest): the middle one keeps its course, its neighbours sit beside it."""
+    v = rest_view(); node = _node_px(v); g = []
+    for i in range(len(LINKS)):
+        if IN_INSET[i] or FAN_NODE not in (LINKS[i]["a"], LINKS[i]["b"]):
+            continue
+        x, y, _ = v.pt(*ARCS[i][:2]); p = np.stack([x, y], 1)
+        if np.hypot(*(p[0] - node)) > np.hypot(*(p[-1] - node)):
+            p = p[::-1]
+        d = p[6] - p[0]; g.append((np.degrees(np.arctan2(d[1], d[0])), i))
+    g.sort()
+    runs = [[g[0]]]
+    for a_ in g[1:]:
+        (runs[-1] if a_[0] - runs[-1][-1][0] < 25.0 else runs.append([a_]) or runs[-1])
+        if runs[-1][-1] is not a_:
+            runs[-1].append(a_)
+    for r in runs:
+        if len(r) < 2:
+            continue
+        m = len(r) // 2; mid = r[m][1]
+        for k_ in range(len(r)):
+            if k_ == m:
+                continue
+            between = r[min(k_, m) + 1:max(k_, m)]
+            off = link_width(r[k_][1]) / 2 + sum(link_width(q[1]) for q in between) + link_width(mid) / 2 + 1.5 * (abs(k_ - m))
+            FAN_WORLD[r[k_][1]] = (mid, off)
 
 
 def _fan():
@@ -441,6 +477,22 @@ def link_px(i, view, iv=None):
     v = iv if (IN_INSET[i] and iv is not None) else view
     x, y, m = v.pt(lon, lat)
     p = np.stack([x, y], 1)
+    if i in FAN_WORLD and v is view and v is not NEARV:
+        # the wide lines that leave one place in nearly one direction are set side by side there, in the order
+        # their far ends lie, each tapering back to its true course: a line is a count, not a route
+        j0, off = FAN_WORLD[i]
+        end = 0 if np.hypot(*(p[0] - _node_px(v))) < np.hypot(*(p[-1] - _node_px(v))) else 1
+        t = np.linspace(0.0, 1.0, len(p)) ** 2 if end else np.linspace(1.0, 0.0, len(p)) ** 2
+        q = p[::-1] if end else p
+        d = q[6] - q[0]
+        xj, yj, _ = v.pt(*ARCS[j0][:2]); pj = np.stack([xj, yj], 1)
+        if np.hypot(*(pj[0] - _node_px(v))) > np.hypot(*(pj[-1] - _node_px(v))):
+            pj = pj[::-1]
+        dj = pj[6] - pj[0]
+        nrm = np.array([-d[1], d[0]]) / max(np.hypot(*d), 1e-9)
+        side = 1.0 if (d[0] * dj[1] - d[1] * dj[0]) < 0 else -1.0
+        sc = v.R / HAMMER_R if (v.s < 1 and v.R < HAMMER_R) else 1.0
+        p = p + nrm[None, :] * (side * off * sc * t)[:, None]
     if i in FAN and (v is iv or v is NEARV):
         # where two close pairs leave one place in nearly the same direction, the thinner is set beside the
         # wider at that end (and tapers back to its true course), so neither hides the other; the map says so
@@ -526,6 +578,73 @@ def place(items, taken, size, style):
 
 
 STAND_OFF = {"Beirut": (-30.0, -62.0, "right")}
+LABEL_NEAR = 46.0        # a country's name lies on the country, or no farther than this from it (px)
+LABEL_FAR = 110.0        # failing that, it stands off with a leader, still nearer to its own country than to any other named
+
+
+def country_shape(code, view):
+    """A country's mainland as a pixel path in this view, and its pixel outline points."""
+    r = geo.country_ring(code)
+    if r is None:
+        return None, None
+    ls = [l for l in view.lines(r[:, 0], r[:, 1]) if len(l) > 2]
+    if not ls:
+        return None, None
+    return path_of(ls, True), np.concatenate(ls)
+
+
+def place_on_countries(items, taken, view):
+    """A country's name is set on the country: centred where it lies inside its own outline, clear of every
+    line and every other name, as near as it can be to the middle of the outline. A country too small or too
+    crowded for that has its name beside it, no farther than LABEL_NEAR from its outline and nearer to it than
+    to any other named country. A name that cannot meet this stops the build."""
+    shapes = dict((it["id"], country_shape(it["id"].split(":")[1], view)) for it in items)
+    out = []
+    for it in sorted(items, key=lambda q: -len(shapes[q["id"]][1]) if shapes[q["id"]][1] is not None else 0):
+        path, pts = shapes[it["id"]]
+        if path is None:
+            raise SystemExit("no outline for %s" % it["id"])
+        lines_ = it["text"].split("\n")
+        rs = [L.run("caps", t, 24) for t in lines_]
+        extra = (len(rs) - 1) * 24 * 1.12
+        w, asc, desc = max(r.width for r in rs), -rs[0].top, rs[0].bottom + extra
+        b = path.getBounds(); mid = np.array([pts[:, 0].mean(), pts[:, 1].mean()])
+        best = None
+        for near in (LABEL_NEAR, LABEL_FAR):
+            if best is not None:
+                break
+            pad = near + w / 2
+            for cy in np.arange(b.top() - pad, b.bottom() + pad, 6.0):
+                for cx in np.arange(b.left() - pad, b.right() + pad, 6.0):
+                    box = (cx - w / 2 - 5, cy - asc - 4, cx + w / 2 + 5, cy + desc + 4)
+                    if box[0] < 548 or box[2] > W - 30 or box[1] < 30 or box[3] > H - 60:
+                        continue
+                    mx, my = cx, cy + (desc - asc) / 2
+                    inside = sum(path.contains(float(px), float(py)) for px, py in ((mx, my), (box[0] + 5, my), (box[2] - 5, my), (mx, box[1] + 4), (mx, box[3] - 4)))
+                    d_own = float(np.hypot(pts[:, 0] - mx, pts[:, 1] - my).min()) if not path.contains(float(mx), float(my)) else 0.0
+                    if d_own > near:
+                        continue
+                    d_other = min([float(np.hypot(o[1][:, 0] - mx, o[1][:, 1] - my).min()) for k_, o in shapes.items() if k_ != it["id"] and o[1] is not None] or [1e9])
+                    if d_own > 0 and d_other <= d_own:
+                        continue
+                    if not all(box[2] < t[0] or box[0] > t[2] or box[3] < t[1] or box[1] > t[3] for t in taken):
+                        continue
+                    foreign = 0.0
+                    if inside < 5:      # a name that leaves its own country should lie on water, never on another country's land
+                        qx = np.array([mx, box[0] + 8, box[2] - 8, (mx + box[0]) / 2, (mx + box[2]) / 2]); qy = np.full(5, my)
+                        lam, phi, ok = proj.inverse((qx - view.cx) / view.R, -(qy - view.cy) / view.R, view.s, view.kappa)
+                        lo, la = proj.unrotate(lam, phi, view.lon0, view.lat0)
+                        on_land = (geo.sample(geo.textures()[0], lo, la) > 0.5) & ok
+                        foreign = float(sum(bool(v_) and not path.contains(float(a_), float(my)) for v_, a_ in zip(on_land, qx)))
+                    cost = -400.0 * inside + 300.0 * foreign + 6.0 * d_own + float(np.hypot(mx - mid[0], my - mid[1]))
+                    if best is None or cost < best[0]:
+                        best = (cost, cx, cy, box, d_own, inside)
+        if best is None:
+            raise SystemExit("could not set %s on or beside its own country" % it["id"])
+        _, cx, cy, box, d_own, inside = best
+        taken.append(box)
+        out.append(dict(it, lx=cx, ly=cy, align="centre", box=box, leader=d_own > LABEL_NEAR, off_px=round(d_own, 1), inside=inside))
+    return out
 
 
 def circle_r(n, view):
@@ -564,9 +683,8 @@ def placed_labels(kind, view):
         for i in range(len(LINKS)):
             if not IN_INSET[i]:
                 pts, _ = link_px(i, view)
-                w = link_width(i) / 2 + 3
-                taken += [(q[0] - w, q[1] - w, q[0] + w, q[1] + w) for q in pts[::2]]
-        res = place(items, taken, 24, "caps")
+                taken += line_boxes(pts, link_width(i) / 2 + 3, 4.0)
+        res = place_on_countries(items, taken, view)
     _place_cache[k] = res
     return res
 
@@ -676,14 +794,14 @@ def finding():
 
 
 # ---------------------------------------------------------------- one frame
-_fan()
+_fan(); _fan_world()
 ON_PLATE = set(i for i in range(len(LINKS)) if IN_INSET[i] or any(
     WIN["x"] < q[0] < WIN["x"] + WIN["w"] and WIN["y"] < q[1] < WIN["y"] + WIN["h"] for q in np.stack(NEARV.pt(*ARCS[i][:2])[:2], 1)))
 WORDS_TO_TEN = WORDS + ["nine", "ten"]
 TIMES = int(round((proj.EARTH_KM / GLOBE_R) / (proj.EARTH_KM / NEARV.R)))       # how many times larger the close view is
 CAPTIONS = [
     # (first frame shown, last frame shown, line 1, line 2)
-    (30, T.S["day"][0] - 14, "A globe, drawn from", "one day of public news data"),
+    (0, T.S["day"][0] - 14, "News Atlas explains the news", "with maps. Here is one day"),
     (T.S["day"][0] - 6, T.S["places"][0] - 10, "Each circle counts one area. It grows", "as events are reported there"),
     (T.S["places"][0] - 2, T.LINK0 - 34, "The busiest places", "of the day"),
     (T.LINK0 - 26, T.CTX0 + 12, "Each line joins two countries:", "the events between them"),
@@ -726,7 +844,7 @@ def draw_frame(f, scale=1.0):
 
     # ---- context lines (grey): the next busiest links
     link_on = [seg(f, T.link_start(i), T.link_start(i) + T.LINK_DRAW, "glide") for i in range(len(LINKS))]
-    ctx_a = seg(f, T.CTX0 - 4, T.CTX0 + 24, "drift") * (1 - 0.45 * sh)
+    ctx_a = seg(f, T.CTX0 - 4, T.CTX0 + 24, "drift") * (1 - sh)        # the parked locator carries the eight traces only
     if ctx_a > 0:
         map_clip(); c.clipPath(outline, doAntiAlias=True)
         p = skia.Path()
@@ -871,7 +989,7 @@ def draw_frame(f, scale=1.0):
                 c.clipPath(outline, doAntiAlias=True)
             thin = seg(f, T.fold_start(i), T.fold_start(i) + 40, "glide")
             gw = link_width(i) * (1 if IN_INSET[i] else view.R / HAMMER_R)
-            c.drawPath(path_of([gp]), paint(col, kg * (1 - 0.35 * thin) * (ins_a if IN_INSET[i] else 1.0), max(1.5, gw * (1 - 0.45 * thin)), skia.Paint.kButt_Cap))
+            c.drawPath(path_of([gp]), paint(col, kg * (1 - 0.35 * thin) * (ins_a if IN_INSET[i] else 1.0), max(2.6, gw * (1 - 0.45 * thin)), skia.Paint.kButt_Cap))
             c.restore()
         n = len(pts)
         cut = max(2, int(round(link_on[i] * (n - 1))) + 1)
@@ -949,7 +1067,7 @@ def draw_frame(f, scale=1.0):
                     x0 = x[0] + dx - (w1 + 9 + w2 if al == "right" else (w1 + 9 + w2) / 2 if al == "centre" else 0)
                     L.draw(c, log, "inset:" + cd, "caps", C[cd]["name"], 20, x0, y[0] + dy, INK["bone"], ia, halo=INK["halo"])
                     L.draw(c, log, "inset:p:" + cd, "italic", C[cd]["place"], 20, x0 + w1 + 9, y[0] + dy, INK["sepia_hi"], ia, halo=INK["halo"])
-    wa = max(fade(f, 50, T.OPEN[0] - 8, 30, 14), fade(f, T.UNROLL[1] + 6, fa - 2, 16, 10))
+    wa = max(fade(f, 36, T.OPEN[0] - 8, 24, 14), fade(f, T.UNROLL[1] + 6, fa - 2, 16, 10))
     if wa > 0:
         for name, lat, lo0, lo1 in (WATER if view.s == 1 else WATER_MAP):
             lo = np.linspace(lo0, lo1, 60)
@@ -959,13 +1077,13 @@ def draw_frame(f, scale=1.0):
                 L.draw_on_arc(c, log, "water:%s:%d" % (name, lo0), "water", name, 24 * (view.R / GLOBE_R) ** 0.35, pts, INK["water"], 0.8 * wa)
     pn = view.name()
     if pn and not in_fold:
-        a = fade(f, 60, T.OPEN[0] - 4, 20, 10) if view.s == 1 else fade(f, T.UNROLL[1] + 2, fa - 2, 12, 10)
+        a = fade(f, 36, T.OPEN[0] - 4, 20, 10) if view.s == 1 else fade(f, T.UNROLL[1] + 2, fa - 2, 12, 10)
         txt = pn + ", centred %d\u00b0E %d\u00b0N" % (round(view.lon0), round(view.lat0))
         if abs(view.lon0 - REST["lon0"]) < 1e-9 or view.s != 1:
             L.draw(c, log, "projection", "italic", txt, 20, W - 72, 86, INK["sepia_hi"], a, align="right")
 
     # ---- the plate's neatline: a fine rule inside a firmer one
-    nl = seg(f, 4, 44, "glide")
+    nl = seg(f, -40, 0, "glide")
     if nl > 0:
         for inset_, wd, al in ((26.0, 2.2, 0.55), (34.0, 0.8, 0.5)):
             r_ = skia.Path(); r_.addRect(skia.Rect.MakeLTRB(inset_, inset_, W - inset_, H - inset_))
@@ -977,11 +1095,11 @@ def draw_frame(f, scale=1.0):
     # ---- left column: cartouche, caption, legend. On the end card the cartouche gives way to the finding.
     top = 1.0 - seg(f, ch + 4, ch + 18, "drift")
     if top > 0:
-        L.draw(c, log, "brand", "brand", "News Atlas", 20, COL_X, 86, INK["brass"], seg(f, 8, 26, "drift") * top)
-        c.drawLine(COL_X, 100, COL_X + 396 * seg(f, 10, 50, "glide"), 100, paint(INK["sepia"], 0.7 * top, 1.2, skia.Paint.kButt_Cap))
-        L.draw(c, log, "title1", "title", "One day of", 50, COL_X, 152, INK["bone"], top, reveal=seg(f, 14, 40, "even"))
-        L.draw(c, log, "title2", "title", "world news", 50, COL_X, 204, INK["bone"], top, reveal=seg(f, 24, 52, "even"))
-        L.draw(c, log, "date", "text", META["day_long"] + ", UTC", 23, COL_X, 240, INK["sepia_hi"], seg(f, 44, 64, "drift") * top)
+        L.draw(c, log, "brand", "brand", "News Atlas", 20, COL_X, 86, INK["brass"], seg(f, -20, 0, "drift") * top)
+        c.drawLine(COL_X, 100, COL_X + 396 * seg(f, -40, 0, "glide"), 100, paint(INK["sepia"], 0.7 * top, 1.2, skia.Paint.kButt_Cap))
+        L.draw(c, log, "title1", "title", "One day of", 50, COL_X, 152, INK["bone"], top, reveal=seg(f, -30, 0, "even"))
+        L.draw(c, log, "title2", "title", "world news", 50, COL_X, 204, INK["bone"], top, reveal=seg(f, -30, 0, "even"))
+        L.draw(c, log, "date", "text", META["day_long"] + ", UTC", 23, COL_X, 240, INK["sepia_hi"], seg(f, -20, 0, "drift") * top)
     for a0, b0, l1, l2 in CAPTIONS:
         a = fade(f, a0, b0, 8, 6)
         if a > 0:
@@ -1070,21 +1188,19 @@ def draw_frame(f, scale=1.0):
         L.draw(c, log, "note2", "small", "%s of the day\u2019s %s events" % (fmt(META["top_links_events"]), fmt(META["cross_border"])), 20, COL_X, 772, INK["sepia_hi"], na_)
         L.draw(c, log, "note3", "small", "between two countries" + share_words() + ".", 20, COL_X, 798, INK["sepia_hi"], na_)
         lx_ = LOC_C[0] - 2 * np.sqrt(2) * LOC_R - 22
-        L.draw(c, log, "loc:t", "italic", "Where each bar lay on the map.", 20, lx_, LOC_C[1] - 18, INK["sepia_hi"], na_, align="right")
-        L.draw(c, log, "loc:t2", "italic", "%s lie inside the marked area." % WORDS[len(T.REGIONAL)].capitalize(), 20, lx_, LOC_C[1] + 8, INK["sepia_hi"], na_, align="right")
-        L.draw(c, log, "loc:t3", "italic", "Oblique Hammer equal-area projection.", 20, lx_, LOC_C[1] + 34, INK["sepia_hi"], na_, align="right")
+        L.draw(c, log, "loc:t", "italic", "Where each bar lay on the map", 22, lx_, LOC_C[1] - 6, INK["sepia_hi"], na_, align="right")
+        L.draw(c, log, "loc:t2", "italic", "(oblique Hammer equal-area projection).", 22, lx_, LOC_C[1] + 22, INK["sepia_hi"], na_, align="right")
         # 4 the foot: the mark and what it is for
         so = seg(f, ch + 44, ch + 60, "drift")
         L.draw(c, log, "sign:brand", "brand", "News Atlas", 20, COL_X, 934, INK["brass"], so)
-        L.draw(c, log, "sign:line", "italic", "See where the news happened, and how it connects.", 24, COL_X + L.run("brand", "News Atlas", 20).width + 22, 934, INK["sepia_hi"], so)
+        L.draw(c, log, "sign:line", "italic", "A daily map of where the news happened and which countries it joined.", 24, COL_X + L.run("brand", "News Atlas", 20).width + 22, 934, INK["sepia_hi"], so)
 
     # ---- credit: one line on screen from the first second; the whole of it on the end card
-    fo = seg(f, 40, 70, "drift")
+    fo = seg(f, -30, 0, "drift")
     full = seg(f, ch + 8, ch + 26, "drift")
     L.draw(c, log, "credit0", "small", "Data: The GDELT Project. Events read by machine from news reports: coverage, not verified fact.", 20, COL_X, 1032, INK["sepia_hi"], fo * (1 - seg(f, ch - 4, ch + 8, "drift")))
-    L.draw(c, log, "credit1", "small", "Data: The GDELT Project, gdeltproject.org. Events are read by machine from news reports:", 20, COL_X, 986, INK["sepia_hi"], full)
-    L.draw(c, log, "credit2", "small", "a measure of coverage, not verified; one event can be counted more than once. Country codes are", 20, COL_X, 1009, INK["sepia_hi"], full)
-    L.draw(c, log, "credit3", "small", "the source\u2019s; names, points, coasts and boundaries: Natural Earth. A line is a count, not a route.", 20, COL_X, 1032, INK["sepia_hi"], full)
+    L.draw(c, log, "credit1", "small", "Data: The GDELT Project, gdeltproject.org. Events are read by machine from news reports: a measure", 20, COL_X, 1006, INK["sepia_hi"], full)
+    L.draw(c, log, "credit2", "small", "of coverage, not verified; one event can be counted twice. Map data: Natural Earth. A line is a count, not a route.", 20, COL_X, 1032, INK["sepia_hi"], full)
 
     base = img
     if win and ins_a > 0:      # the enlarged map's own ground goes under its lines
