@@ -107,7 +107,7 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
       const cards = [...h.pinned.values()].filter(p => !p.away).map(p => p.el.getBoundingClientRect()), boxes = [];
       for (const l of h.labels) { if (!l.shown || l.el.hidden) continue; shown++; const r = l.el.getBoundingClientRect(), name = l.el.textContent.slice(0, 14);
         const lo = sc.radius(l.band[1]), hi = sc.radius(l.band[0]);
-        if (l.tick) { const q = rad((r.left + r.right) / 2, (r.top + r.bottom) / 2), at = sc.radius(l.km), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, px = Math.max(Math.abs(rad(cx + 1, cy) - q), Math.abs(rad(cx, cy + 1) - q), 1e-4); if (Math.abs(q - at) > px * 3) bad.push(`${name}: a depth figure is not on its boundary`); }
+        if (l.tick) { const q = rad(r.left, (r.top + r.bottom) / 2), at = sc.radius(l.km), cx = r.left, cy = (r.top + r.bottom) / 2, px = Math.max(Math.abs(rad(cx + 1, cy) - q), Math.abs(rad(cx, cy + 1) - q), 1e-4); if (Math.abs(q - at) > px * 3) bad.push(`${name}: a depth figure's hairline does not start on its boundary`); }
         else for (const [x, y] of [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]]) { const q = rad(x, y); if ((l.band[1] < 6371 && q < lo) || q > hi) { bad.push(`${name}: a corner is outside its layer`); break; } }
         if (r.left < fold) bad.push(`${name}: left of the fold`);
         if (hit(r, desk)) bad.push(`${name}: over the table`);
@@ -273,6 +273,46 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
 
   // Recall with the keyboard: the same element returns to its place in the table.
   await page.evaluate(() => window.__node.focus()); await page.keyboard.press('Escape'); await settle(page);
+  { // The table as an instrument: nothing cut short, nothing in the list that is not an event, nothing laid over a label or a card.
+    const frames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 120)))));
+    const j = await page.evaluate(() => { const h = window.hypocentre; let j = -1; for (let i = 0; i < h.store.n; i++) if (!h.pinned.has(i) && h.store.depth[i] > 100 && (j < 0 || h.store.place[i].length > h.store.place[j].length)) j = i; h.setCursor(j); h.pull(j, { animate: false }); return j; });
+    await settle(page); await frames();
+    const tb = await page.evaluate(j => {
+      const h = window.hypocentre, st = h.store, rowsEl = document.getElementById('rows'), cut = [], odd = []; let places = 0;
+      const leaf = e => e.classList.contains('c-depth') && e.firstElementChild ? e.firstElementChild : e;
+      for (const c of document.querySelectorAll('#desk .cols > span, #rows .row:not(.is-out) > span, #rows .gap > span, .stuck > span')) {
+        const e = leaf(c); if (!e.clientWidth) continue; if (c.classList.contains('c-place')) places++;
+        if (e.scrollWidth > e.clientWidth || (c.classList.contains('c-place') && e.scrollHeight > e.clientHeight + 2)) cut.push(e.textContent.slice(0, 30));
+      }
+      const rowH = document.querySelector('#rows .row:not(.is-out)').offsetHeight, slots = new Set();
+      for (const e of rowsEl.children) {
+        if (e.classList.contains('row')) { slots.add(+e.dataset.i); continue; }
+        if (!e.classList.contains('gap')) { odd.push('not an event: ' + e.className); continue; }
+        const i = Math.round(parseFloat(getComputedStyle(e).top) / rowH), t = [...e.children].map(x => x.textContent.replace(/\s+/g, ' ').trim());
+        if (!h.pinned.has(i)) odd.push('a stand-in with no row away at slot ' + i);
+        else if (t.length !== 4 || t[3] !== st.place[i] || !t[2].includes('km') || /\bis at\b/.test(e.textContent)) odd.push('a stand-in that is not the row\'s own figures: ' + t.join(' | '));
+        if (e.offsetHeight !== rowH) odd.push('a stand-in of a different height');
+      }
+      if (slots.size !== st.n || Math.abs(rowsEl.offsetHeight - st.n * rowH) > 1) odd.push(`slots ${slots.size} of ${st.n}, height ${rowsEl.offsetHeight} for ${st.n * rowH}`);
+      const box = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, n: (e.id || e.className) + ':' + e.textContent.slice(0, 16) }; }, seen = r => r.w > 0 && r.r > 0 && r.b > 0 && r.l < innerWidth && r.t < innerHeight;
+      const over = [...document.querySelectorAll('#waveBtn, #waveNote, #scaleNote, .stuck')].filter(e => !e.hidden).map(box).filter(seen), under = [...document.querySelectorAll('.lab, .row.is-out')].map(box).filter(seen), hits = [];
+      for (const a of over) for (const b of under) if (a.l < b.r - 1 && a.r > b.l + 1 && a.t < b.b - 1 && a.b > b.t + 1) hits.push(a.n + ' over ' + b.n);
+      return { cut, places, want: st.n - h.pinned.size, odd, hits, labels: under.length, overlays: over.length };
+    }, j);
+    check('table: no heading, cell or stand-in is cut short (every place name is whole)', tb.cut.length === 0 && tb.places >= tb.want, `${tb.cut.length} cut of ${tb.places} place cells measured (${tb.want} wanted): ${tb.cut.slice(0, 4).join(' / ')}`);
+    check('table: the list holds only events; the place of a row at depth keeps that row\'s own figures in its own slot', tb.odd.length === 0, tb.odd.slice(0, 3).join(' / '));
+    check('no control or note lies over a label on the section or over a card', tb.hits.length === 0 && tb.labels >= 2 && tb.overlays >= 1, `${tb.hits.join(' / ')} (${tb.labels} labels and cards, ${tb.overlays} overlays)`);
+    // The selected event stays in sight when its row is scrolled away, and one click brings the row back.
+    const far = await page.evaluate(j => { const sc = document.getElementById('scroller'), rowH = document.querySelector('#rows .row:not(.is-out)').offsetHeight, top = j * rowH; sc.scrollTop = top > sc.scrollHeight / 2 ? 0 : sc.scrollHeight; return sc.scrollTop; }, j);
+    await frames(); await settle(page); await frames();
+    const held = await page.evaluate(j => { const e = document.querySelector('.stuck'), r = e.getBoundingClientRect(), s = document.getElementById('scroller').getBoundingClientRect(), h = window.hypocentre; return { shown: !e.hidden && r.width > 0 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1 && r.left >= 0, text: e.textContent, place: h.store.place[j], x: r.left + r.width / 2, y: r.top + r.height / 2, hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === e || e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; }, j);
+    check('the selected event is held at the edge of the list when its row is scrolled away', held.shown && held.text.includes(held.place) && held.hit, JSON.stringify(held).slice(0, 220));
+    if (held.shown) { if (v.touch) await page.touchscreen.tap(held.x, held.y); else await page.mouse.click(held.x, held.y); }
+    await frames(); await settle(page); await frames();
+    const home = await page.evaluate(j => { const e = document.querySelector('.stuck'), r = e.getBoundingClientRect(), sc = document.getElementById('scroller'), rowH = document.querySelector('#rows .row:not(.is-out)').offsetHeight, top = j * rowH; return { gone: e.hidden || r.right <= 0 || r.width === 0, inView: top >= sc.scrollTop - 1 && top + rowH <= sc.scrollTop + sc.clientHeight + 1 }; }, j);
+    check('a click on the held event brings its row back into the list', home.gone && home.inView, JSON.stringify(home));
+    await page.evaluate(j => window.hypocentre.recall(j), j); await settle(page); await frames();
+  }
   const back = await page.evaluate(async k => {
     const n = window.__node, h = window.hypocentre; h.setCursor(k); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     // Walk down the table column on screen and record which row is hit at each height.

@@ -17,6 +17,7 @@
   --accent: oklch(0.82 0.15 75);
   --focus: oklch(0.86 0.16 85);
   --row: 30px;
+  --cols: 66px 40px 80px minmax(0, 1fr);
   --r-panel: 14px;
   --r-inner: 8px;
   --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
@@ -30,7 +31,7 @@ body { font: 400 13px/1.35 var(--sans); -webkit-font-smoothing: antialiased; tex
 abbr { text-decoration: none; }
 
 #stage { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; display: block; touch-action: none; outline: none; }
-.frame { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(480px, 38%) 1fr; padding: 16px; gap: 16px; pointer-events: none; visibility: hidden; }
+.frame { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(480px, 42%) 1fr; padding: 16px; gap: 16px; pointer-events: none; visibility: hidden; }
 .slot-desk { min-inline-size: 0; }
 
 .desk { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: clip;
@@ -45,7 +46,7 @@ body > .desk { position: fixed; z-index: 2; box-shadow: 0 1px 0 oklch(1 0 0 / 0.
 .tag { display: inline-block; margin-inline-start: 6px; padding: 1px 6px 2px; border: 1px solid oklch(0.82 0.15 75 / 0.45); border-radius: 5px; color: var(--accent); font: 500 10.5px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
 .skeleton { display: inline-block; block-size: 0.85em; border-radius: 4px; background: var(--raise); }
 
-.grid { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; --cols: 78px 50px 92px minmax(0, 1fr) 34px; }
+.grid { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; position: relative; }
 .cols, .row { display: grid; grid-template-columns: var(--cols); column-gap: 12px; align-items: center; padding-inline: 16px; }
 .cols { block-size: 28px; color: var(--fg-3); font: 500 10.5px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; border-block-end: 1px solid var(--line-soft); }
 .c-mag, .c-depth { text-align: end; }
@@ -80,7 +81,7 @@ body > .desk { position: fixed; z-index: 2; box-shadow: 0 1px 0 oklch(1 0 0 / 0.
 .row.is-out .c-mag { grid-area: mag; color: var(--fg); } .row.is-out .c-mag::before { content: "M\00a0"; color: var(--fg-3); font-weight: 400; }
 .row.is-out .c-depth { grid-area: depth; flex-direction: row-reverse; color: var(--fg); }
 .row.is-out .c-time { grid-area: time; } .row.is-out .c-time::after { content: "\00a0UTC"; }
-.row.is-out .c-net { display: none; }
+.row.is-out .cols .c-net, .row .c-net, .row.is-out .c-net { display: none; }
 .row.is-out.flip { padding: 13px 34px 16px 16px; }
 .row.is-out.flip::before { inset: 4px 24px 7px 6px; }
 .row.is-out.flip::after { inset-inline: auto 0; }
@@ -111,7 +112,7 @@ kbd + kbd { margin-inline-start: 0; }
   :root { --row: 44px; }
   .frame { grid-template-columns: 1fr; grid-template-rows: 40% 1fr; padding: 8px; gap: 8px; }
   .slot-globe { grid-row: 1; } .slot-desk { grid-row: 2; }
-  .grid { --cols: 62px 38px 74px minmax(0, 1fr); }
+  :root { --cols: 62px 38px 74px minmax(0, 1fr); }
   .cols, .row { padding-inline: 12px; column-gap: 10px; }
   .c-net, .hint { display: none; }
   .desk-head { padding: 10px 12px 9px; }
@@ -209,7 +210,7 @@ kbd + kbd { margin-inline-start: 0; }
 .pal-list { padding-block-end: 26px; mask-image: linear-gradient(oklch(0 0 0) calc(100% - 30px), transparent); -webkit-mask-image: linear-gradient(oklch(0 0 0) calc(100% - 30px), transparent); }
 .pal-keys { display: flex; align-items: center; gap: 5px; } .pal-keys span { margin-inline-end: 9px; } .pal-keys kbd { margin: 0; }
 /* Narrow screens: a place name wraps to a second line instead of being cut short. */
-@media (max-width: 760px) { .row:not(.is-out) .c-place { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.25; text-overflow: clip; } }
+@media (max-width: 760px) { .row:not(.is-out) .c-place { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; line-height: 1.2; text-overflow: clip; } }
 .gap b { font-weight: 500; color: var(--fg-2); } .gap span { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
 .gap i { flex: none; } .gap { white-space: nowrap; }
 @media (max-width: 760px) { .gap { white-space: normal; line-height: 1.3; } .gap b { white-space: normal; text-overflow: clip; display: inline; } .gap span { min-inline-size: 0; } }
@@ -233,7 +234,7 @@ kbd + kbd { margin-inline-start: 0; }
 @media (max-width: 760px) { .ramp { inline-size: 100%; } .hint-touch { display: block; } }
 /* Wave replay: a button at the foot of the globe area, clear of the sphere. While it runs the button gives way to a
    caption in the same place, with the clock, what the two lines are, and a way to stop. */
-.wave-btn, .wave-note { position: fixed; z-index: 3; inset-block-end: 14px; inset-inline-start: calc(32px + max(480px, (100vw - 32px) * 0.38)); border: 1px solid var(--line); border-radius: 10px; color: var(--fg-2); font: 400 12px/1.4 var(--sans); }
+.wave-btn, .wave-note { position: fixed; z-index: 3; inset-block-end: 14px; inset-inline-start: calc(32px + max(480px, (100vw - 32px) * 0.42)); border: 1px solid var(--line); border-radius: 10px; color: var(--fg-2); font: 400 12px/1.4 var(--sans); }
 .wave-btn[hidden], .wave-note[hidden] { display: none; }
 .wave-btn { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 0 12px; background: var(--panel); line-height: 1; cursor: pointer; transition: background-color 120ms ease-out, transform 120ms ease-out; }
 .wave-btn b { font-weight: 500; color: var(--fg); }
@@ -251,3 +252,35 @@ kbd + kbd { margin-inline-start: 0; }
   .wave-note { border: 0; border-radius: 0; padding: 0; gap: 5px 12px; align-content: start; } .wave-clock { font-size: 14px; } .wave-say { min-block-size: 0; font-size: 12px; line-height: 1.35; }
 }
 }
+
+/* There is no network column: the place name has the room instead, so no name is cut short. */
+/* Between a phone and a wide desk the panel is too narrow for the longest names on one line: rows take two lines. */
+@media (min-width: 761px) and (max-width: 1399px) {
+  :root { --row: 44px; }
+  .row:not(.is-out) .c-place, .gap .c-place, .stuck .c-place { white-space: normal; line-height: 1.25; text-overflow: clip; }
+}
+/* The place a row has left: the row's own figures in the row's own columns, stepped back, with a hollow dot and an
+   edge in its depth colour to say it is away at depth. */
+.gap, .stuck { display: grid; grid-template-columns: var(--cols); column-gap: 12px; align-items: center; padding-inline: 16px; white-space: nowrap; font: 400 13px/1.2 var(--sans); font-variant-numeric: tabular-nums; color: var(--fg-2); }
+.gap { background: none; border-block-end: 1px solid oklch(0.30 0.02 265 / 0.22); box-shadow: inset 2px 0 0 var(--d); }
+.gap.cur { background: oklch(0.27 0.03 265 / 0.9); }
+[data-mode="canvas"] .gap.cur { background: none; }
+.gap > span, .stuck > span { overflow: hidden; min-inline-size: 0; }
+.gap .c-time, .stuck .c-time { font: 400 12px/1 var(--mono); color: var(--fg-3); }
+.gap .c-mag, .stuck .c-mag { font: 500 12.5px/1 var(--mono); }
+.gap .c-depth, .stuck .c-depth { font: 400 12px/1 var(--mono); display: flex; align-items: center; justify-content: flex-end; gap: 7px; overflow: visible; }
+.gap .c-depth i, .stuck .c-depth i { inline-size: 7px; block-size: 7px; border-radius: 50%; flex: none; background: var(--d); }
+.gap .c-depth i { background: none; box-shadow: inset 0 0 0 1.5px var(--d); }
+.gap .c-place { color: var(--fg-2); } .stuck .c-place, .stuck .c-mag { color: var(--fg); }
+/* The selected event, held at the edge of the list its row was scrolled out by. */
+.stuck { position: absolute; inset: 0 auto auto 0; z-index: 2; inline-size: 400px; block-size: var(--row); grid-template-columns: var(--cols) 14px; background: oklch(0.25 0.03 265); box-shadow: inset 2px 0 0 var(--accent), 0 0 0 1px oklch(0.40 0.03 265 / 0.6); cursor: pointer; }
+.stuck[hidden] { display: none; }
+.stuck b { font: 400 12px/1 var(--mono); color: var(--fg-2); } .stuck[data-side="-1"] b::before { content: "\2191"; } .stuck[data-side="1"] b::before { content: "\2193"; }
+@media (max-width: 760px) { .gap, .stuck { padding-inline: 12px; column-gap: 10px; } .gap .c-place, .stuck .c-place { white-space: normal; line-height: 1.2; } }
+/* One quiet label style on the section: light type with a soft dark edge and no plate. A depth figure hangs from its
+   boundary by a hairline. */
+.lab, .lab.on-light, .lab.tick, .lab.tick.on-light, .lab.stack { background: none; border-radius: 0; color: oklch(0.97 0.02 85); font-weight: 600; text-shadow: 0 0 1px oklch(0.10 0.03 40), 0 0 2px oklch(0.10 0.03 40), 0 0 3px oklch(0.10 0.03 40), 0 0 4px oklch(0.10 0.03 40), 0 0 7px oklch(0.10 0.03 40), 0 0 10px oklch(0.10 0.03 40 / 0.8); }
+.lab small, .lab.on-light small { opacity: 1; font-weight: 500; }
+.lab.stack { font-weight: 500; padding: 1px 3px; }
+.lab.tick { padding-inline-start: 15px; }
+.lab.tick::before { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: calc(50% - 0.5px); inline-size: 11px; block-size: 1px; background: oklch(0.97 0.02 85); box-shadow: 0 0 0 1px oklch(0.10 0.03 40 / 0.75); }

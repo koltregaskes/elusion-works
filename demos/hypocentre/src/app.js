@@ -90,8 +90,7 @@ function buildRows() {
     const d = el('span', 'c-depth'); d.setAttribute('role', 'gridcell'); d.append(el('span', isDefaultDepth(km) ? 'fixed' : '', fmtDepth(km) + NBSP + 'km'), el('i'));
     if (isDefaultDepth(km)) d.title = 'A round default depth. The network probably assigned it because the data could not resolve one.';
     const p = el('span', 'c-place', store.place[i]); p.setAttribute('role', 'gridcell');
-    const nt = el('span', 'c-net', store.net[i]); nt.setAttribute('role', 'gridcell');
-    r.append(t, m, d, p, nt); frag.append(r); rows[i] = r;
+    r.append(t, m, d, p); frag.append(r); rows[i] = r;
   }
   rowsEl.style.height = `calc(var(--row) * ${store.n})`;
   rowsEl.append(frag); grid.setAttribute('aria-rowcount', store.n + 1);
@@ -156,7 +155,7 @@ function targetFor(i) {
 function setCursor(i, { focus = true, scroll = true } = {}) {
   if (i < 0 || i >= store.n) return;
   if (cursor >= 0) { rows[cursor].tabIndex = -1; rows[cursor].removeAttribute('aria-selected'); }
-  cursor = i; const r = rows[i]; r.tabIndex = 0; r.setAttribute('aria-selected', 'true'); $('waveBtn').hidden = false;
+  cursor = i; const r = rows[i]; r.tabIndex = 0; r.setAttribute('aria-selected', 'true'); $('waveBtn').hidden = false; markGaps(); fillStuck();
   if (focus) r.focus({ preventScroll: true });
   if (scroll && !pinned.has(i)) {
     const h = r.offsetHeight, top = i * h;
@@ -172,18 +171,24 @@ function refreshStates() {
   scene.setStates(states);
 }
 
+// An event's figures in the table's own columns, without roles: for the place a row has left and for the held copy.
+function figures(i) {
+  const km = store.depth[i], d = el('span', 'c-depth'); d.append(el('span', isDefaultDepth(km) ? 'fixed' : '', fmtDepth(km) + NBSP + 'km'), el('i'));
+  return [el('span', 'c-time', fmtTime(store.time[i])), el('span', 'c-mag' + (store.mag[i] >= 5 ? ' big' : ''), fmtMag(store.mag[i])), d, el('span', 'c-place', store.place[i])];
+}
+const markGaps = () => { for (const [k, p] of pinned) p.gap.classList.toggle('cur', k === cursor); };
 function pull(i, { animate = true } = {}) {
   if (pinned.has(i)) return;
   const r = rows[i], b = r.getBoundingClientRect();
   const gap = el('div', 'gap'); if (HIC) gap.setAttribute('drawable', ''); gap.style.top = r.style.top; gap.style.setProperty('--d', r.style.getPropertyValue('--d')); gap.setAttribute('aria-hidden', 'true');
-  // The place the row left says what went and where, so the gap explains itself.
-  { const say = el('span'); say.append(el('b', '', store.place[i]), ` is at ${fmtDepth(store.depth[i])}${NBSP}km`); gap.append(el('i'), say); }
+  // The place the row left keeps the row's own figures in the row's own columns, marked as away: no sentence, no extra line.
+  gap.append(...figures(i));
   rowsEl.append(gap);
   const p = { i, el: r, gap, t: new Spring(0, { stiffness: 210, damping: 0.86 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false };
   r.classList.add('is-out');
   if (!HIC) { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
   p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1);
-  pinned.set(i, p);
+  pinned.set(i, p); markGaps();
   view.qTarget = targetFor(i); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; }
   refreshStates(); invalidate();
 }
@@ -231,8 +236,8 @@ function labelRect(l, deg) {
   }
   const r = scene.radius(l.km), p = scene.project([Math.cos(a) * r, Math.sin(a) * r, 0]);
   if (!l.tick) return { x: snap(p.x - w / 2), y: snap(p.y - h / 2), w, h };
-  // A depth figure sits on its boundary and interrupts the line, as a contour label does on a map.
-  return { x: snap(p.x - w / 2), y: snap(p.y - h / 2), w, h };
+  // A depth figure hangs from its boundary: the hairline at its left edge starts on the line.
+  return { x: snap(p.x), y: snap(p.y - h / 2), w, h };
 }
 // True when every corner of the rectangle lies inside the label's band, with two pixels to spare.
 function inBand(l, r) {
@@ -396,6 +401,29 @@ let hover = -1;
 // The list's scroll thumb in canvas mode: the native scrollbar would repaint the table on every scroll, so it is hidden
 // and this small element is moved instead.
 const thumb = HIC ? (() => { const e = el('div', 'thumb'); e.setAttribute('aria-hidden', 'true'); e.setAttribute('drawable', ''); canvas.appendChild(e); return { el: e, tex: null, tw: 0, th: 0, h: 0 }; })() : null;
+// The selected event stays in sight. When its row is scrolled out of the list, a copy of its figures is held at the
+// edge it left by; a click or tap on it brings the row back.
+const stuck = (() => { const e = el('div', 'stuck'); e.setAttribute('aria-hidden', 'true'); if (HIC) { e.setAttribute('drawable', ''); canvas.appendChild(e); } else { e.hidden = true; grid.appendChild(e); } return { el: e, tex: null, tw: 0, th: 0, i: -1, w: 0 }; })();
+function fillStuck() { if (stuck.i === cursor || cursor < 0) return; stuck.i = cursor; stuck.el.replaceChildren(...figures(cursor), el('b')); stuck.el.style.setProperty('--d', css(...depthColour(store.depth[cursor]))); }
+function stuckSide() {
+  if (cursor < 0 || scroller.hidden || !rows.length) return 0;
+  const h = rowHeight(), top = cursor * h;
+  return top + h <= scroller.scrollTop + 1 ? -1 : top >= scroller.scrollTop + scroller.clientHeight - 1 ? 1 : 0;
+}
+function drawStuck() {
+  const side = stuckSide(); if (!side || !stuck.tex) { place(stuck.el, -4000, -4000); return; }
+  const r0 = rowScreen(0).clip, h = rowHeight(), r = { x: r0.x, y: side < 0 ? r0.y : r0.y + r0.h - h, w: r0.w, h };
+  if (stuck.w !== r.w) { stuck.w = r.w; stuck.el.style.width = r.w + 'px'; }
+  if (stuck.el.dataset.side !== String(side)) stuck.el.dataset.side = side;
+  scene.drawHtml(stuck.tex, r, { clip: r0 }); place(stuck.el, r.x, r.y);
+}
+function layStuck() { // without HTML-in-Canvas the same element simply lies over the list's edge
+  if (HIC) return; const side = stuckSide(); stuck.el.hidden = !side; if (!side) return;
+  stuck.el.dataset.side = side; stuck.el.style.width = scroller.clientWidth + 'px';
+  stuck.el.style.top = (side < 0 ? scroller.offsetTop : scroller.offsetTop + scroller.clientHeight - rowHeight()) + 'px'; stuck.el.style.left = scroller.offsetLeft + 'px';
+}
+scroller.addEventListener('scroll', layStuck, { passive: true });
+stuck.el.addEventListener('click', () => { if (cursor < 0) return; const h = rowHeight(); scroller.scrollTop = Math.max(0, cursor * h - h); layStuck(); invalidate(); });
 function drawThumb() {
   const max = scroller.scrollHeight - scroller.clientHeight; if (max <= 0 || !thumb.tex) { place(thumb.el, -4000, -4000); return; }
   const r0 = rowScreen(0).clip, h = Math.max(28, Math.round(r0.h * scroller.clientHeight / scroller.scrollHeight));
@@ -465,7 +493,7 @@ function paint(changed) {
     try { // The table is reported as changed whenever a row inside it repaints. It is uploaded again unless that is the known
     // cause (this page changed a row, or the list scrolled); anything else (a style sheet, a font, a resize) uploads it.
     if (!deskTarget.tex || !set || deskDirty || (set.has(desk) && !scrolled && !(nested && rowsTouched > 0))) { uploadElement(deskTarget, desk); deskDirty = false; perf.deskUploads++; } if (scrolled) rowsTouched = 3; else if (rowsTouched > 0) rowsTouched--; } catch (err) { /* no snapshot yet; the next paint has one */ }
-    for (const b of [...bars, thumb]) { try { if (!b.tex || !set || set.has(b.el)) uploadElement(b, b.el); } catch (err) { /* no snapshot yet */ } }
+    for (const b of [...bars, thumb, stuck]) { try { if (!b.tex || !set || set.has(b.el)) uploadElement(b, b.el); } catch (err) { /* no snapshot yet */ } }
     // Rows: each visible row has its own texture, so scrolling and moving the cursor change geometry only.
     if (set) { for (const e of set) { const k = e.dataset && e.dataset.i; if (k != null && tiles[+k]) tiles[+k].dirty = true; } } else for (const t of tiles) if (t) t.dirty = true;
     for (const k of live) { const t = tiles[k]; if (t.dirty || !t.tex) { try { uploadElement(t, rows[k]); t.dirty = false; perf.rowUploads++; } catch (err) { moving = true; /* no snapshot yet; the next paint has one */ } } }
@@ -483,7 +511,7 @@ function paint(changed) {
   if (perf.scale < 1 && !moving) settleTimer = setTimeout(invalidate, 110);
   const L = view.layout.desk;
   if (HIC && deskTarget.tex) {
-    scene.drawHtml(deskTarget.tex, L); drawRows(); drawBars(); drawThumb();
+    scene.drawHtml(deskTarget.tex, L); drawRows(); drawBars(); drawStuck(); drawThumb();
     place(desk, L.x, L.y);
   }
   for (const p of pinned.values()) {
