@@ -288,9 +288,9 @@ def bar_px(i, n=96):
 
 
 def fold_px(i, f, src):
-    """Link i at frame f of the fold. The line is described in its own frame (start, direction, length
-    and a shape across the chord); the shape flattens first, then the line turns level, takes the length
-    that stands for its count and slides to its row. One curve per property, all named."""
+    """Link i at frame f of the fold. The line is described in its own frame (two ends and a shape across
+    the chord between them). The shape flattens while each end travels straight to its place on the chart:
+    the west end to the axis, the other end to the length that stands for the count. Named curves only."""
     t0 = T.fold_start(i); t1 = t0 + T.FOLD_TRAVEL
     if f <= t0:
         return src, 0.0
@@ -300,16 +300,13 @@ def fold_px(i, f, src):
     rel = src - A
     a = rel @ ux / max(ln, 1e-9); b = rel @ uy / max(ln, 1e-9)
     u = np.linspace(0, 1, len(src))
-    k_shape = seg(f, t0, t0 + 0.55 * T.FOLD_TRAVEL, "glide")
-    k_turn = seg(f, t0 + 0.10 * T.FOLD_TRAVEL, t0 + 0.80 * T.FOLD_TRAVEL, "glide")
+    k_shape = seg(f, t0, t0 + 0.60 * T.FOLD_TRAVEL, "glide")
     k_move = seg(f, t0 + 0.06 * T.FOLD_TRAVEL, t1, "drift")
-    k_len = seg(f, t0 + 0.30 * T.FOLD_TRAVEL, t1, "settle-in")
-    a2 = a + (u - a) * k_shape; b2 = b * (1 - k_shape)
-    th2 = th * (1 - k_turn)
-    ln2 = ln + (LINKS[i]["n"] * CHART_PX - ln) * k_len
-    A2 = A + (np.array([CHART_X0, row_y(i)]) - A) * k_move
-    ux2 = np.array([np.cos(th2), np.sin(th2)]); uy2 = np.array([-np.sin(th2), np.cos(th2)])
-    return A2 + ln2 * (a2[:, None] * ux2 + b2[:, None] * uy2), seg(f, t0, t1, "even")
+    A1 = np.array([CHART_X0, row_y(i)]); B1 = A1 + np.array([LINKS[i]["n"] * CHART_PX, 0.0])
+    A2 = A + (A1 - A) * k_move; B2 = src[-1] + (B1 - src[-1]) * k_move      # each end travels straight to its place
+    d2 = B2 - A2; n2 = np.array([-d2[1], d2[0]]) / max(float(np.hypot(*d2)), 1e-9)
+    a2 = a + (u - a) * k_shape; b2 = b * ln * (1 - k_shape)                  # the bend across the chord flattens
+    return A2 + a2[:, None] * d2 + b2[:, None] * n2, seg(f, t0, t1, "even")
 
 
 def link_width(i):
@@ -383,7 +380,7 @@ def placed_labels(kind, view):
     return res
 
 
-WATER = [("Atlantic Ocean", 24.0, -64.0, -24.0), ("Indian Ocean", -18.0, 58.0, 98.0), ("Pacific Ocean", -8.0, -158.0, -108.0), ("Pacific Ocean", 14.0, 138.0, 178.0)]
+WATER = [("Atlantic Ocean", 24.0, -64.0, -24.0), ("Indian Ocean", -18.0, 58.0, 98.0), ("Pacific Ocean", -30.0, -150.0, -100.0), ("Pacific Ocean", 14.0, 138.0, 178.0)]
 
 
 # ---------------------------------------------------------------- one frame
@@ -486,6 +483,14 @@ def draw_frame(f, scale=1.0):
         for j in (24, 72):
             if em[j] > 0.02:
                 c.drawLine(float(ex[j]), float(ey[j]), float(edge[j, 0]), float(edge[j, 1]), paint(INK["brass"], 0.55 * ins_a * (1 - sh), 1.0))
+
+    # ---- the chart's axis and grid lie under the bars, so a bar is never broken by a rule
+    if in_fold:
+        ax = seg(f, fa + 4, fa + 40, "glide")
+        y0, y1 = AXIS_Y, row_y(len(LINKS) - 1) + 34
+        for tv in TICKS:
+            x = CHART_X0 + tv * CHART_PX
+            c.drawLine(x, y0, x, y0 + ((y1 if x < INSET["x"] - 12 else INSET["y"] - 44) - y0) * ax, paint(INK["sepia"], 0.9 if tv == 0 else 0.34, 1.2 if tv == 0 else 0.8, skia.Paint.kButt_Cap))
 
     # ---- story lines
     for i in sorted(range(len(LINKS)), key=lambda q: -ARCS[q][2]):
@@ -656,7 +661,6 @@ def draw_frame(f, scale=1.0):
         y0, y1 = AXIS_Y, row_y(len(LINKS) - 1) + 34
         for tv in TICKS:
             x = CHART_X0 + tv * CHART_PX
-            c.drawLine(x, y0, x, y0 + ((y1 if x < INSET["x"] - 12 else INSET["y"] - 44) - y0) * ax, paint(INK["sepia"], 0.9 if tv == 0 else 0.34, 1.2 if tv == 0 else 0.8, skia.Paint.kButt_Cap))
             L.draw(c, log, "axis:%d" % tv, "figures", fmt(tv), 20, x, y0 - 10, INK["sepia_hi"], seg(f, fa + 10, fa + 30, "drift"), align="centre")
         L.draw(c, log, "axis:t", "small", "events", 20, CHART_X0 + TICKS[-1] * CHART_PX + 30, y0 - 10, INK["sepia_hi"], seg(f, fa + 10, fa + 30, "drift"))
         for i, l in enumerate(LINKS):
