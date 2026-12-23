@@ -187,10 +187,13 @@ def draw_sea(page, cam, k=1.0, waves=True, st=None, x0=-10, x1=None, refl=None):
     x1 = W + 10 if x1 is None else x1
     yh = sky.horizon_y(cam)
     ys = [yh, yh + cam.focal * math.tan(math.radians(0.32 * k)), yh + cam.focal * math.tan(math.radians(1.15 * k))]
-    page.fill([(x0, ys[2] - 1), (x1, ys[2] - 1), (x1, max(H, ys[2]) + 4000), (x0, max(H, ys[2]) + 4000)], SEA[0], seal=0)
+    # far band first, each one laid right down to the bottom and the next painted over it: two soft edges
+    # that only meet would let the sky behind show through as a bright line one pixel high
+    yb = max(H, ys[2]) + 4000
     if k > 0.02:
-        page.fill([(x0, ys[1]), (x1, ys[1]), (x1, ys[2]), (x0, ys[2])], SEA[1], seal=0)
-        page.fill([(x0, ys[0]), (x1, ys[0]), (x1, ys[1]), (x0, ys[1])], SEA[2], seal=0)
+        page.fill([(x0, ys[0]), (x1, ys[0]), (x1, yb), (x0, yb)], SEA[2], seal=0)
+        page.fill([(x0, ys[1]), (x1, ys[1]), (x1, yb), (x0, yb)], SEA[1], seal=0)
+    page.fill([(x0, ys[2] - (1 if k <= 0.02 else 0)), (x1, ys[2] - (1 if k <= 0.02 else 0)), (x1, yb), (x0, yb)], SEA[0], seal=0)
     if refl:
         rs = style(); rs.fog_max = 0.0
         for s_ in world.paint_order(solids(refl), cam):
