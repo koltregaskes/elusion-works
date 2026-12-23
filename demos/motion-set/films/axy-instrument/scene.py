@@ -515,20 +515,20 @@ FLOOR = True
 def build_lens(rig):
     brass = metal("brass", (0.79, 0.52, 0.19), rough=0.20, seed=1.3)
     brass_knurl = metal("brass_knurl", (0.86, 0.56, 0.20), rough=0.17, aniso=0.0, turn=0.5, smudge=0.22, seed=4.1, wear=(0.03275, 0.03322))
-    brass_bright = metal("brass_bright", (0.80, 0.53, 0.20), rough=0.21, aniso=0.8, turn=1.6, smudge=0.10, seed=2.2)
+    brass_bright = metal("brass_bright", (0.80, 0.53, 0.20), rough=0.17, aniso=0.7, turn=0.7, smudge=0.035, scratch=0.4, seed=2.2)
     blued = metal("blued_steel", (0.26, 0.30, 0.42), rough=0.30, aniso=0.3, smudge=0.05, seed=7.7)
     black = metal("black_anodised", (0.012, 0.012, 0.014), rough=0.46, aniso=0.2, smudge=0.05, seed=9.1)
     ox = enamel("oxblood", (0.105, 0.005, 0.011), seed=3.3)
     gl = glass("glass")
     # coatings: each surface returns its own colour, as on a real multi-coated lens
-    coat = {k: glass("coat_%s" % k, film=v, film_ior=1.70) for k, v in
+    coat = {k: glass("coat_%s" % k, film=v, film_ior=1.90) for k, v in
             (("amber", 240.0), ("magenta", 310.0), ("green", 350.0), ("gold", 420.0), ("violet", 520.0), ("cyan", 600.0))}
     edge_black = paint("ground_edge", (0.008, 0.008, 0.008), 0.7)
     # iris blades: blued spring steel, brushed along each blade. Three finishes in rotation and a
     # few degrees of lean, so each blade takes the light differently and the fan reads through the glass
     blade_mats = [metal("blade_%d" % i, c, rough=r, aniso=0.6, turn=1.4, smudge=0.06, seed=11.0 + i)
                   for i, (c, r) in enumerate((((0.20, 0.23, 0.33), 0.30), ((0.16, 0.18, 0.27), 0.38), ((0.24, 0.26, 0.34), 0.34)))]
-    brass_shoulder = metal("brass_shoulder", (0.78, 0.51, 0.19), rough=0.36, aniso=0.9, turn=2.2, smudge=0.14, seed=5.5)
+    brass_shoulder = metal("brass_shoulder", (0.80, 0.53, 0.20), rough=0.075, aniso=0.5, turn=0.5, smudge=0.05, seed=5.5)   # polished: it mirrors the cards
     cream = paint("cream_paint", (0.82, 0.74, 0.58), 0.45)
     ink = paint("black_fill", (0.01, 0.01, 0.01), 0.5)
     brass_fill = paint("gold_fill", (0.80, 0.50, 0.16), 0.38)
@@ -622,7 +622,7 @@ def build_lens(rig):
     p = part("focus_ring")
     add(lathe("focus_ring", fillet([(40.0, 23), (40.0, 32.2), (40.6, 33.1), (42.4, 33.1), (42.4, 32.72), (55.6, 32.72), (55.6, 33.1), (57.4, 33.1), (58.0, 32.2), (58.0, 23)], 0.2),
               segs=360, parent=p), brass_shoulder)
-    add(knurl_ring("focus_knurl", 42.4, 55.6, 32.7, 0.56, 132, parent=p), brass_knurl)
+    add(knurl_ring("focus_knurl", 42.4, 55.6, 32.7, 0.60, 132, parent=p, top=0.10), brass_knurl)
 
     # front barrel: oxblood, distance scale in cream
     p = part("front_barrel")
@@ -637,7 +637,7 @@ def build_lens(rig):
     lens_element("second_glass", 65.6, 18.5, 30.0, -48.0, 5.5, (coat["amber"], coat["cyan"], edge_black), parent=p)
     lens_element("third_glass", 59.4, 15.0, 36.0, -17.5, 2.5, (coat["violet"], coat["gold"], edge_black), parent=p)
     add(lathe("front_spacer", fillet([(48.6, 15.1), (48.6, 18.6), (56.2, 18.6), (49.4, 15.1)], 0.08), parent=p), black)
-    add(lathe("name_ring", fillet([(64.0, 21.2), (64.0, 29.6), (70.9, 29.6), (71.5, 28.9), (71.5, 21.2)], 0.12), parent=p), black)
+    add(lathe("name_ring", fillet([(64.0, 21.2), (64.0, 29.6), (70.9, 29.6), (71.5, 28.9), (71.5, 27.9), (71.15, 27.75), (71.15, 27.45), (71.5, 27.3), (71.5, 22.9), (72.1, 22.7), (72.1, 21.7), (71.7, 21.2)], 0.06), parent=p), black)
     text_on_face("name_text", "AXY LUSION", 2.4, 23.8, 71.52, math.pi, p, brass_fill, spacing=1.4)
     text_on_face("spec_text", "1:1.4  f=50mm", 1.9, 24.1, 71.52, 0.0, p, cream, spacing=1.2)
     text_on_face("serial_text", "No 000127", 1.5, 24.3, 71.52, -math.pi / 2, p, cream, spacing=1.25)
@@ -779,7 +779,8 @@ def shot_state(frame):
         lights["key_loc"] = Vector((kx, 0.24, 0.26))
         lights["key_aim"] = Vector((kx, 0.0, 0.03))
         up = E.seg(frame, 0, 56, "sweep")            # the band also fades up, so the shot opens from black
-        lights["key_gain"] = 0.012 + 0.30 * up
+        lights["key_gain"] = 0.012 + 0.46 * up
+        lights["front_gain"] = 0.9 * up      # small hard source: clipped pings on the facet tips
         lights["key_size"] = (0.55, 1.0)
         lights["rim_gain"] = 0.02 + 0.38 * s
         lights["fill_gain"] = 0.01 + 0.08 * s
@@ -819,7 +820,7 @@ def shot_state(frame):
         lights["glint_gain"] = 1.0
         lights["card_gain"] = 0.0
         # far card behind the set: the mirror floor carries it as a soft horizon glow behind the lens
-        lights["kick_loc"] = Vector((-1.60, 1.19, 0.36)); lights["kick_aim"] = Vector((0.0, 0.0, 0.05)); lights["kick_gain"] = 1.1
+        lights["kick_loc"] = Vector((-1.60, 1.19, 0.36)); lights["kick_aim"] = Vector((0.0, 0.0, 0.05)); lights["kick_gain"] = 0.010; lights["kick_size"] = (70.0, 0.42)
     else:
         d = E.ease("drift", u)
         cam["loc"] = Vector((0.045 + 0.05 * d, -0.42, 0.10))
@@ -1000,7 +1001,7 @@ def apply_frame(frame, rig, parts, L, cam, focus, key=True):
     focus.location = c["focus"]
     # lights
     aim(L["key"], lg["key_loc"], lg["key_aim"], roll=0.0)
-    for nm in ("key", "rim", "cool"):
+    for nm in ("key", "rim", "cool", "kick"):
         sx, sy = lg.get(nm + "_size", (1.0, 1.0))
         L[nm].scale = (sx, sy, 1.0)
         if key:
