@@ -114,6 +114,9 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
         if (cards.some(c => hit(r, c))) bad.push(`${name}: over a card`);
         if (boxes.some(b => hit(r, b))) bad.push(`${name}: over another label`);
         boxes.push(r); }
+      // A dimmed card (its hypocentre behind rock) is never on screen under a bright one.
+      const on = [...h.pinned.values()].filter(p => { const r = p.el.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && r.bottom > 0 && getComputedStyle(p.el).opacity !== '0'; });
+      for (const a of on) if (a.hidden) for (const b of on) if (!b.hidden && hit(a.el.getBoundingClientRect(), b.el.getBoundingClientRect())) bad.push('a dimmed card lies under a bright one');
       return { shown, bad }; });
     const views = [], faults = [];
     const look = async name => { await settle(page); const a = await audit(); views.push(`${name} ${a.shown}`); for (const b of a.bad) faults.push(`${name}: ${b}`); return a; };
@@ -124,7 +127,7 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     await look('two cards');
     await page.keyboard.press('Shift+ArrowLeft'); await look('turned');
     await page.keyboard.press('='); await page.keyboard.press('='); await look('zoomed');
-    check('every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels', faults.length === 0 && (v.w < 600 || first.shown >= 5), `${views.join(', ')}; ${faults.slice(0, 6).join('; ')}`);
+    check('every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels; no dimmed card under a bright one', faults.length === 0 && (v.w < 600 || first.shown >= 5), `${views.join(', ')}; ${faults.slice(0, 6).join('; ')}`);
     await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
   }
 
