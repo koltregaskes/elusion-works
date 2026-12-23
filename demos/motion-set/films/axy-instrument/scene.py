@@ -514,7 +514,7 @@ FLOOR = True
 
 def build_lens(rig):
     brass = metal("brass", (0.79, 0.52, 0.19), rough=0.20, seed=1.3)
-    brass_knurl = metal("brass_knurl", (0.86, 0.56, 0.20), rough=0.17, aniso=0.0, turn=0.5, smudge=0.22, seed=4.1, wear=(0.03275, 0.03322))
+    brass_knurl = metal("brass_knurl", (0.88, 0.52, 0.15), rough=0.17, aniso=0.0, turn=0.5, smudge=0.22, seed=4.1, wear=(0.03275, 0.03322))
     brass_bright = metal("brass_bright", (0.80, 0.53, 0.20), rough=0.17, aniso=0.7, turn=0.7, smudge=0.035, scratch=0.4, seed=2.2)
     blued = metal("blued_steel", (0.26, 0.30, 0.42), rough=0.30, aniso=0.3, smudge=0.05, seed=7.7)
     black = metal("black_anodised", (0.012, 0.012, 0.014), rough=0.46, aniso=0.2, smudge=0.05, seed=9.1)
@@ -779,7 +779,7 @@ def shot_state(frame):
         lights["key_loc"] = Vector((kx, 0.24, 0.26))
         lights["key_aim"] = Vector((kx, 0.0, 0.03))
         up = E.seg(frame, 0, 56, "sweep")            # the band also fades up, so the shot opens from black
-        lights["key_gain"] = 0.012 + 0.46 * up
+        lights["key_gain"] = 0.012 + 0.38 * up
         lights["front_gain"] = 0.9 * up      # small hard source: clipped pings on the facet tips
         lights["key_size"] = (0.55, 1.0)
         lights["rim_gain"] = 0.02 + 0.38 * s
