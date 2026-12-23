@@ -125,8 +125,8 @@ export class Atmosphere {
     // overcast rain: the cloud-white sky would otherwise flood the image-based light and wet reflections
     // scanned albedos are darker than paint-bright guesses: expose for them, and
     // let the sky fill the shade so shadowed walls keep their colour
-    this.renderer.toneMappingExposure = (0.7 + night * 0.85) * (1 - 0.3 * this.rain);
-    this.scene.environmentIntensity = (0.45 + 0.75 * day) * (1 - 0.4 * this.rain);
+    this.renderer.toneMappingExposure = (0.7 + night * 0.85) * (1 - 0.42 * this.rain);
+    this.scene.environmentIntensity = (0.45 + 0.75 * day) * (1 - 0.55 * this.rain);
     this.wetTarget = this.rain;
     env.wet.value += (this.wetTarget - env.wet.value) * (force ? 1 : 0.003);
     env.wind.value = 0.7 + this.cloud * 0.8 + this.rain * 1.2;
