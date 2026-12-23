@@ -63,8 +63,11 @@ def tone(f, dur, partials=((1, 1.0),), detune=0.0, seed=0):
 
 def drone(dur):
     n = int(dur * SR)
-    x = (tone(D["D1"], dur, ((1, 0.9), (2, 0.5), (3, 0.16)), 0.07, 1) + tone(D["A1"], dur, ((1, 0.35), (2, 0.2)), 0.11, 2)
-         + tone(D["D2"], dur, ((1, 0.3), (3, 0.06)), 0.19, 3))
+    # the bed is carried by its second to sixth harmonics, so it is still there on a small speaker;
+    # the fundamentals are kept low for weight on a large one
+    x = (tone(D["D1"], dur, ((1, 0.42), (2, 0.5), (3, 0.34), (4, 0.3), (6, 0.16), (8, 0.07)), 0.07, 1)
+         + tone(D["A1"], dur, ((1, 0.2), (2, 0.26), (4, 0.16), (6, 0.06)), 0.11, 2)
+         + tone(D["D2"], dur, ((1, 0.3), (2, 0.2), (3, 0.14), (5, 0.06)), 0.19, 3))
     t = np.arange(n) / SR
     x *= (0.8 + 0.2 * np.sin(2 * np.pi * 0.05 * t))[:, None]
     return x[:n] * 0.16
@@ -79,9 +82,10 @@ def step(n, close=True):
     k = int(0.012 * SR)
     click = S.bp(r.standard_normal(len(t)), 1400.0, 5200.0) * np.exp(-t / 0.006) * 0.9
     scuff = S.bp(r.standard_normal(len(t)), 700.0, 2600.0) * np.exp(-((t - 0.035) / 0.022) ** 2) * 0.22
-    x = thump * 0.9 + click + scuff
+    knock = np.sin(2 * np.pi * 410.0 * (1 + 0.05 * (n % 2)) * t) * np.exp(-t / 0.014) * 0.55      # the heel: the part a phone can play
+    x = thump * 0.6 + click * 1.5 + scuff * 1.4 + knock
     x[:24] *= np.linspace(0, 1, 24)
-    return S.stereo(x * 0.5, 0.12 * (1 if n % 2 else -1), 0.2)
+    return S.stereo(x * 0.8, 0.12 * (1 if n % 2 else -1), 0.2)
 
 
 def nib(soft=False, seed=1):

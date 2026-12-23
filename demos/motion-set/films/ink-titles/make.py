@@ -94,6 +94,11 @@ def main():
         v["no_pops_set_harness_raw_not_valid_for_drawn_art"] = v.pop("no_pops")
         v["no_fireflies_set_harness_raw_not_valid_for_drawn_art"] = v.pop("no_fireflies")
         not_counted += ["no_pops_set_harness_raw_not_valid_for_drawn_art", "no_fireflies_set_harness_raw_not_valid_for_drawn_art"]
+    import sound_check
+    snd = sound_check.check(wavn, wav.replace(".wav", ".cues.json"))
+    for k, ok in snd["pass"].items():                   # read by numbers only: nobody has heard it yet
+        v["sound_%s" % k] = ok
+    own["sound_check"] = snd
     report = dict(tag=tag, mix=a.mix, loudness=loud, set_harness=rep, ink=own, verdicts=v, not_counted=not_counted,
                   all_pass=all(val for k, val in v.items() if k not in not_counted))
     json.dump(report, open(os.path.join(rdir, tag + "-ink-review.json"), "w"), indent=1)
