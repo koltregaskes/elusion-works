@@ -87,7 +87,7 @@ export class Atmosphere {
     const dir = this.sunDir.set(Math.cos(az) * Math.cos(elev), Math.sin(elev), Math.sin(az) * Math.cos(elev));
     if (dayT < 0 || dayT > 1) dir.set(Math.cos(az), -0.25, Math.sin(az)).normalize();
     const day = THREE.MathUtils.smoothstep(dir.y, -0.08, 0.12);
-    const golden = 1 - THREE.MathUtils.smoothstep(dir.y, 0.05, 0.35);
+    const golden = 1 - THREE.MathUtils.smoothstep(dir.y, 0.05, 0.5);
     const W = { clear: [0.22, 1.0, 0.00028, 0], cloudy: [0.78, 0.45, 0.0004, 0], rain: [0.97, 0.22, 0.0009, 1], mist: [0.55, 0.5, 0.0045, 0.3] }[this.weather];
     this.cloud += (W[0] - this.cloud) * (force ? 1 : 0.02);
     this.rain += (W[3] - this.rain) * (force ? 1 : 0.01);
@@ -125,8 +125,9 @@ export class Atmosphere {
     // overcast rain: the cloud-white sky would otherwise flood the image-based light and wet reflections
     // scanned albedos are darker than paint-bright guesses: expose for them, and
     // let the sky fill the shade so shadowed walls keep their colour
-    this.renderer.toneMappingExposure = (0.7 + night * 0.85) * (1 - 0.42 * this.rain);
-    this.scene.environmentIntensity = (0.45 + 0.75 * day) * (1 - 0.55 * this.rain);
+    // exposed for sunlit plaster and paving: with the sun on the town they are the brightest things in frame
+    this.renderer.toneMappingExposure = (0.44 + night * 1.1) * (1 - 0.3 * this.rain);
+    this.scene.environmentIntensity = (0.4 + 0.55 * day) * (1 - 0.45 * this.rain);
     this.wetTarget = this.rain;
     env.wet.value += (this.wetTarget - env.wet.value) * (force ? 1 : 0.003);
     env.wind.value = 0.7 + this.cloud * 0.8 + this.rain * 1.2;

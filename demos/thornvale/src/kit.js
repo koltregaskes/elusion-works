@@ -146,7 +146,7 @@ function lanternMaterial() {
 
 function waterMaterial() {
   const m = new THREE.MeshStandardNodeMaterial({ color: 0x0a1512, roughness: 0.05, metalness: 0.0 });
-  m.aoNode = float(0.3); // occlusion also scales the sky reflection; envMapIntensity has no effect with scene.environment
+  m.aoNode = float(0.6); // occlusion also scales the sky reflection; envMapIntensity has no effect with scene.environment
   // drifting noise ripples (a product of two sines tiled into a visible checkerboard)
   const p = positionWorld.xz.mul(2.2);
   const t = env.time.mul(0.7);

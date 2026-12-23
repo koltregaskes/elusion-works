@@ -268,7 +268,7 @@ async function boot() {
   canvas.addEventListener('click', () => {
     if (state.mode !== 'flyover' && !hero.wasDrag()) tryLock();
   });
-  const TIMES = [[6.6, 'Dawn'], [12.5, 'Midday'], [16.3, 'Golden hour'], [22.5, 'Night']];
+  const TIMES = [[6.6, 'Dawn'], [12.5, 'Midday'], [16.7, 'Golden hour'], [22.5, 'Night']];
   let timeIdx = 2;
   const setTime = (i) => {
     timeIdx = (i + TIMES.length) % TIMES.length;
