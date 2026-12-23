@@ -40,6 +40,8 @@
     <p class="credit">Earthquakes: U.S.&nbsp;Geological Survey. Plate boundaries: Bird (2003), data by H.&nbsp;Ahlenius, Nordpil. Land and sea floor: Natural&nbsp;Earth.</p>
   </footer>
 </main>
+<button id="waveBtn" class="wave-btn" type="button" aria-pressed="false" hidden title="Replay the wave fronts from the selected earthquake (W). A sketch of the timing: straight paths at average speeds, P 10.4 and S 6.2 km a second. Real waves bend and change speed with depth."><b>Follow the waves</b><kbd>W</kbd></button>
+<div id="waveNote" class="wave-note" hidden><b class="wave-clock"></b><span class="wave-key"><i class="p"></i>P&nbsp;wave<i class="s"></i>S&nbsp;wave</span><span class="wave-say" role="status"></span><button id="waveStop" class="wave-stop" type="button">Stop<kbd>W</kbd></button></div>
 <button id="scaleNote" class="scale-note" type="button" aria-pressed="true" title="Switch between the stretched and the true depth scale (S)"><b></b><span></span><kbd>S</kbd></button>
 <script type="module" src="src/app.js"></script>
 </body>

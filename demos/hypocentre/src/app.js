@@ -156,7 +156,7 @@ function targetFor(i) {
 function setCursor(i, { focus = true, scroll = true } = {}) {
   if (i < 0 || i >= store.n) return;
   if (cursor >= 0) { rows[cursor].tabIndex = -1; rows[cursor].removeAttribute('aria-selected'); }
-  cursor = i; const r = rows[i]; r.tabIndex = 0; r.setAttribute('aria-selected', 'true');
+  cursor = i; const r = rows[i]; r.tabIndex = 0; r.setAttribute('aria-selected', 'true'); $('waveBtn').hidden = false;
   if (focus) r.focus({ preventScroll: true });
   if (scroll && !pinned.has(i)) {
     const h = r.offsetHeight, top = i * h;
@@ -188,6 +188,7 @@ function pull(i, { animate = true } = {}) {
   refreshStates(); invalidate();
 }
 function recall(i) {
+  if (wave && wave.i === i) showWave(null);
   const p = pinned.get(i); if (!p) return;
   p.el.classList.remove('is-out', 'flip'); p.el.removeAttribute('style');
   p.el.style.top = `calc(var(--row) * ${i})`; p.el.style.setProperty('--d', css(...depthColour(store.depth[i])));
@@ -271,6 +272,40 @@ function readUrl() {
 function invalidate() { dirty = true; if (!urlTimer) urlTimer = setTimeout(() => { urlTimer = 0; writeUrl(); }, 350); if (HIC) canvas.requestPaint(); else if (!raf) raf = requestAnimationFrame(frame); }
 let raf = 0;
 
+// ---------- waves ----------
+// The wave fronts of one earthquake, replayed WAVE.rate times faster than they travel. `t` is seconds since the
+// earthquake. The fronts are a sketch of the timing (straight paths, average speeds) and the caption says so; the one
+// thing drawn as it is in the Earth is that S waves stop at the liquid outer core. With reduced motion nothing runs:
+// each press shows the next still, WAVE.stride seconds on.
+const WAVE = { rate: 120, end: 1650, stride: 240, S: 6.2, core: 3480 };
+let wave = null; // { i, t, run, said }
+const waveBtn = $('waveBtn'), waveNote = $('waveNote');
+const fmtClock = t => { const m = Math.floor(t / 60), sec = Math.floor(t % 60 / 10) * 10; return `+ ${m} min ${String(sec).padStart(2, '0')} s`; };
+function waveText() {
+  if (!wave) return;
+  const clock = fmtClock(wave.t); if (clock !== wave.clock) { wave.clock = clock; waveNote.querySelector('.wave-clock').textContent = clock; }
+  // The S front meets the core when it has covered the gap between the hypocentre and the core along the way down.
+  const blocked = wave.t * WAVE.S > EARTH_KM - store.depth[wave.i] - WAVE.core;
+  const say = blocked ? 'S waves stop at the liquid core; P waves go on.' : wave.run ? `Replayed ${WAVE.rate}\u00d7 faster. Straight paths at average speeds.` : 'Straight paths, average speeds. W shows the next 4 min.';
+  if (say !== wave.said) { wave.said = say; waveNote.querySelector('.wave-say').textContent = say; }
+}
+function showWave(i, t = 0, run = false) {
+  wave = i == null || i < 0 ? null : { i, t, run, said: '', clock: '' };
+  const held = document.activeElement === waveBtn || document.activeElement === $('waveStop'); // keep the keyboard where it was
+  waveNote.hidden = !wave; waveBtn.hidden = !!wave || cursor < 0; waveBtn.setAttribute('aria-pressed', String(!!wave));
+  $('waveStop').firstChild.textContent = wave && !wave.run ? 'Next' : 'Stop';
+  if (held) (wave ? $('waveStop') : waveBtn).focus({ preventScroll: true });
+  waveText(); invalidate();
+}
+function toggleWave() {
+  if (wave && !reducedMotion.matches) return showWave(null);
+  if (wave) { const t = wave.t + WAVE.stride; if (t > WAVE.end) return showWave(null); wave.t = t; waveText(); return invalidate(); } // the next still
+  if (cursor < 0) return;
+  const still = reducedMotion.matches; if (!pinned.has(cursor)) pull(cursor, { animate: !still });
+  showWave(cursor, still ? WAVE.stride : 0, !still);
+}
+waveBtn.addEventListener('click', toggleWave); $('waveStop').addEventListener('click', toggleWave);
+
 function step(now) {
   const dt = Math.min(0.1, lastT && now - lastT < 400 ? (now - lastT) / 1000 : 0.016); lastT = now; let moving = false;
   perf.frames++; perf.interval = lastInterval = perf.last ? now - perf.last : 16.7; perf.last = now;
@@ -283,6 +318,7 @@ function step(now) {
   const z = view.zoom.x, s = Math.min(1, Math.max(0, z / 1.6)), k = s * s * (3 - 2 * s) * 0.93;
   // Zooming closes in on the selected hypocentre itself, so the focus sits at its depth along the section target.
   if (!view.stretch.settled) { view.stretch.step(dt); moving = true; }
+  if (wave && wave.run) { wave.t += dt * WAVE.rate; if (wave.t >= WAVE.end) showWave(null); else { waveText(); moving = true; } }
   scene.cam.stretch = view.stretch.x;
   const want = scene.radius(Math.max(0, cursor >= 0 ? store.depth[cursor] : 0));
   if (Math.abs(want - focusR) > 1e-5) { focusR += (want - focusR) * (1 - Math.exp(-dt * 13)); if (z > 0.01) moving = true; } else focusR = want;
@@ -303,6 +339,7 @@ function cardRect(p) {
   // another place is free. If neither side is free it goes above or below, with its pointer still on the hypocentre.
   const c = scene.project([0, 0, 0]), eye = scene.cam.eye, coreR = scene.radius(2891) / (Math.hypot(eye[0], eye[1], eye[2]) * scene.cam.px) / view.dpr + 6, L = view.layout.desk;
   // Above or below, the pointer is as long as it takes for the card to stand clear of the core.
+  const note = wave ? waveNote.getBoundingClientRect() : null;
   const vertical = p.side === 'above' || p.side === 'below', body = vertical ? p.h - (p.pl || 27) : p.h - 7;
   const rectFor = side => { if (side === 'right') return { x: a.x, y: a.y - p.h / 2, h: p.h }; if (side === 'left') return { x: a.x - p.w, y: a.y - p.h / 2, h: p.h };
     const x = Math.min(Math.max(a.x - p.w / 2, 8), view.w - 8 - p.w), over = x < c.x + coreR && x + p.w > c.x - coreR;
@@ -310,6 +347,7 @@ function cardRect(p) {
     return { x, y: side === 'above' ? a.y - body - pl : a.y, h: body + pl, pl }; };
   const fits = side => { const r = rectFor(side); if (r.x < 8 || r.y < 8 || r.x + p.w > view.w - 8 || r.y + r.h > view.h - 8) return false;
     if (r.x < L.x + L.w && r.x + p.w > L.x && r.y < L.y + L.h && r.y + r.h > L.y) return false;
+    if (note && r.x < note.right + 6 && r.x + p.w > note.left - 6 && r.y < note.bottom + 6 && r.y + r.h > note.top - 6) return false; // the wave caption
     if (r.pl) return r.pl < 140; // a pointer longer than this is no longer a pointer
     const nx = Math.min(Math.max(c.x, r.x + 10), r.x + p.w - 10), ny = Math.min(Math.max(c.y, r.y + 8), r.y + r.h - 8); return Math.hypot(nx - c.x, ny - c.y) > coreR; };
   const h1 = a.x >= c.x ? 'right' : 'left', h2 = h1 === 'right' ? 'left' : 'right', v1 = a.y < c.y ? 'above' : 'below', v2 = v1 === 'above' ? 'below' : 'above';
@@ -419,7 +457,8 @@ function paint(changed) {
     for (const l of labels) { try { if (l.shown && (!l.tex || !set || set.has(l.el))) uploadElement(l, l.el); } catch (err) { /* no snapshot yet */ } }
   }
   // The governor only cares whether the camera changed since the last frame, not whether a card is in flight.
-  const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29 + focusR * view.zoom.x * 31;
+  scene.setWave(wave ? { lon: store.lon[wave.i], lat: store.lat[wave.i], km: store.depth[wave.i], t: wave.t } : null);
+  const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29 + focusR * view.zoom.x * 31 + (wave ? 41 + wave.t * 0.37 : 0);
   const camMoving = sig !== lastSig || !!view.qTarget || !view.zoom.settled || !!drag; lastSig = sig;
   perf.scale = govern(wasMoving ? lastInterval : 16.7, camMoving); wasMoving = camMoving;
   if (scene.drawWorld(perf.scale, sig, governor.strips || 1)) moving = true;
@@ -499,6 +538,7 @@ addEventListener('keydown', e => {
   if (turn) { turnEarth(turn[0], turn[1]); e.preventDefault(); }
   else if (e.key === 'c') { view.cut = !view.cut; invalidate(); }
   else if (e.key === 's') toggleScale();
+  else if (e.key === 'w') toggleWave();
   else if (e.key === '+' || e.key === '=') { view.zoom.target = Math.min(4.5, view.zoom.target + 0.5); invalidate(); }
   else if (e.key === '-' || e.key === '_') { view.zoom.target = Math.max(0, view.zoom.target - 0.5); invalidate(); }
 });
@@ -511,6 +551,8 @@ const palette = createPalette({
   commands: () => [
     cursor >= 0 && !pinned.has(cursor) && { title: 'Send the selected earthquake to its depth', key: 'Enter', run: () => pull(cursor, { animate: false }) },
     cursor >= 0 && pinned.has(cursor) && { title: 'Bring the selected earthquake back to the table', key: 'Esc', run: () => recall(cursor) },
+    cursor >= 0 && !wave && { title: 'Follow the waves from the selected earthquake', key: 'W', run: toggleWave },
+    wave && { title: 'Stop the waves', key: 'W', run: () => showWave(null) },
     pinned.size > 0 && { title: 'Bring every earthquake back to the table', run: () => { for (const i of [...pinned.keys()]) recall(i); } },
     { title: view.stretch.target > 0.5 ? 'Show the true depth scale' : 'Stretch the outer 700\u00a0km to 3\u00d7', key: 'S', run: toggleScale },
     { title: view.cut ? 'Close the cutaway' : 'Open the cutaway', key: 'C', run: () => { view.cut = !view.cut; invalidate(); } },
@@ -634,5 +676,5 @@ async function loadFeed() {
 stateEl.querySelector('button').addEventListener('click', loadFeed);
 addEventListener('online', () => { if (document.documentElement.dataset.state === 'offline') loadFeed(); });
 // A small surface for tests and the capture harness; not used by the page itself.
-window.hypocentre = { perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || warming || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+window.hypocentre = { showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || warming || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });

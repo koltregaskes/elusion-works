@@ -231,3 +231,23 @@ kbd + kbd { margin-inline-start: 0; }
 .ramp span:first-of-type { translate: 0 0; } .ramp span:last-child { translate: -100% 0; text-align: end; white-space: nowrap; }
 .hint-touch { display: none; margin: 0; flex: 1 0 100%; color: var(--fg-2); font: 400 12px/1.35 var(--sans); }
 @media (max-width: 760px) { .ramp { inline-size: 100%; } .hint-touch { display: block; } }
+/* Wave replay: a button at the foot of the globe area, clear of the sphere. While it runs the button gives way to a
+   caption in the same place, with the clock, what the two lines are, and a way to stop. */
+.wave-btn, .wave-note { position: fixed; z-index: 3; inset-block-end: 14px; inset-inline-start: calc(32px + max(480px, (100vw - 32px) * 0.38)); border: 1px solid var(--line); border-radius: 10px; color: var(--fg-2); font: 400 12px/1.4 var(--sans); }
+.wave-btn[hidden], .wave-note[hidden] { display: none; }
+.wave-btn { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 0 12px; background: var(--panel); line-height: 1; cursor: pointer; transition: background-color 120ms ease-out, transform 120ms ease-out; }
+.wave-btn b { font-weight: 500; color: var(--fg); }
+.wave-btn:active, .wave-stop:active { transform: scale(0.97); } .wave-btn:focus-visible, .wave-stop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) { .wave-btn:hover { background: var(--panel-solid); } .wave-stop:hover { background: oklch(0.82 0.15 75 / 0.14); } }
+.wave-note { inline-size: 300px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 7px 12px; padding: 10px 12px 11px; background: var(--panel-solid); }
+.wave-clock { font: 500 15px/1 var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wave-key { display: inline-flex; align-items: center; gap: 6px; justify-self: end; white-space: nowrap; font-size: 11.5px; }
+.wave-key i { inline-size: 16px; block-size: 3px; border-radius: 2px; } .wave-key i.p { background: oklch(0.98 0.01 90); } .wave-key i.s { background: oklch(0.88 0.13 200); margin-inline-start: 8px; }
+.wave-say { grid-column: 1; grid-row: 2; min-block-size: 34px; }
+.wave-stop { grid-column: 2; grid-row: 2; justify-self: end; align-self: end; display: inline-flex; align-items: center; gap: 7px; min-block-size: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--fg); font: 500 12px/1 var(--sans); cursor: pointer; position: relative; transition: background-color 120ms ease-out, transform 120ms ease-out; }
+.wave-stop::before { content: ""; position: absolute; inset: -6px; }
+@media (max-width: 760px) {
+  .wave-btn, .wave-note { inset-block: 4px auto; inset-inline: 4px auto; }
+  .wave-btn { min-block-size: 28px; font-size: 10.5px; padding: 0 8px; border-radius: 8px; } .wave-btn::before { content: ""; position: absolute; inset: -8px -6px; } .wave-btn kbd, .wave-stop kbd { display: none; }
+  .wave-note { inline-size: 176px; grid-template-columns: 1fr; gap: 6px; padding: 8px 9px; font-size: 11px; background: oklch(0.17 0.018 265 / 0.92); } .wave-clock { font-size: 13px; } .wave-key { font-size: 10.5px; justify-self: start; } .wave-say { grid-column: 1; grid-row: auto; min-block-size: 31px; } .wave-stop { grid-column: 1; grid-row: auto; justify-self: start; }
+}

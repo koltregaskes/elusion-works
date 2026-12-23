@@ -73,6 +73,25 @@ vec3 surface(vec3 p, vec3 rd, float t) {
 
 // Screen-space widths are measured once, at the pixel centre, and reused by the extra samples taken at hard edges.
 float gW = 1e-3, gWkm = 1.0, gPx = 1e-3; bool gReuse = false;
+
+// Wave fronts from one earthquake, uWaveT seconds after it. A sketch of the timing, and the page says so: straight
+// paths at average speeds (P 10.4 km/s, S 6.2 km/s), measured in true distance whatever the depth scale on screen.
+// The one piece of physics kept exact in kind: S waves are shear waves and do not pass through the liquid outer core.
+uniform vec3 uWaveSrc; uniform float uWaveT;
+vec3 wave(vec3 c, vec3 p) {
+  if (uWaveT < 0.0) return c;
+  float q = length(p); vec3 b = p / max(q, 1e-5) * unwarp(q), ab = b - uWaveSrc;
+  float d = length(ab) * 6371.0, hw = max(2.2 * gPx * 6371.0, 26.0);
+  float dp = uWaveT * 10.4, ds = uWaveT * 6.2;
+  float along = clamp(-dot(uWaveSrc, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0), near = length(uWaveSrc + ab * along);
+  float open = smoothstep(0.5462, 0.5562, near); // 0 where the straight path crosses the liquid core
+  float fade = smoothstep(0.0, 60.0, uWaveT);
+  float fp = smoothstep(hw, hw * 0.35, abs(d - dp)), tp = exp(-max(dp - d, 0.0) / 520.0) * step(d, dp) * 0.16;
+  float fs = smoothstep(hw * 1.5, hw * 0.5, abs(d - ds)) * open, ts = exp(-max(ds - d, 0.0) / 380.0) * step(d, ds) * 0.20 * open;
+  c = mix(c, vec3(1.0, 0.98, 0.92), (fp * 0.92 + tp) * fade);
+  c = mix(c, vec3(0.40, 0.95, 1.0), (fs * 0.92 + ts) * fade);
+  return c;
+}
 vec3 face(vec3 p, int kind) {
   // The cut faces carry a fixed painted texture: lookups into a tiling noise map, the second warped by the first.
   vec2 fp = kind == 2 ? p.xy : p.zy;
@@ -134,7 +153,7 @@ vec3 shade(vec2 fc, out float depth, out float edge) {
   if (t >= 0.0) {
     vec3 p = ro + rd * t;
     if (!gReuse) gPx = wpx;
-    c = kind == 1 ? surface(p, rd, t) : face(p, kind);
+    c = wave(kind == 1 ? surface(p, rd, t) : face(p, kind), p);
     vec4 cp = uVP * vec4(p, 1.0); depth = cp.z / cp.w * 0.5 + 0.5;
     if (kind == 1) { if (uCut > 0.5 && min(p.z > -0.02 ? abs(p.x) : 9.0, p.x > -0.02 ? abs(p.z) : 9.0) < 4.0 * wpx) edge = 1.0; }
     else if (1.0 - length(p) < 5.0 * wpx || (kind == 2 ? abs(p.x) : abs(p.z)) < 4.0 * wpx) edge = 1.0;
@@ -406,6 +425,7 @@ export function createScene(canvas) {
   }
   const RIND = 700 / EARTH_KM, RIND3 = 3 * RIND;
   // Drawn radius for a depth in km; the same mapping as warp() in the shaders.
+  let waveState = null; // { lon, lat, km, t }: the earthquake whose wave fronts are drawn, and seconds since it
   const radius = km => { const r = 1 - km / EARTH_KM, s = RIND + (RIND3 - RIND) * cam.stretch; return r > 1 - RIND ? 1 - (1 - r) / RIND * s : r / (1 - RIND) * (1 - s); };
   const worldOf = (lon, lat, km) => { const u = unit(lon, lat), r = radius(km); return m3v(cam.rot, [u[0] * r, u[1] * r, u[2] * r]); };
   // The world ray under a CSS pixel.
@@ -447,6 +467,7 @@ export function createScene(canvas) {
     gl.useProgram(pr.p);
     gl.uniformMatrix4fv(pr.u.uVP, false, cam.vp); gl.uniformMatrix4fv(pr.u.uInvVP, false, cam.inv);
     gl.uniformMatrix3fv(pr.u.uRot, false, cam.rot); gl.uniform3fv(pr.u.uEye, cam.eye);
+    if (pr.u.uWaveT) { const w = waveState; gl.uniform1f(pr.u.uWaveT, w ? w.t : -1); if (w) { const u = unit(w.lon, w.lat), r = 1 - w.km / EARTH_KM; gl.uniform3fv(pr.u.uWaveSrc, m3v(cam.rot, [u[0] * r, u[1] * r, u[2] * r])); } }
     gl.uniform2f(pr.u.uRes, rw, rh); gl.uniform1f(pr.u.uCut, cam.cut); if (pr.u.uStretch) gl.uniform1f(pr.u.uStretch, cam.stretch); gl.uniform1f(pr.u.uPx, cam.px / rs);
     if (pr.u.uPxRatio) gl.uniform1f(pr.u.uPxRatio, cam.dpr * rs);
     if (pr.u.uDot) gl.uniform1f(pr.u.uDot, Math.min(1, Math.max(0.62, cam.radius / 400)) * (1 + 0.18 * cam.zoom));
@@ -496,6 +517,7 @@ export function createScene(canvas) {
     // only the selection changed therefore costs two copies and the points, not a new Earth.
     // On a slow renderer a new full-size base is drawn in `strips` horizontal bands, one per frame, over the last
     // small-scale picture, so no single frame has to wait for the whole Earth. Returns true while bands remain.
+    setWave(w) { waveState = w; },
     drawWorld(scale = 1, key = NaN, strips = 1) {
       key = key * 4 + epoch % 4; // NaN (no key given) never matches, so the base is redrawn
       const full = scale >= 0.999, t = full ? base() : target(scale);
