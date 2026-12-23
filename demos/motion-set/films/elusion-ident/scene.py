@@ -28,15 +28,16 @@ SIGN = 15.0                  # emission of the copper lock-up; what you see is a
 ROOM = 0.02                  # brightness of the room's glow at its brightest
 CHAMFER = 0.035              # width of the broken edge of a face
 GAP = 0.004                  # half-width of a fracture line
-BLOW = (-2.3, -1.25)         # where the glass was struck: below and left of the name, clear of it
-SPOKES = 13; ARC = 12        # cracks running out from the blow; straight pieces per curved crack
+BLOW = (-2.05, -1.1)          # where the glass was struck: below and left of the name, clear of it
+SPOKES = 17; ARC = 12        # cracks running out from the blow; straight pieces per curved crack
 AIM = (0.0, 0.25, 0.0)       # the point on the glass the camera looks at
 LOCKUP_ASPECT = 2160 / 4840  # height over width of the lock-up image lockup.py makes
 INK = (1.0, 1.0)            # the share of that image, each way, that the lock-up itself fills (with a little margin)
-REST = 0.38                  # how far out of plane the outer faces stay at rest
+NAME_REST = 0.011            # the faces under the name rest a hair out of plane too: it stays a reflection in broken glass
+REST = 0.26                  # how far out of plane the outer faces stay at rest
 FSTOP = 2.0                  # the cracks sit nearer than the reflection, so they go a little soft
-STAGGER = 3                  # frames between one ring of faces arriving and the next
-SOFTBOX = 2.2                # emission of the large soft slate light the glass reflects
+STAGGER = 2                  # frames between one ring of faces arriving and the next
+SOFTBOX = 1.7                # emission of the large soft slate light the glass reflects
 
 
 def lin(h):
@@ -56,7 +57,7 @@ def cells(seed):
         radii = [0.0]
         r = rg.uniform(0.35, 0.8)
         while r < 30.0:
-            radii.append(r); r *= rg.uniform(1.9, 3.0)
+            radii.append(r); r *= rg.uniform(1.6, 2.4)
         radii.append(60.0)
         for r0, r1 in zip(radii, radii[1:]):
             arc = np.linspace(a0, a1, ARC + 1)
@@ -109,20 +110,20 @@ def under_name(poly):
 
 def pose(d, tilt, lift, named):
     """Where a face sits when it disagrees by d."""
-    k = d if named else d + REST * (1.0 - abs(d)) * (1 if d >= 0 else -1)
-    return (0.02 * lift * k,), (MAX_TILT * 0.5 * tilt[0] * k, MAX_TILT * 0.5 * tilt[1] * k, 0.0)
+    k = d + NAME_REST * (1.0 - min(1.0, abs(d))) if named else d + REST * (1.0 - abs(d)) * (1 if d >= 0 else -1)
+    return (0.008 * lift * k,), (MAX_TILT * 0.5 * tilt[0] * k, MAX_TILT * 0.5 * tilt[1] * k, 0.0)
 
 
 def lags(cs):
     """Frames by which each face runs ahead of the timeline. The faces that carry the name arrive in
-    order outward from the blow, STAGGER frames apart, the farthest exactly on the beat; the faces
-    around them follow the same wave."""
-    dist = [float(np.hypot(c[0] - BLOW[0], c[1] - BLOW[1])) for c, _, _, _ in cs]
+    three groups outward from the blow, STAGGER frames apart; the farthest group is the largest and
+    lands exactly on the beat. The faces around them follow the same wave."""
+    dist = np.array([float(np.hypot(c[0] - BLOW[0], c[1] - BLOW[1])) for c, _, _, _ in cs])
     named = [under_name(poly) for _, poly, _, _ in cs]
-    order = sorted(set(round(d, 3) for d, n in zip(dist, named) if n))
-    rank = {d: i for i, d in enumerate(order)}; top = len(order) - 1
-    far = max(order) if order else 1.0
-    return [((top - rank[round(d, 3)]) * STAGGER if n else max(0.0, (far - d) / far) * top * STAGGER) for d, n in zip(dist, named)], named
+    nd = np.sort(dist[np.array(named)])
+    cut1, cut2 = nd[len(nd) // 4], nd[len(nd) // 2]          # a quarter, a quarter, then half of them on the beat
+    group = lambda d: 2 if d < cut1 else (1 if d < cut2 else 0)
+    return [float(group(d) * STAGGER) for d in dist], named
 
 
 def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.0, flash=1.0):
@@ -150,7 +151,7 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
     # from the point of the blow) catch the light as thin bright arcs.
     fr = bpy.data.materials.new("fracture"); fr.use_nodes = True
     fn = fr.node_tree; fb = fn.nodes["Principled BSDF"]
-    fb.inputs["Base Color"].default_value = lin(OBSIDIAN); fb.inputs["Roughness"].default_value = 0.09; fb.inputs["IOR"].default_value = 1.49
+    fb.inputs["Base Color"].default_value = lin(OBSIDIAN); fb.inputs["Roughness"].default_value = 0.045; fb.inputs["IOR"].default_value = 1.49
     ftc = fn.nodes.new("ShaderNodeTexCoord"); rings = fn.nodes.new("ShaderNodeTexWave"); rings.wave_type = "RINGS"
     rings.inputs["Scale"].default_value = 3.0; rings.inputs["Distortion"].default_value = 2.5; rings.inputs["Detail"].default_value = 2.0
     bump = fn.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.22; bump.inputs["Distance"].default_value = 0.02
@@ -166,7 +167,9 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.to_mesh(me); bm.free()
         ob = bpy.data.objects.new("face", me); sc.collection.objects.link(ob)
-        ob.data.materials.append(mat); ob.data.materials.append(fr)
+        own = mat.copy(); rr = own.node_tree.nodes["Map Range"]; q = 0.5 + 0.5 * lift
+        rr.inputs["To Min"].default_value = 0.002 + 0.004 * q; rr.inputs["To Max"].default_value = 0.006 + 0.008 * q
+        ob.data.materials.append(own); ob.data.materials.append(fr)
         bev = ob.modifiers.new("edge", "BEVEL"); bev.width = CHAMFER * (0.6 + 0.8 * abs(lift)) * (0.12 if named else 1.0); bev.segments = 2; bev.profile = 0.7
         bev.limit_method = "ANGLE"; bev.material = 1; bev.harden_normals = True
         z, rot = pose(dfun(lg), tilt, lift, named)
@@ -208,7 +211,7 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
         n.nodes.remove(node)
     out = n.nodes.new("ShaderNodeOutputMaterial"); mix = n.nodes.new("ShaderNodeMixShader"); tr = n.nodes.new("ShaderNodeBsdfTransparent")
     em = n.nodes.new("ShaderNodeEmission"); it = n.nodes.new("ShaderNodeTexImage"); it.image = img; it.extension = "CLIP"
-    bw = n.nodes.new("ShaderNodeRGBToBW"); mul = n.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = SIGN
+    bw = n.nodes.new("ShaderNodeRGBToBW"); mul = n.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = SIGN * (1.0 + 0.12 * (flash - 1.0))
     # copper with roll-off: the sign is lit from one side, so it runs from copper up to the brand's
     # lighter copper in a soft band, and falls away either side of it
     tcs = n.nodes.new("ShaderNodeTexCoord"); sxs = n.nodes.new("ShaderNodeSeparateXYZ"); cr = n.nodes.new("ShaderNodeValToRGB")
@@ -224,7 +227,7 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
     n.links.new(mix.outputs[0], out.inputs["Surface"])
     me.materials.append(lm)
     # the one light: a long soft strip, low and to the left, that the fracture edges catch
-    ld = bpy.data.lights.new("key", "AREA"); ld.shape = "RECTANGLE"; ld.size = 9.0; ld.size_y = 0.5; ld.energy = 1300.0 * flash
+    ld = bpy.data.lights.new("key", "AREA"); ld.shape = "RECTANGLE"; ld.size = 9.0; ld.size_y = 0.5; ld.energy = 2000.0 * flash
     ld.color = lin(COPPER_HI)[:3]
     lt = bpy.data.objects.new("key", ld); sc.collection.objects.link(lt)
     lt.location = (light_x, 5.5, 0.9); lt.rotation_euler = (Vector((0, 0.5, 0)) - Vector(lt.location)).to_track_quat("-Z", "Y").to_euler()

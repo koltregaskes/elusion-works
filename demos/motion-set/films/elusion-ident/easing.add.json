@@ -1,9 +1,23 @@
 {
   "_note": "Curves and springs this film adds to the set's lib/easing.json, in the same format. Nothing in the film moves on a curve that is not named here or there.",
   "bezier": {
-    "let-go":  [0.20, 0.70, 0.30, 1.0]
+    "let-go": [
+      0.2,
+      0.7,
+      0.3,
+      1.0
+    ],
+    "come-home": [
+      0.6,
+      0.0,
+      0.75,
+      0.75
+    ]
   },
   "spring": {
-    "agree":   {"stiffness": 2400.0, "damping": 44.0}
+    "agree": {
+      "stiffness": 2400.0,
+      "damping": 44.0
+    }
   }
 }

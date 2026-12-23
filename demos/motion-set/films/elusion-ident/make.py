@@ -15,7 +15,7 @@ import argparse, glob, hashlib, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); SET = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(SET, "lib")); sys.path.insert(0, HERE)
 OUT = os.path.join(SET, "out", "elusion-ident", "reflection")
-SAMPLES = 24
+SAMPLES = 32
 
 
 def master(frames, n, fps, out_mov):
