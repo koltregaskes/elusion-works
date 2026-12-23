@@ -1,6 +1,6 @@
 # News Atlas explainer
 
-About 45 seconds, no voice. One real day of machine-coded world news (GDELT, Tuesday 22 December
+About 49 seconds, no voice. One real day of machine-coded world news (GDELT, Tuesday 22 December
 2026, UTC) is drawn on a globe; the globe opens into one flat equal-area map; the eight busiest
 lines between countries leave the map and become the bars of one chart. Every line keeps its
 colour and is on screen from the frame it is drawn to the last frame.
@@ -29,7 +29,7 @@ and nothing is specific to Linux; it has not been run on macOS.
 
 - `data/build_fixture.py`, `data/fixture.json`, `data/sources.json`: the day reduced to counts; `--check` rebuilds and compares.
 - `timeline.py`: the one clock for picture and sound: shots, holds, cues.
-- `proj.py`, `geo.py`: one projection family (orthographic to oblique Hammer; Lambert azimuthal for the inset), coast and distance-to-coast fields.
+- `proj.py`, `geo.py`: one projection family (orthographic to oblique Hammer; Lambert azimuthal for the enlarged plate and its inset), coast and distance-to-coast fields; 1:10m coast and boundaries for the enlarged area only.
 - `scene.py`: every frame as a pure function of the frame number. `lettering.py`: shaped text, whole glyphs.
 - `sound.py`: synthesis; the rules that turn data into sound are stated at the top.
 - `review_atlas.py`: the measured floor for this film, on top of the set's `lib/review.py`. `tests/test_truth.py`: chart values recomputed from the fixture.
