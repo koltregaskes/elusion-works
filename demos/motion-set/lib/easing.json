@@ -1,0 +1,20 @@
+{
+  "_note": "Every easing used in the set is named here. Films refer to curves by name only. Bezier curves are CSS-style cubic-bezier control points; springs are damped harmonic oscillators (mass 1) evaluated analytically over a stated duration in seconds.",
+  "bezier": {
+    "glide":        [0.45, 0.0, 0.15, 1.0],
+    "settle-out":   [0.16, 1.0, 0.30, 1.0],
+    "gather-in":    [0.70, 0.0, 0.84, 0.0],
+    "drift":        [0.37, 0.0, 0.63, 1.0],
+    "rack":         [0.50, 0.0, 0.25, 1.0],
+    "sweep":        [0.30, 0.0, 0.25, 1.0],
+    "ritardando":   [0.05, 0.70, 0.10, 1.0],
+    "snap":         [0.90, 0.0, 0.10, 1.0],
+    "even":         [0.0, 0.0, 1.0, 1.0]
+  },
+  "spring": {
+    "seat":   {"stiffness": 420.0, "damping": 22.0},
+    "thread": {"stiffness": 260.0, "damping": 24.0},
+    "click":  {"stiffness": 900.0, "damping": 30.0},
+    "float":  {"stiffness": 60.0,  "damping": 11.0}
+  }
+}
