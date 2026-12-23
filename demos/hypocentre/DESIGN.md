@@ -152,6 +152,23 @@ With reduced motion nothing runs: each press shows a still four minutes on, and 
 replay is transient, like a card in flight, and is not written to the address. On a narrow screen the caption sits in
 the footer, so it covers no part of the globe.
 
+## The table as an instrument
+
+Three rules, each a check in `tools/test-signature.mjs`:
+
+- Nothing in the table is cut short. There is no network column; the panel is 42 per cent of the width, which fits the
+  longest place name on one line at 1440. Between a phone and a wide desk rows take two lines, and on a phone the
+  longest names take a third.
+- The list holds only events. When a row is sent to depth its place keeps that row's own figures in its own columns,
+  stepped back, with a hollow dot and an edge in its depth colour. No sentence stands in for it.
+- No control or note lies over a label on the section or over a card.
+
+The selected event stays in sight: when its row is scrolled out of the list a copy of its figures is held at the edge
+it left by, with an arrow, and a click or tap on it brings the row back.
+
+Labels on the section are one quiet style: light type with a soft dark edge and no plate. A depth figure hangs from
+its boundary by a hairline that starts on the line.
+
 ## An event that is not on the section
 
 After the Earth is turned, an event sent to depth can hang in the removed quarter, clear of both cut faces, with a face
