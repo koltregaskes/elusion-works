@@ -10,6 +10,8 @@ ok   [canvas 1440x900@1] the retry loads the list
 ok   [canvas 1440x900@1] an empty feed is told apart from a failed one
 ok   [canvas 1440x900@1] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
 ok   [canvas 1440x900@1] offline is named as such, and the list loads by itself when the connection returns
+ok   [canvas 1440x900@1] every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels
+ok   [canvas 1440x900@1] a surface ring is whole: each quarter around its centre holds its share of the ring
 ok   [canvas 1440x900@1] Shift with an arrow key turns the Earth 15 degrees and leaves the table cursor where it was
 ok   [canvas 1440x900@1] with reduced motion asked for, zoom, the depth scale and the turn to an event arrive within two frames
 ok   [canvas 1440x900@1] each row is drawn once at five scroll positions (no second copy left in the table texture)
@@ -44,6 +46,8 @@ ok   [canvas 1440x900@2] the retry loads the list
 ok   [canvas 1440x900@2] an empty feed is told apart from a failed one
 ok   [canvas 1440x900@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
 ok   [canvas 1440x900@2] offline is named as such, and the list loads by itself when the connection returns
+ok   [canvas 1440x900@2] every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels
+ok   [canvas 1440x900@2] a surface ring is whole: each quarter around its centre holds its share of the ring
 ok   [canvas 1440x900@2] Shift with an arrow key turns the Earth 15 degrees and leaves the table cursor where it was
 ok   [canvas 1440x900@2] with reduced motion asked for, zoom, the depth scale and the turn to an event arrive within two frames
 ok   [canvas 1440x900@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
@@ -75,6 +79,8 @@ ok   [canvas 390x844@2] the retry loads the list
 ok   [canvas 390x844@2] an empty feed is told apart from a failed one
 ok   [canvas 390x844@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
 ok   [canvas 390x844@2] offline is named as such, and the list loads by itself when the connection returns
+ok   [canvas 390x844@2] every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels
+ok   [canvas 390x844@2] a surface ring is whole: each quarter around its centre holds its share of the ring
 ok   [canvas 390x844@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [canvas 390x844@2] the card is the tagged row element itself, not a copy
 ok   [canvas 390x844@2] the element lives inside the canvas and is drawn by it
@@ -103,6 +109,8 @@ ok   [overlay 1440x900@1] the retry loads the list
 ok   [overlay 1440x900@1] an empty feed is told apart from a failed one
 ok   [overlay 1440x900@1] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
 ok   [overlay 1440x900@1] offline is named as such, and the list loads by itself when the connection returns
+ok   [overlay 1440x900@1] every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels
+ok   [overlay 1440x900@1] a surface ring is whole: each quarter around its centre holds its share of the ring
 ok   [overlay 1440x900@1] Shift with an arrow key turns the Earth 15 degrees and leaves the table cursor where it was
 ok   [overlay 1440x900@1] with reduced motion asked for, zoom, the depth scale and the turn to an event arrive within two frames
 ok   [overlay 1440x900@1] each row is drawn once at five scroll positions (no second copy left in the table texture)
@@ -135,6 +143,8 @@ ok   [overlay 1440x900@2] the retry loads the list
 ok   [overlay 1440x900@2] an empty feed is told apart from a failed one
 ok   [overlay 1440x900@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
 ok   [overlay 1440x900@2] offline is named as such, and the list loads by itself when the connection returns
+ok   [overlay 1440x900@2] every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels
+ok   [overlay 1440x900@2] a surface ring is whole: each quarter around its centre holds its share of the ring
 ok   [overlay 1440x900@2] Shift with an arrow key turns the Earth 15 degrees and leaves the table cursor where it was
 ok   [overlay 1440x900@2] with reduced motion asked for, zoom, the depth scale and the turn to an event arrive within two frames
 ok   [overlay 1440x900@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
@@ -164,6 +174,8 @@ ok   [overlay 390x844@2] the retry loads the list
 ok   [overlay 390x844@2] an empty feed is told apart from a failed one
 ok   [overlay 390x844@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
 ok   [overlay 390x844@2] offline is named as such, and the list loads by itself when the connection returns
+ok   [overlay 390x844@2] every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels
+ok   [overlay 390x844@2] a surface ring is whole: each quarter around its centre holds its share of the ring
 ok   [overlay 390x844@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [overlay 390x844@2] the card is the tagged row element itself, not a copy
 ok   [overlay 390x844@2] the element is an ordinary element outside any canvas
@@ -181,4 +193,4 @@ ok   [overlay 390x844@2] Escape returns the same element to its row, hit-testabl
 ok   [overlay 390x844@2] the card was really painted where it was hit-tested
 ok   [overlay 390x844@2] no console or page errors
 
-182/182 checks passed
+194/194 checks passed
