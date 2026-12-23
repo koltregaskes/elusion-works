@@ -230,8 +230,14 @@ function step(now) {
   const want = scene.radius(Math.max(0, cursor >= 0 ? store.depth[cursor] : 0));
   if (Math.abs(want - focusR) > 1e-5) { focusR += (want - focusR) * (1 - Math.exp(-dt * 13)); if (z > 0.01) moving = true; } else focusR = want;
   const f = k * focusR;
-  scene.setCamera({ w: view.w, h: view.h, dpr: view.dpr, q: view.q, zoom: z, focus: [TARGET[0] * f, TARGET[1] * f, TARGET[2] * f], view: view.layout.globe, cut: view.cut, stretch: view.stretch.x });
+  scene.setCamera({ w: view.w, h: view.h, dpr: view.dpr, q: view.q, zoom: z, focus: [TARGET[0] * f, TARGET[1] * f, TARGET[2] * f], view: zoomView(k), cut: view.cut, stretch: view.stretch.x });
   return moving;
+}
+// Zoomed in, the core lies to the left of the focus. Where the table stands on that side the focus moves right, so the
+// table does not come to sit over the core.
+function zoomView(k) {
+  const g = view.layout.globe, L = view.layout.desk;
+  return L.x + L.w < g.cx ? { cx: g.cx + k * g.radius * 0.6, cy: g.cy, radius: g.radius } : g;
 }
 function cardRect(p) {
   const a = scene.project(scene.worldOf(store.lon[p.i], store.lat[p.i], store.depth[p.i]));
