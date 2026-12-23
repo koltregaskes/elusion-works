@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Hypocentre: every earthquake at its true depth | Elusion Works</title>
+<meta name="description" content="A seismologist's desk. A dense, keyboard-first earthquake table drawn inside a cutaway Earth: pull a row and the same live element goes to its true depth." />
+<meta name="theme-color" content="#07080d" />
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
+<link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<canvas id="stage" content="drawable" aria-label="Cutaway globe of the Earth showing earthquakes at their true depth. Drag to turn it, scroll to zoom."></canvas>
+<div class="frame" aria-hidden="true"><div class="slot-desk" id="slotDesk"></div><div class="slot-globe" id="slotGlobe"></div></div>
+<main id="desk" class="desk" aria-label="Hypocentre">
+  <header class="desk-head">
+    <h1 class="mark">Hypocentre</h1>
+    <p class="feed" id="feed"><span class="skeleton" style="inline-size:22ch"></span></p>
+  </header>
+  <div class="grid" role="grid" id="grid" aria-label="Earthquakes" aria-rowcount="0">
+    <div class="cols" role="row" aria-rowindex="1">
+      <span role="columnheader" class="c-time">Time <abbr title="Coordinated Universal Time">UTC</abbr></span>
+      <span role="columnheader" class="c-mag">Mag</span>
+      <span role="columnheader" class="c-depth">Depth</span>
+      <span role="columnheader" class="c-place">Place</span>
+      <span role="columnheader" class="c-net">Net</span>
+    </div>
+    <div class="scroller" id="scroller" role="rowgroup" tabindex="-1"><div class="rows" id="rows" role="presentation"></div></div>
+  </div>
+  <footer class="desk-foot">
+    <div class="ramp" id="ramp" aria-label="Depth colour scale"><i></i><span>0</span><span>70</span><span>300</span><span>700&nbsp;km</span></div>
+    <p class="hint"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> send to depth <kbd>Esc</kbd> recall</p>
+  </footer>
+</main>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,288 @@
+// Hypocentre: state, the event table, and the two presenters that put live rows into the 3D scene.
+import { createScene, depthColour, DEPTH_RAMP, CAM_DIR } from './scene.js';
+import { Spring, unit, cross, dot, norm, qmul, qnorm, qaxis, qbasis, slerp, qangle, m3v, qmat3, RAD, EARTH_KM } from './math.js';
+import { occluded } from './solid.js';
+
+const $ = id => document.getElementById(id);
+const canvas = $('stage'), desk = $('desk'), rowsEl = $('rows'), scroller = $('scroller'), grid = $('grid');
+const params = new URLSearchParams(location.search);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const css = (r, g, b) => `rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)})`;
+document.documentElement.style.setProperty('--ramp', `linear-gradient(90deg, ${DEPTH_RAMP.map(s => `${css(s[1], s[2], s[3])} ${(Math.sqrt(s[0] / 700) * 100).toFixed(1)}%`).join(', ')})`);
+
+const scene = createScene(canvas);
+// HTML-in-Canvas: the desk becomes a child of the canvas and is drawn by WebGL. Without it the desk stays an ordinary element on top.
+const HIC = !!scene && params.get('hic') !== '0' && typeof scene.gl.texElementSubImage2D === 'function' && typeof canvas.updateElementGeometry === 'function';
+document.documentElement.dataset.mode = HIC ? 'canvas' : 'overlay';
+if (HIC) { desk.setAttribute('drawable', ''); canvas.appendChild(desk); }
+
+// ---------- state ----------
+const store = { n: 0, id: [], time: null, mag: null, depth: null, lon: null, lat: null, place: [], net: [], meta: null };
+const subduction = []; // [lonA, latA, lonB, latB] for choosing a section across the nearest trench
+const view = { q: [0, 0, 0, 1], qTarget: null, zoom: new Spring(0, { stiffness: 220 }), cut: params.get('cut') !== '0', layout: null, dpr: 1, w: 1, h: 1 };
+const rows = []; // row element per event index
+const pinned = new Map(); // event index -> { el, gap, t: Spring, from, tex, tw, th, w, h }
+let cursor = -1, states = new Float32Array(0), lastT = 0, dirty = true, deskTex = null, deskTexSize = [0, 0];
+
+const SECTION_ANGLE = 20 * RAD;
+const TARGET = norm([Math.cos(SECTION_ANGLE), Math.sin(SECTION_ANGLE), 0.004]);
+const camRight = norm(cross([0, 1, 0], CAM_DIR)), camUp = cross(CAM_DIR, camRight);
+
+// ---------- formatting ----------
+const NBSP = '\u00a0', MINUS = '\u2212';
+const fmtTime = ms => new Date(ms).toISOString().slice(11, 19);
+const fmtMag = m => Number.isFinite(m) ? m.toFixed(1).replace('-', MINUS) : '\u2013';
+const fmtDepth = km => (Math.abs(km) < 100 ? km.toFixed(1) : km.toFixed(0)).replace('-', MINUS);
+const isDefaultDepth = km => km === 10 || km === 33 || km === 35 || km === 5;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+// ---------- data ----------
+function ingest(doc) {
+  const f = doc.features.filter(x => x && x.geometry && Array.isArray(x.geometry.coordinates) && Number.isFinite(x.geometry.coordinates[2]));
+  const n = store.n = f.length;
+  store.time = new Float64Array(n); store.mag = new Float32Array(n); store.depth = new Float32Array(n); store.lon = new Float32Array(n); store.lat = new Float32Array(n);
+  store.id = []; store.place = []; store.net = []; store.meta = doc.metadata || {};
+  f.forEach((x, i) => {
+    const p = x.properties || {}, c = x.geometry.coordinates;
+    store.id[i] = String(x.id); store.time[i] = p.time; store.mag[i] = p.mag == null ? NaN : p.mag; store.depth[i] = c[2]; store.lon[i] = c[0]; store.lat[i] = c[1];
+    store.place[i] = p.place || 'Unnamed location'; store.net[i] = p.net || '';
+  });
+  states = new Float32Array(n);
+}
+
+function buildRows() {
+  rowsEl.textContent = ''; rows.length = 0;
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < store.n; i++) {
+    const r = el('div', 'row'); r.id = 'ev-' + store.id[i]; r.setAttribute('role', 'row'); r.setAttribute('aria-rowindex', i + 2); r.tabIndex = i === 0 ? 0 : -1; r.dataset.i = i;
+    r.style.top = `calc(var(--row) * ${i})`;
+    const km = store.depth[i], col = css(...depthColour(km)); r.style.setProperty('--d', col);
+    const t = el('span', 'c-time', fmtTime(store.time[i])); t.setAttribute('role', 'gridcell');
+    const m = el('span', 'c-mag' + (store.mag[i] >= 5 ? ' big' : ''), fmtMag(store.mag[i])); m.setAttribute('role', 'gridcell');
+    const d = el('span', 'c-depth'); d.setAttribute('role', 'gridcell'); d.append(el('span', isDefaultDepth(km) ? 'fixed' : '', fmtDepth(km) + NBSP + 'km'), el('i'));
+    if (isDefaultDepth(km)) d.title = 'A round default depth. The network probably assigned it because the data could not resolve one.';
+    const p = el('span', 'c-place', store.place[i]); p.setAttribute('role', 'gridcell');
+    const nt = el('span', 'c-net', store.net[i]); nt.setAttribute('role', 'gridcell');
+    r.append(t, m, d, p, nt); frag.append(r); rows[i] = r;
+  }
+  rowsEl.style.height = `calc(var(--row) * ${store.n})`;
+  rowsEl.append(frag); grid.setAttribute('aria-rowcount', store.n + 1);
+  const meta = store.meta, fixture = /^fixture:/.test(meta.url || '');
+  const feed = $('feed'); feed.textContent = '';
+  feed.append(el('b', '', `${store.n.toLocaleString('en-GB')} events`), `${NBSP}\u00b7 past day`);
+  if (fixture) { const tag = el('span', 'tag', 'Fixture'); tag.title = 'Synthetic events in the real feed format, for development. Not real earthquakes.'; feed.append(tag); }
+}
+
+// ---------- layout ----------
+function measure() {
+  const d = $('slotDesk').getBoundingClientRect(), g = $('slotGlobe').getBoundingClientRect();
+  view.w = innerWidth; view.h = innerHeight; view.dpr = Math.min(devicePixelRatio || 1, 2);
+  view.layout = { desk: { x: Math.round(d.left), y: Math.round(d.top), w: Math.round(d.width), h: Math.round(d.height) }, globe: { cx: g.left + g.width / 2, cy: g.top + g.height / 2, radius: Math.min(g.width, g.height) * 0.45 } };
+  canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
+  const L = view.layout.desk;
+  desk.style.width = L.w + 'px'; desk.style.height = L.h + 'px';
+  if (!HIC) { desk.style.left = L.x + 'px'; desk.style.top = L.y + 'px'; }
+  invalidate();
+}
+
+// ---------- camera targets ----------
+function sectionBearing(i) {
+  // Cut across the nearest trench if there is one within about 700 km, otherwise east to west.
+  const lon = store.lon[i], lat = store.lat[i]; let best = 7, bearing = 90;
+  for (const s of subduction) {
+    const mx = (s[0] + s[2]) / 2, my = (s[1] + s[3]) / 2, dx = ((mx - lon + 540) % 360 - 180) * Math.cos(lat * RAD), dy = my - lat, d = Math.hypot(dx, dy);
+    if (d < best) { best = d; bearing = Math.atan2((s[2] - s[0]) * Math.cos(my * RAD), s[3] - s[1]) / RAD + 90; }
+  }
+  return bearing;
+}
+function targetFor(i) {
+  const e = unit(store.lon[i], store.lat[i]), pole = [0, 1, 0], k = dot(pole, e);
+  const north = norm([pole[0] - k * e[0], pole[1] - k * e[1], pole[2] - k * e[2]]), east = cross(north, e);
+  let tw = [-Math.sin(SECTION_ANGLE), Math.cos(SECTION_ANGLE), 0]; const kk = dot(tw, TARGET); tw = norm([tw[0] - kk * TARGET[0], tw[1] - kk * TARGET[1], tw[2] - kk * TARGET[2]]);
+  const cw = cross(TARGET, tw);
+  // The same section plane can be reached two ways round. Take the one that leaves north nearer the top and the viewer.
+  let best = null, score = -Infinity;
+  for (const flip of [0, 180]) {
+    const b = (sectionBearing(i) + flip) * RAD;
+    const be = norm([north[0] * Math.cos(b) + east[0] * Math.sin(b), north[1] * Math.cos(b) + east[1] * Math.sin(b), north[2] * Math.cos(b) + east[2] * Math.sin(b)]), ce = cross(e, be);
+    // R = W * E^T, columns of W are the world targets, columns of E the Earth-frame vectors.
+    const col = j => [TARGET[0] * e[j] + tw[0] * be[j] + cw[0] * ce[j], TARGET[1] * e[j] + tw[1] * be[j] + cw[1] * ce[j], TARGET[2] * e[j] + tw[2] * be[j] + cw[2] * ce[j]];
+    const q = qnorm(qbasis(col(0), col(1), col(2))), up = m3v(qmat3(q), pole), sc = up[1] * 0.8 + up[2] * 0.6;
+    if (sc > score) { score = sc; best = q; }
+  }
+  return best;
+}
+
+// ---------- selection ----------
+function setCursor(i, { focus = true, scroll = true } = {}) {
+  if (i < 0 || i >= store.n) return;
+  if (cursor >= 0) { rows[cursor].tabIndex = -1; rows[cursor].removeAttribute('aria-selected'); }
+  cursor = i; const r = rows[i]; r.tabIndex = 0; r.setAttribute('aria-selected', 'true');
+  if (focus) r.focus({ preventScroll: true });
+  if (scroll && !pinned.has(i)) {
+    const h = r.offsetHeight, top = i * h;
+    if (top < scroller.scrollTop) scroller.scrollTop = top; else if (top + h > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = top + h - scroller.clientHeight;
+  }
+  refreshStates(); invalidate();
+}
+function refreshStates() {
+  states.fill(0); if (cursor >= 0) states[cursor] = 1; for (const i of pinned.keys()) states[i] = 2;
+  scene.setStates(states);
+}
+
+function pull(i, { animate = true } = {}) {
+  if (pinned.has(i)) return;
+  const r = rows[i], b = r.getBoundingClientRect();
+  const gap = el('div', 'gap'); gap.style.top = r.style.top; gap.style.setProperty('--d', r.style.getPropertyValue('--d')); gap.setAttribute('aria-hidden', 'true');
+  gap.append(el('i'), `at ${fmtDepth(store.depth[i])}${NBSP}km`);
+  rowsEl.append(gap);
+  const p = { i, el: r, gap, t: new Spring(0, { stiffness: 210, damping: 0.86 }), from: { x: b.left, y: b.top }, tex: null, tw: 0, th: 0, w: 0, h: 0, hidden: false, flip: false };
+  r.classList.add('is-out');
+  if (HIC) r.setAttribute('drawable', ''); else { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
+  p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1);
+  pinned.set(i, p);
+  view.qTarget = targetFor(i); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; }
+  refreshStates(); invalidate();
+}
+function recall(i) {
+  const p = pinned.get(i); if (!p) return;
+  p.el.classList.remove('is-out', 'flip'); p.el.removeAttribute('drawable'); p.el.removeAttribute('style');
+  p.el.style.top = `calc(var(--row) * ${i})`; p.el.style.setProperty('--d', css(...depthColour(store.depth[i])));
+  if (HIC) canvas.clearElementGeometry?.(p.el);
+  p.gap.remove(); if (p.tex) scene.gl.deleteTexture(p.tex);
+  pinned.delete(i); refreshStates(); invalidate();
+}
+
+// ---------- drawing ----------
+function invalidate() { dirty = true; if (HIC) canvas.requestPaint(); else if (!raf) raf = requestAnimationFrame(frame); }
+let raf = 0;
+
+function step(now) {
+  const dt = Math.min(0.05, lastT ? (now - lastT) / 1000 : 0.016); lastT = now; let moving = false;
+  if (view.qTarget) {
+    view.q = slerp(view.q, view.qTarget, 1 - Math.exp(-dt * 13));
+    if (qangle(view.q, view.qTarget) < 2e-4) { view.q = view.qTarget; view.qTarget = null; } else moving = true;
+  }
+  if (!view.zoom.settled) { view.zoom.step(dt); moving = true; }
+  for (const p of pinned.values()) if (!p.t.settled) { p.t.step(dt); moving = true; }
+  const z = view.zoom.x, s = Math.min(1, Math.max(0, z / 1.6)), k = s * s * (3 - 2 * s) * 0.93;
+  scene.setCamera({ w: view.w, h: view.h, dpr: view.dpr, q: view.q, zoom: z, focus: [TARGET[0] * k, TARGET[1] * k, TARGET[2] * k], view: view.layout.globe, cut: view.cut });
+  return moving;
+}
+function cardRect(p) {
+  const a = scene.project(scene.worldOf(store.lon[p.i], store.lat[p.i], store.depth[p.i]));
+  const t = p.t.x, snap = v => Math.round(v * view.dpr) / view.dpr;
+  // The card sits to the right of its hypocentre unless that would leave the viewport; then it flips to the left.
+  const flip = p.flip ? a.x - p.w > 8 && a.x + p.w > view.w - 24 : a.x + p.w > view.w - 8 && a.x - p.w > 8;
+  if (flip !== p.flip) { p.flip = flip; p.el.classList.toggle('flip', flip); }
+  const tx = flip ? a.x - p.w : a.x;
+  return { x: snap(p.from.x + (tx - p.from.x) * t), y: snap(p.from.y + (a.y - p.h / 2 - p.from.y) * t), w: p.w, h: p.h, dist: a.dist, t };
+}
+
+function uploadElement(target, e) {
+  const gl = scene.gl, size = canvas.getElementImageDefaultSize(e), w = Math.max(1, Math.ceil(size.width)), h = Math.max(1, Math.ceil(size.height));
+  if (!target.tex || target.tw !== w || target.th !== h) {
+    if (target.tex) gl.deleteTexture(target.tex);
+    target.tex = scene.createTexture(); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h); target.tw = w; target.th = h;
+  }
+  gl.bindTexture(gl.TEXTURE_2D, target.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, e);
+}
+const deskTarget = { tex: null, tw: 0, th: 0 };
+
+function paint(changed) {
+  const moving = step(performance.now());
+  if (HIC) {
+    const set = changed ? new Set(changed) : null;
+    try { if (!deskTarget.tex || !set || set.has(desk)) uploadElement(deskTarget, desk); } catch (err) { /* no snapshot yet; the next paint has one */ }
+    for (const p of pinned.values()) { try { if (!p.tex || !set || set.has(p.el)) uploadElement(p, p.el); } catch (err) { /* first frame after becoming drawable */ } }
+  }
+  scene.drawWorld();
+  const L = view.layout.desk;
+  if (HIC && deskTarget.tex) {
+    scene.drawHtml(deskTarget.tex, L);
+    canvas.updateElementGeometry(desk, { canvasTransform: new DOMMatrix().translate(L.x, L.y) });
+  }
+  for (const p of pinned.values()) {
+    p.w = p.el.offsetWidth; p.h = p.el.offsetHeight;
+    const r = cardRect(p), world = scene.worldOf(store.lon[p.i], store.lat[p.i], store.depth[p.i]);
+    p.hidden = r.t > 0.98 && occluded(scene.cam.eye, world, view.cut);
+    if (HIC) {
+      if (p.tex) scene.drawHtml(p.tex, r, { planeZ: r.t > 0.98 && view.cut ? world[2] : null });
+      canvas.updateElementGeometry(p.el, { canvasTransform: new DOMMatrix().translate(r.x, r.y) });
+    } else {
+      p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = p.hidden ? '0' : '1'; p.el.style.pointerEvents = p.hidden ? 'none' : '';
+    }
+  }
+  dirty = false;
+  if (moving) invalidate();
+}
+function frame() { raf = 0; paint(null); }
+if (HIC) canvas.onpaint = e => paint(e.changedElements);
+
+// ---------- input ----------
+desk.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const page = Math.max(1, Math.floor(scroller.clientHeight / (rows[0]?.offsetHeight || 30)) - 1);
+  const move = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1, PageDown: page, PageUp: -page }[e.key];
+  if (move) { setCursor(Math.min(store.n - 1, Math.max(0, (cursor < 0 ? -1 : cursor) + move))); e.preventDefault(); }
+  else if (e.key === 'Home') { setCursor(0); e.preventDefault(); }
+  else if (e.key === 'End') { setCursor(store.n - 1); e.preventDefault(); }
+  else if ((e.key === 'Enter' || e.key === ' ') && cursor >= 0) { pinned.has(cursor) ? recall(cursor) : pull(cursor, { animate: false }); e.preventDefault(); }
+  else if (e.key === 'Escape') { if (cursor >= 0 && pinned.has(cursor)) recall(cursor); else for (const i of [...pinned.keys()]) recall(i); e.preventDefault(); }
+});
+addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.key === 'c') { view.cut = !view.cut; invalidate(); }
+  else if (e.key === '+' || e.key === '=') { view.zoom.target = Math.min(4.5, view.zoom.target + 0.5); invalidate(); }
+  else if (e.key === '-' || e.key === '_') { view.zoom.target = Math.max(0, view.zoom.target - 0.5); invalidate(); }
+});
+rowsEl.addEventListener('click', e => { const r = e.target.closest('.row'); if (r) setCursor(+r.dataset.i, { scroll: false }); });
+rowsEl.addEventListener('dblclick', e => { const r = e.target.closest('.row'); if (r) { const i = +r.dataset.i; pinned.has(i) ? recall(i) : pull(i); } });
+rowsEl.addEventListener('focusin', e => { const r = e.target.closest?.('.row'); if (r && +r.dataset.i !== cursor) setCursor(+r.dataset.i, { focus: false }); });
+
+// Turning the globe: the surface follows the pointer; any drag cancels a rotation in flight.
+let drag = null;
+canvas.addEventListener('pointerdown', e => { if (e.target !== canvas) return; canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, moved: 0 }; view.qTarget = null; });
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+  const k = 1 / (view.layout.globe.radius * Math.pow(2, view.zoom.x));
+  view.q = qnorm(qmul(qmul(qaxis(camUp, dx * k), qaxis(camRight, dy * k)), view.q)); invalidate();
+});
+const endDrag = e => { if (!drag) return; const wasClick = drag.moved < 4; drag = null; if (wasClick) pick(e.clientX, e.clientY); };
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', () => { drag = null; });
+canvas.addEventListener('wheel', e => { if (e.target !== canvas) return; e.preventDefault(); view.zoom.target = Math.min(4.5, Math.max(0, view.zoom.target - e.deltaY * 0.0022)); invalidate(); }, { passive: false });
+
+function pick(x, y) {
+  let best = -1, bd = 14 * 14;
+  for (let i = 0; i < store.n; i++) {
+    for (const km of [store.depth[i], 0]) {
+      const w = scene.worldOf(store.lon[i], store.lat[i], km), p = scene.project(w), d = (p.x - x) ** 2 + (p.y - y) ** 2;
+      if (d < bd && !occluded(scene.cam.eye, km ? w : [w[0] * 1.002, w[1] * 1.002, w[2] * 1.002], view.cut)) { bd = d; best = i; }
+    }
+  }
+  if (best >= 0) setCursor(best);
+}
+
+// ---------- boot ----------
+async function boot() {
+  measure(); new ResizeObserver(measure).observe(document.documentElement);
+  const [feed, lines, map] = await Promise.all([
+    fetch(params.get('feed') || 'data/fixture/all_day.geojson').then(r => r.json()),
+    fetch('data/lines.bin').then(r => r.arrayBuffer()),
+    fetch('data/earth.png').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
+  ]);
+  scene.setMap(map); scene.setLines(lines);
+  const dv = new DataView(lines), n = dv.getUint32(4, true); let o = 8 + n * 4;
+  for (let i = 0; i < n; i++) { const kind = dv.getUint8(8 + i * 4), cnt = dv.getUint16(10 + i * 4, true);
+    if (kind === 1) for (let j = 0; j < cnt - 1; j++) subduction.push([0, 2, 4, 6].map(k => dv.getInt16(o + j * 4 + k, true) / 32767 * 180));
+    o += cnt * 4; }
+  ingest(feed); buildRows(); scene.setPoints(store.lon, store.lat, store.depth, store.mag); refreshStates();
+  // Start looking at the western Pacific, where the deepest slabs are.
+  view.q = qnorm(qmul(qaxis([1, 0, 0], 8 * RAD), qaxis([0, 1, 0], -(150 + 64) * RAD)));
+  document.documentElement.dataset.ready = '1'; invalidate();
+}
+// A small surface for tests and the capture harness; not used by the page itself.
+window.hypocentre = { store, view, pinned, rows, scene, pull, recall, setCursor, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });
