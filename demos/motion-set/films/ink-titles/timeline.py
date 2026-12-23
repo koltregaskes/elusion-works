@@ -47,7 +47,8 @@ LINE_RUN = (480, 516)                # the lower border runs out to both edges o
 SHRINK = (500, 604)                  # the page falls away to a point on that line
 FLOOD = (508, 610)                   # colour floods from the line: it is the horizon
 WORLD_INK = (524, 616)               # the far viaduct inks itself outward from the walker
-MOON = (536, 648)                    # the moon clears the horizon
+LAMPS = (536, 648)                   # lamps come on along the viaduct, outward from the walker
+TITLE_BOX_ON = 602                   # the title's box is ruled: two sides, four sides, then its ground
 TITLE_LETTERS = (610, 640)           # letters land whole, one every two frames
 TITLE_ON = 640                       # the title is complete on the downbeat of bar 9
 HOLD = (696, 719)                    # dead still: every frame identical to frame 696
@@ -92,4 +93,4 @@ cue(TITLE_ON, "impact")
 cue(TITLE_ON, "chord", length=DURATION - TITLE_ON)
 
 EVENTS = sorted(set([160, 400, CARD1[0], CARD1[0] + 2, CARD1[0] + 4, CARD1[0] + 8, CARD1[1] + 1, CARD2[0], CARD2[0] + 2, CARD2[0] + 4, CARD2[0] + 8, CARD2[1] + 1]
-                    + list(range(TITLE_LETTERS[0], TITLE_ON + 1, 2))))
+                    + [TITLE_BOX_ON, TITLE_BOX_ON + 2, TITLE_BOX_ON + 4] + list(range(TITLE_LETTERS[0], TITLE_ON + 1, 2))))

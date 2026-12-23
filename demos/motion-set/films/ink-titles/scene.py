@@ -2,7 +2,7 @@
 
     python scene.py -- --quality final --frames 0-719 --scale 100 --out DIR [--jobs 4]
 
-Layers and their clocks: the camera, the page transform, the sky and the moon move on every frame
+Layers and their clocks: the camera, the page transform and the sky move on every frame
 (ones). Everything drawn by the pen (line boil, the walker, drawn-on reveals, type reveals) reads
 T.drawn(frame) and so changes only every second frame (twos). --freeze camera|drawn holds one of
 the two clocks still so the other can be counted on its own."""
@@ -59,11 +59,12 @@ def solids(kind):
         if kind == "near":
             _W[kind] = world.viaduct(-5, 10) + world.viaduct_far(11, 64, detail=True) + world.far_strip(64.5 * world.BAY, 420 * world.BAY)
         elif kind == "far":
-            _W[kind] = world.viaduct_far(-110, 60) + world.far_strip(-520 * world.BAY, -110.5 * world.BAY)
+            _W[kind] = (world.viaduct(-14, 8) + world.arch_wall(8) + world.viaduct_far(9, 30, detail=True) + world.viaduct_far(31, 60)
+                         + world.far_strip(60.5 * world.BAY, 560 * world.BAY))   # full drawing near the camera, thinning by rule to one held tone
         elif kind == "refl":
             _W[kind] = [world.mirror(s_) for s_ in solids("near") if s_.name.startswith(("but", "wall", "fb", "fw"))]
         elif kind == "refl_far":
-            _W[kind] = [world.mirror(s_) for s_ in solids("far") if s_.name.startswith(("fb", "fw")) and abs(s_.tags["bay"]) < 70]
+            _W[kind] = [world.mirror(s_) for s_ in solids("far") if s_.name.startswith(("fb", "fw", "but", "wall")) and s_.tags["bay"] < 70]
         elif kind == "clouds":
             cl = []
             for i in range(46):
@@ -123,15 +124,21 @@ def cam_outside(f):
 LINE_Y = 790.0
 
 
+END = dict(back=2300.0, off=700.0, eye=24.0, yaw=12.0, fov=27.0, sky=0.3)
+
+
 def cam_world(f):
+    """The wide view looks down the line of the viaduct: its vanishing point is inside the frame, so the
+    horizon runs clear to one side of it and the near piers stand tall on the other."""
     ff = min(fc(f), T.HOLD[0])
     e = seg(ff, T.SHRINK[0], T.HOLD[0], "ritardando")
     xw = WALK_X0 + SPEED * 400 / T.FPS
-    pos = np.array([xw + 2900.0, 64.0, 3900.0]) + np.array([90.0, 6.0, 190.0]) * (e - 1.0)
-    fov = 27.0
+    pos = np.array([xw - END["back"], END["eye"], END["off"]]) + np.array([-60.0, 4.0, 40.0]) * (e - 1.0)
+    fov = END["fov"]
     focal = (H / 2) / math.tan(math.radians(fov) / 2)
     pitch = math.atan((LINE_Y - H / 2) / focal)
-    d = np.array([xw - 1500.0 - (xw + 2900.0), 0.0, -3900.0]); d /= np.linalg.norm(d)
+    yaw = math.radians(END["yaw"])
+    d = np.array([math.cos(yaw), 0.0, -math.sin(yaw)])   # the way the walker is going: the sunlit faces of the piers are towards us
     return ink.Cam(pos, pos + d * math.cos(pitch) + np.array([0, 1.0, 0]) * math.sin(pitch), fov=fov)
 
 
@@ -417,22 +424,14 @@ def shot_world(page, bg, f):
     kf = seg(ff, T.FLOOD[0], T.FLOOD[1], "glide")
     if ff >= T.FLOOD[0]:
         k = max(kf, 1e-3)
-        bg[:] = sky.gradient(cw, scale=k)             # the sky rises out of the line band by band; no colour ever fades
-    else:
+        bg[:] = sky.gradient(cw, scale=k * END["sky"])  # the sky rises out of the line band by band; no colour ever fades.
+    else:                                             # It stops low: a strip of last light under a large dark sky.
         bg[:] = NIGHT.astype(np.float32)
     if ff >= T.FLOOD[0]:
         draw_stars(page, cw, amount=seg(d, T.FLOOD[0] + 20, T.FLOOD[1], "even"))
-        # the moon clears the horizon at the vanishing point
-        em = seg(ff, T.MOON[0], T.MOON[1], "moonrise")
-        R = 285.0
-        mx, my = 1330.0, LINE_Y + R + 30 - em * (R * 1.50)
         if kf > 0.35:
-            draw_clouds(page, cw, amount=seg(d, T.FLOOD[0] + 36, T.FLOOD[1], "even"), k=kf)
-        if em > 0:
-            draw_moon(page, mx, my, R)
+            draw_clouds(page, cw, amount=0.45 * seg(d, T.FLOOD[0] + 36, T.FLOOD[1], "even"), k=kf * END["sky"])
         draw_sea(page, cw, k=max(kf, 1e-3), waves=False, refl="refl_far" if d >= T.WORLD_INK[1] else None)
-        if kf > 0.5:
-            glitter(page, mx, d, kf)
     # the line: it was the border of a panel, and it is the horizon
     if ff >= T.LINE_ANT[0]:
         x0, _ = to_screen(xf if ff < T.SHRINK[0] else page_xf(T.SHRINK[0]), 0, 1080)
@@ -448,8 +447,14 @@ def shot_world(page, bg, f):
         r = ease("gather-in", min(1.0, (d - T.WORLD_INK[0]) / float(T.WORLD_INK[1] - T.WORLD_INK[0])))
         iw = walker_x(400) / world.BAY
         near_n = 2 + r * 60; far_n = 2 + r * 640
-        items = [s_ for s_ in solids("far") if -far_n <= s_.tags["bay"] - iw <= near_n]
+        items = [s_ for s_ in solids("far") if -near_n <= s_.tags["bay"] - iw <= far_n]
+        for s_ in items:                                  # lines thin out by a rule: by the width a bay has on screen
+            bx = s_.tags["bay"] * world.BAY
+            P = cw.to_cam(np.array([[bx, 0.0, 0.0], [bx + world.BAY, 0.0, 0.0]]))
+            gap = abs(np.diff(cw.proj(P)[:, 0])[0]) if P[:, 2].min() > cw.near + 1 else 99.0
+            s_.tags["line_k"] = min(1.0, max(0.0, (gap - 5.0) / 13.0))
         draw_items(page, cw, st, items + ([walker_sprite(page, cw, f, st)] if s < 0.02 else []))
+        draw_lamps(page, cw, seg(d, T.LAMPS[0], T.LAMPS[1], "gather-in"), d)
     # --- the page, in front
     if s > S_END * 1.05:
         draw_page(page, bg, f, xf)
@@ -457,28 +462,36 @@ def shot_world(page, bg, f):
     title(page, f)
 
 
-def draw_moon(page, mx, my, R):
-    page.disc(mx, my, R, ink.rgb("#ffd9a0"))
-    # flat maria and a terminator shadow, then one pen line round the limb
-    for i, (a, rr, sx, sy) in enumerate([(0.6, 0.42, 0.30, 0.18), (2.4, 0.55, 0.22, 0.12), (3.9, 0.35, 0.26, 0.2), (5.1, 0.62, 0.14, 0.1), (1.5, 0.72, 0.1, 0.08)]):
-        cx, cy = mx + math.cos(a) * rr * R, my - math.sin(a) * rr * R
-        t = np.linspace(0, 2 * math.pi, 40)
-        wob = 1 + 0.12 * ink.vnoise(t * 1.6 + i * 9, 55 + i)
-        page.fill(np.stack([cx + sx * R * np.cos(t) * wob, cy + sy * R * np.sin(t) * wob], 1), ink.rgb("#f79a6a"), seal=0)
-    t = np.linspace(0, 2 * math.pi, 240)
-    page.line(np.stack([mx + R * np.cos(t), my + R * np.sin(t)], 1), 2.6, ink.rgb("#7a2f52"), 9191, cyc=60.0, closed=True, boil=0)
-
-
-def glitter(page, mx, d, kf):
-    """The moon's road on the water: short flat strokes, redrawn on twos."""
-    n = int(70 * (kf - 0.5) * 2)
+def draw_lamps(page, cam, amount, d):
+    """Lamps under the edge of the gallery come on one bay at a time, outward from the walker, on twos.
+    Near ones are a point and a broken stroke in the water; far ones close up into a single thread."""
+    if amount <= 0.0:
+        return
+    iw = int(round(walker_x(400) / world.BAY))
+    n = int(amount * 420)
     b = d // 2
-    for i in range(n):
-        yy = LINE_Y + 10 + 270 * ink.rnd(600, i) ** 1.5
-        spread = 30 + (yy - LINE_Y) * 0.9
-        x = mx + (ink.rnd(601, i) - 0.5) * 2 * spread + 4 * ink.vnoise(np.array([b * 0.37 + i]), 3)[0]
-        L = 10 + 46 * ink.rnd(602, i) * (0.4 + (yy - LINE_Y) / 270)
-        page.line(np.array([(x - L / 2, yy), (x + L / 2, yy)]), 2.0, ink.rgb("#ff8f3a"), 7000 + i, cyc=1.0, taper=(0.5, 0.5), boil=b)
+    y = world.FLOOR - 5.0; z = world.HALF + 8.0
+    far = []
+    for i in range(iw - min(n, 44), iw + n + 1):
+        P = cam.to_cam(np.array([[(i + 0.5) * world.BAY, y, z], [(i + 1.5) * world.BAY, y, z], [(i + 0.5) * world.BAY, -y, z]]))
+        if P[:, 2].min() < cam.near + 1:
+            continue
+        q = cam.proj(P)
+        gap = abs(q[1, 0] - q[0, 0])
+        if not (-20 < q[0, 0] < W + 20):
+            continue
+        if gap < 7.0:                                  # too close together to be points: one thread of light
+            far.append(q[0])
+            continue
+        r = min(4.2, max(1.5, 0.11 * gap))
+        page.dot(q[0, 0], q[0, 1], r, figure.LAMP)
+        if q[2, 1] < H + 10 and ink.rnd(6400, i) < 0.8:
+            L = max(4.0, 0.42 * gap) * (0.6 + 0.8 * ink.rnd(6401 + b, i))
+            x = q[2, 0] + 2.0 * (ink.rnd(6402 + b, i) - 0.5)
+            page.line(np.array([(x - L / 2, q[2, 1]), (x + L / 2, q[2, 1])]), max(ink.MIN_W, 0.5 * r), ink.rgb("#ff8f3a"), 6500 + i, cyc=1.0, taper=(0.5, 0.5), boil=b)
+    if len(far) > 1:
+        far = np.array(sorted(far, key=lambda p: p[0]))
+        page.line(far, ink.MIN_W, figure.LAMP, 6600, cyc=max(1.0, len(far) / 6.0), boil=0, press=0.5)
 
 
 def draw_page(page, bg, f, xf):
@@ -543,21 +556,37 @@ def lamp_closeup(page, bg, R, s):
                   lw, SPOT, 40 + i, boil=0)
 
 
+TITLE_BOX = (1010.0, 110.0)
+
+
 def title(page, f):
+    """The title is lettered by the same hand as the credits, in the same ruled box, only larger:
+    a small first line, a large second. The box is ruled, filled, then the letters land on twos."""
     d = fd(f)
+    a = T.TITLE_BOX_ON
+    if d < a:
+        return
+    x, y = TITLE_BOX
+    s1, s2 = 50.0, 132.0
+    w1 = typeset.layout(T.TITLE[0], "hand", s1, 0.42)[1]; w2 = typeset.layout(T.TITLE[1], "hand", s2, 0.05)[1]
+    bw = max(w1, w2) + 84.0; bh = 262.0
+    k = ink.key("cap", "title")
+    j = lambda i: (ink.rnd(k, i) - 0.5) * 6.0
+    Q = np.array([(x + j(1), y + j(2)), (x + bw + j(3), y + j(4)), (x + bw + j(5), y + bh + j(6)), (x + j(7), y + bh + j(8))])
+    sides = [(0, 1), (3, 0), (1, 2), (2, 3)]
+    if d >= a + 4:
+        page.fill(Q, SPOT, seal=0)
+    for i in range(2 if d < a + 2 else 4):
+        p, q = sides[i]
+        page.line(Q[[p, q]], 3.4, CREAM, k + i, over=(5.0, 5.0), boil=0, press=0.3)
     if d < T.TITLE_LETTERS[0]:
         return
     n = (d - T.TITLE_LETTERS[0]) // 2 + 1
-    total = typeset.count(T.TITLE[0]) + typeset.count(T.TITLE[1])
+    n0 = typeset.count(T.TITLE[0]); total = n0 + typeset.count(T.TITLE[1])
     n = total if d >= T.TITLE_ON else min(n, total)
-    n0 = typeset.count(T.TITLE[0])
-    size = 196.0
-    x = 120.0
-    sh = ink.rgb("#a5307f")
-    for dx, dy, col in ((7.0, 7.0, sh), (0.0, 0.0, CREAM)):
-        typeset.draw(page, T.TITLE[0], "title", size, x + dx, 268.0 + dy, col, tracking=0.07, upto=min(n, n0))
-        if n > n0:
-            typeset.draw(page, T.TITLE[1], "title", size, x + dx, 268.0 + 196.0 + dy, col, tracking=0.07, upto=n - n0)
+    typeset.draw(page, T.TITLE[0], "hand", s1, x + 44, y + 78, ink.rgb("#ffb347"), 0.42, upto=min(n, n0), weight=1.0)
+    if n > n0:
+        typeset.draw(page, T.TITLE[1], "hand", s2, x + 40, y + 212, CREAM, 0.05, upto=n - n0, weight=2.2)
 
 
 CARD_RECTS = dict(card1=caption(None, 0, T.CARD1, T.CARD1_TEXT, 120.0, 96.0, rect_only=True),

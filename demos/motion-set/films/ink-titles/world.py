@@ -306,7 +306,7 @@ def far_strip(xa, xb, name="strip"):
     """Beyond the last drawn bay the viaduct is a single mass running to the vanishing point."""
     lo, hi = min(xa, xb), max(xa, xb)
     T = dict(wob_unit=400.0, bay=0.5 * (lo + hi) / BAY)
-    w = box(name + "w", (lo, -6, -WALL_Z), (hi, DECK, but_z(150)), mat="stone", tags=dict(T, rank=0.5, no_line_faces=(4, 5)))
+    w = box(name + "w", (lo, -6, -WALL_Z), (hi, DECK, 0.85 * but_z(-6)), mat="stone", tags=dict(T, rank=0.5, no_line_faces=(4, 5), face_tone={1: 1}))
     d = box(name + "d", (lo, FLOOR + GAL_H, -HALF - 7), (hi, FLOOR + GAL_H + 5, HALF + 7), mat="stone", tags=dict(T, rank=0.6, no_line_faces=(4, 5)))
     f = box(name + "f", (lo, DECK, -HALF - 5), (hi, FLOOR, HALF + 5), mat="stone", tags=dict(T, rank=0.6, no_line_faces=(4, 5)))
     return [w, f, d]

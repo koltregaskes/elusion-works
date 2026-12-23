@@ -444,6 +444,9 @@ def draw_solid(page, cam, s, st, lines=True, fills=True):
                     continue
             elif cls == "sil":
                 vk = max(vk, 0.5)
+            vk *= s.tags.get("line_k", 1.0)                 # crowded repeats far away are a held tone, not a thicket of lines
+            if vk < 0.02:
+                continue
             col = mix(fillcol, col, vk)
             lit = tones.get(fi, st.tone(s.n[fi])) == 0
             page.line(p2, w, col, key(s.name, e[0], e[1]), u=[t0, t1],
