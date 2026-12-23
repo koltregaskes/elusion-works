@@ -23,8 +23,8 @@ SHOTS = [
     ("links",   504,  743,  "events between two countries are lines",      "no cut: first line starts on a beat"),
     ("unroll",  744,  911,  "the globe opens flat so nothing is hidden",   "no cut: continuous change of projection"),
     ("map",     912,  983,  "the whole day on one equal-area map",         "no cut: the map comes to rest"),
-    ("fold",    984,  1175, "the same lines, laid side by side to compare", "no cut: each line straightens into its own bar"),
-    ("chart",   1176, 1343, "what News Atlas is for",                      "no cut: the chart comes to rest"),
+    ("fold",    984,  1223, "the same lines, laid side by side to compare", "no cut: each line straightens into its own bar"),
+    ("chart",   1224, 1343, "what News Atlas is for",                      "no cut: the chart comes to rest"),
 ]
 DURATION = 1344               # 44.8 seconds, 56 beats
 S = {n: (a, b) for n, a, b, _, _ in SHOTS}
@@ -36,7 +36,7 @@ LINK_DRAW = 30
 UNROLL = (S["unroll"][0], S["unroll"][1] - 11)       # the projection moves for 156 frames, then settles
 FOLD = (S["fold"][0], S["fold"][1])
 FOLD_STAGGER = 12                                    # half a beat between one line leaving and the next
-FOLD_TRAVEL = 96                                     # four beats from map to row
+FOLD_TRAVEL = 144                                    # six beats from map to row: slow enough to follow each line
 
 # Frames that are exact copies of an earlier frame: the film holds dead still there.
 HOLD_SPANS = [(S["places"][0] + 40, S["places"][0] + 74), (S["map"][0] + 30, S["map"][1] - 6), (S["chart"][0] + 60, S["chart"][1])]
