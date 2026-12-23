@@ -27,7 +27,7 @@ and putting the live table row itself at that depth is something a page could no
 | Browser find reaches it | Same test, through `window.find`, which uses the browser's find machinery. Ctrl+F itself cannot be driven in a headless browser |
 | Without HTML-in-Canvas every function still works | The same assertions run again with `?hic=0`, where the row is an ordinary element placed over the scene |
 | A phone can do it without a hidden gesture | Same test, with real taps: one tap selects, a tap on the selected row sends it, a tap on its card brings it back; the footer says so |
-| The wave replay shows S waves stopping at the liquid core | `tools/test-waves.mjs`: counts, from a screenshot at four moments, the S-coloured pixels on the lit face. None may lie inside the outer core, while S must be seen in the mantle and P inside the core. With the rule removed the check fails in every view |
+| The wave replay shows S waves stopping at the liquid core | `tools/test-waves.mjs`: counts, from a screenshot at several moments, the S-coloured pixels on the lit face. None may lie inside the outer core, while S must be seen in the mantle and P inside the core. With the rule removed the check fails in every view |
 | The card is at the event's true depth | Same test: the card's leader ends within 1.5 px of the projected hypocentre at 1x and 2x pixel density, and that point lies at radius 1 - depth / 6371 |
 
 Run everything from the repository root:
@@ -141,8 +141,27 @@ What is simplified, and the caption and the button say so: straight paths at ave
 Real waves bend and change speed with depth, so real arrival times differ from these by up to about 15 per cent, and
 the real P wave has a shadow zone of its own that this sketch does not draw.
 
-With reduced motion nothing runs: each press shows a still four minutes on. The replay is transient, like a card in
-flight, and is not written to the address.
+The fronts are line geometry, rebuilt each frame and drawn at full size over the finished Earth. They are not part of
+the Earth's own picture, so a replay never makes the Earth redraw at a smaller size (checked in the wave test).
+
+The replay ends when the S front on the ground reaches the edge of its shadow. That edge is drawn as a dashed line on
+the ground and on the cut faces, the picture holds for three seconds, and the caption says what it shows. The clock
+stops there; nothing counts on over an empty picture.
+
+With reduced motion nothing runs: each press shows a still four minutes on, and the last still is the ending. The
+replay is transient, like a card in flight, and is not written to the address. On a narrow screen the caption sits in
+the footer, so it covers no part of the globe.
+
+## An event that is not on the section
+
+After the Earth is turned, an event sent to depth can hang in the removed quarter, clear of both cut faces, with a face
+behind it. Drawn solid it would read as a depth on that face, which would be false. It is drawn hollow, with a dashed
+leader to its epicentre. An event with rock in front of it has its card dimmed as a whole, as before.
+
+## While the Earth is being drawn
+
+On a slow renderer the sharp picture is built in bands over several frames. Until it is whole the page shows a soft
+small picture, then swaps. It never shows a picture that is sharp below a line and soft above it.
 
 ## Reference board
 

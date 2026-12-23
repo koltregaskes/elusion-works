@@ -234,7 +234,7 @@ void main() {
 const POINT_VS = COMMON + `
 uniform highp int uMode;
 layout(location = 0) in vec2 aCorner; layout(location = 1) in vec3 aLLD; layout(location = 2) in float aMag; layout(location = 3) in float aState;
-out vec2 vUv; out float vKm; out float vState; out float vSize; out float vGhost; out float vNear; out float vWeight;
+out vec2 vUv; out float vKm; out float vState; out float vSize; out float vGhost; out float vNear; out float vWeight; out float vOff;
 void main() {
   vec3 e = vec3(cos(aLLD.y) * cos(aLLD.x), sin(aLLD.y), -cos(aLLD.y) * sin(aLLD.x));
   float r = uMode == 1 ? 1.0016 : warp(1.0 - aLLD.z / ${EARTH_KM}.0);
@@ -244,6 +244,9 @@ void main() {
   // In the open quadrant, events within about 150 km of a cut face read as part of that section; the rest step back.
   vNear = vGhost > 0.5 ? max(1.0 - smoothstep(0.016, 0.034, w.z), 1.0 - smoothstep(0.016, 0.034, w.x)) : 1.0;
   if (aState > 0.5) vNear = 1.0;
+  // A selected event that hangs in the removed quadrant, clear of both faces, is not on the section the eye sees behind
+  // it. It is drawn hollow, with a dashed leader, so it cannot be read as a depth on that face.
+  vOff = (vGhost > 0.5 && aState > 0.5) ? smoothstep(0.035, 0.07, min(w.x, w.z)) : 0.0;
   float size = (1.5 + pow(1.42, max(aMag, 0.0))) * uPxRatio * uDot * (aState > 0.5 ? 1.3 : 1.0);
   // Away from both faces a dot would float in the removed quadrant, in front of whatever lies behind, and read as dust.
   if (uMode == 0) size *= mix(0.6, 1.0, vNear) * smoothstep(0.0, 0.25, vNear);
@@ -271,7 +274,7 @@ void main() {
 const POINT_FS = `#version 300 es
 precision highp float;
 uniform highp int uMode; uniform float uPxRatio;
-in vec2 vUv; in float vKm; in float vState; in float vSize; in float vGhost; in float vNear; in float vWeight; out vec4 o;
+in vec2 vUv; in float vKm; in float vState; in float vSize; in float vGhost; in float vNear; in float vWeight; in float vOff; out vec4 o;
 ${RAMP_GLSL}
 void main() {
   float d = length(vUv) * vSize, edge = vSize - 1.5, aa = 1.0;
@@ -281,6 +284,7 @@ void main() {
     float inkW = 1.0 * uPxRatio, ink = smoothstep(edge - inkW - aa, edge - inkW, d);
     vec3 c = mix(col * (0.82 + 0.30 * (1.0 - d / vSize)), vec3(0.03, 0.02, 0.04), ink * 0.9);
     if (vState > 0.5) { float halo = smoothstep(edge - inkW - aa, edge - inkW, d); c = mix(c, vec3(1.0, 0.98, 0.92), halo); }
+    if (vOff > 0.5) { float hole = 1.0 - smoothstep(edge - 2.6 * uPxRatio - aa, edge - 2.6 * uPxRatio, d); body *= 1.0 - hole * 0.86; c = mix(c, col, 0.5); }
     alpha = body * mix(0.34, 0.96, vNear);
     o = vec4(c * alpha, alpha);
   } else {
@@ -296,7 +300,7 @@ void main() {
 
 const STALK_VS = COMMON + `
 layout(location = 0) in vec2 aCorner; layout(location = 1) in vec3 aLLD; layout(location = 3) in float aState;
-out float vKm; out float vAlong; out float vAcross;
+out float vKm; out float vAlong; out float vAcross; out float vOff; out float vLen;
 void main() {
   vec3 e = uRot * vec3(cos(aLLD.y) * cos(aLLD.x), sin(aLLD.y), -cos(aLLD.y) * sin(aLLD.x));
   vec4 ca = uVP * vec4(e, 1.0), cb = uVP * vec4(e * warp(1.0 - aLLD.z / ${EARTH_KM}.0), 1.0);
@@ -305,13 +309,16 @@ void main() {
   vec4 c = mix(ca, cb, aCorner.x); c.xy += nrm * aCorner.y * width / uRes * c.w;
   if (aState < 0.5 || aLLD.z < 1.0) c = vec4(2.0, 2.0, 2.0, 1.0);
   gl_Position = c; vKm = aLLD.z * aCorner.x; vAlong = aCorner.x; vAcross = aCorner.y * width;
+  vec3 h = e * warp(1.0 - aLLD.z / ${EARTH_KM}.0); vLen = length(sb - sa) * aCorner.x;
+  vOff = (uCut > 0.5 && h.x > 0.0 && h.z > 0.0) ? smoothstep(0.035, 0.07, min(h.x, h.z)) : 0.0;
 }`;
 const STALK_FS = `#version 300 es
 precision highp float;
-uniform float uPxRatio; in float vKm; in float vAlong; in float vAcross; out vec4 o;
+uniform float uPxRatio; in float vKm; in float vAlong; in float vAcross; in float vOff; in float vLen; out vec4 o;
 ${RAMP_GLSL}
 void main() {
   float a = (1.0 - smoothstep(uPxRatio * 0.5 - 0.5, uPxRatio * 0.5 + 0.5, abs(vAcross) * 0.5)) * 0.9;
+  if (vOff > 0.5 && fract(vLen / (9.0 * uPxRatio)) > 0.55) discard;
   o = vec4(depthRamp(vKm) * a, a);
 }`;
 
@@ -615,13 +622,14 @@ export function createScene(canvas) {
           t.rows = done = y1; if (y1 >= t.h) { t.valid = key; t.progKey = NaN; }
         }
       }
-      // Compose: the finished bands of the base over the small picture, then events over the finished part.
+      // Compose: the small picture until the base is whole, then the base; events over either.
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, t.over);
       if (done < t.h) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, small.t.fbo); gl.blitFramebuffer(0, 0, small.t.w, small.t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.LINEAR); }
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.fbo); gl.blitFramebuffer(0, 0, t.w, done, 0, 0, t.w, done, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      // The sharp picture replaces the soft one only once it is whole: a picture that is sharp below a line and soft
+      // above it reads as broken, where a soft picture that then sharpens reads as arriving.
+      if (done >= t.h) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.fbo); gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
       use(t.over, t.w, t.h, 1);
-      if (done < t.h) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, t.w, done); }
-      drawPoints(); gl.disable(gl.SCISSOR_TEST);
+      drawPoints();
       present(t.over, t.w, t.h, gl.NEAREST);
       pending = done < t.h; return pending;
     },
