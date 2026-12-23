@@ -33,6 +33,7 @@ ok   [canvas 1440x900@1] each row is drawn once after a row has been sent to dep
 ok   [canvas 1440x900@1] with the Earth turned away the card is reported hidden by rock
 ok   [canvas 1440x900@1] Escape returns the same element to its row, hit-testable in its place in the list
 ok   [canvas 1440x900@1] the card was really painted where it was hit-tested
+ok   [canvas 1440x900@1] legend: each depth figure stands where the colour scale reaches that depth
 ok   [canvas 1440x900@1] no console or page errors
 ok   [canvas 1440x900@2] page runs in the requested mode
 ok   [canvas 1440x900@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
@@ -69,6 +70,7 @@ ok   [canvas 1440x900@2] each row is drawn once after a row has been sent to dep
 ok   [canvas 1440x900@2] with the Earth turned away the card is reported hidden by rock
 ok   [canvas 1440x900@2] Escape returns the same element to its row, hit-testable in its place in the list
 ok   [canvas 1440x900@2] the card was really painted where it was hit-tested
+ok   [canvas 1440x900@2] legend: each depth figure stands where the colour scale reaches that depth
 ok   [canvas 1440x900@2] no console or page errors
 ok   [canvas 390x844@2] page runs in the requested mode
 ok   [canvas 390x844@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
@@ -96,6 +98,10 @@ ok   [canvas 390x844@2] each row is drawn once after a row has been sent to dept
 ok   [canvas 390x844@2] with the Earth turned away the card is reported hidden by rock
 ok   [canvas 390x844@2] Escape returns the same element to its row, hit-testable in its place in the list
 ok   [canvas 390x844@2] the card was really painted where it was hit-tested
+ok   [canvas 390x844@2] touch: one tap selects, a second sends the row to its depth, a tap on its card brings it back
+ok   [canvas 390x844@2] touch: the footer says how
+ok   [canvas 390x844@2] narrow screen: the rows fill the list, no dead strip under them
+ok   [canvas 390x844@2] legend: each depth figure stands where the colour scale reaches that depth
 ok   [canvas 390x844@2] no console or page errors
 ok   [overlay 1440x900@1] page runs in the requested mode
 ok   [overlay 1440x900@1] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
@@ -130,6 +136,7 @@ ok   [overlay 1440x900@1] each row is drawn once after a row has been sent to de
 ok   [overlay 1440x900@1] with the Earth turned away the card is reported hidden by rock
 ok   [overlay 1440x900@1] Escape returns the same element to its row, hit-testable in its place in the list
 ok   [overlay 1440x900@1] the card was really painted where it was hit-tested
+ok   [overlay 1440x900@1] legend: each depth figure stands where the colour scale reaches that depth
 ok   [overlay 1440x900@1] no console or page errors
 ok   [overlay 1440x900@2] page runs in the requested mode
 ok   [overlay 1440x900@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
@@ -164,6 +171,7 @@ ok   [overlay 1440x900@2] each row is drawn once after a row has been sent to de
 ok   [overlay 1440x900@2] with the Earth turned away the card is reported hidden by rock
 ok   [overlay 1440x900@2] Escape returns the same element to its row, hit-testable in its place in the list
 ok   [overlay 1440x900@2] the card was really painted where it was hit-tested
+ok   [overlay 1440x900@2] legend: each depth figure stands where the colour scale reaches that depth
 ok   [overlay 1440x900@2] no console or page errors
 ok   [overlay 390x844@2] page runs in the requested mode
 ok   [overlay 390x844@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
@@ -191,6 +199,10 @@ ok   [overlay 390x844@2] each row is drawn once after a row has been sent to dep
 ok   [overlay 390x844@2] with the Earth turned away the card is reported hidden by rock
 ok   [overlay 390x844@2] Escape returns the same element to its row, hit-testable in its place in the list
 ok   [overlay 390x844@2] the card was really painted where it was hit-tested
+ok   [overlay 390x844@2] touch: one tap selects, a second sends the row to its depth, a tap on its card brings it back
+ok   [overlay 390x844@2] touch: the footer says how
+ok   [overlay 390x844@2] narrow screen: the rows fill the list, no dead strip under them
+ok   [overlay 390x844@2] legend: each depth figure stands where the colour scale reaches that depth
 ok   [overlay 390x844@2] no console or page errors
 
-194/194 checks passed
+206/206 checks passed
