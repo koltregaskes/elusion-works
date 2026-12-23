@@ -5,8 +5,8 @@ depth and that same table row, still a live HTML element, travels to the event's
 where rock in front of it hides it. It can still be clicked, focused, tabbed to and found with the browser's
 find-in-page.
 
-Status: work in progress on a branch. Nothing here is live. The page currently runs on a marked fixture, not on
-live data (see Data).
+Status: work in progress on a branch. Nothing here is live. The page shows a recorded snapshot of real data, not a
+live feed (see Data).
 
 ## Why this concept and not another
 
@@ -98,15 +98,19 @@ side-by-side review on a real machine.
 ## Data
 
 - Schema: the USGS GeoJSON summary feed, field for field.
-- The page loads `data/fixture/all_day.geojson`, a synthetic catalogue made by `tools/make-fixture.mjs`.
-  It is labelled as a fixture in its metadata and on screen. It is not real seismicity.
-- The site's content security policy forbids third-party requests from the browser, so live data will arrive
-  the way other demos in this repository get theirs: a scheduled job that snapshots the feed into the
-  repository. That job is not written yet.
+- The page loads `data/recorded/all_day.geojson`: the real USGS past-day feed, recorded once on 23 December 2026
+  by `tools/record-feed.mjs` (239 events). The page labels it as recorded, with the date. It does not update.
+- `data/fixture/all_day.geojson` is a synthetic catalogue from `tools/make-fixture.mjs`, kept for development
+  (`?feed=data/fixture/all_day.geojson`). It is labelled as a fixture and is not real seismicity.
+- The site's content security policy forbids third-party requests from the browser, so fresh data must be
+  snapshotted on the server side. `.github/workflows/hypocentre-data.yml` does that every six hours and keeps
+  the last feed that passes `tools/feed-check.mjs`. It does nothing until it is on the default branch, and even
+  then the site deploy does not yet read its output; connecting the two is a separate change.
 
 ## Files
 
 - `index.html`, `styles.css`, `src/` : the page. No build step, no dependencies.
 - `tools/bake-map.mjs` : builds `data/earth.png` and `data/lines.bin` from the sources in `LEDGER.md`.
 - `tools/make-fixture.mjs` : builds the fixture catalogue. Deterministic for a given seed.
+- `tools/record-feed.mjs`, `tools/feed-check.mjs` : record and validate a USGS feed.
 - `tools/capture.mjs`, `tools/test-signature.mjs`, `tools/lib/browser.mjs` : evidence and tests.

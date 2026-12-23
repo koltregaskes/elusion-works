@@ -8,6 +8,7 @@ Everything in this demo that was not written for it, with its source and licence
 | PB2002 plate boundary steps | Plate boundaries in `data/lines.bin`, and the direction of each section cut | Bird, P. (2003), An updated digital model of plate boundaries, Geochemistry Geophysics Geosystems 4(3), 1027. GeoJSON conversion by Hugo Ahlenius, Nordpil, github.com/fraxen/tectonicplates | Open Data Commons Attribution 1.0; credit to Hugo Ahlenius, Nordpil and Peter Bird |
 | Geist, Geist Mono (variable, Latin subset) | Interface text and numerals | Vercel, served copy from Google Fonts | SIL Open Font License 1.1 |
 | Instrument Serif Italic (Latin subset) | Wordmark | Instrument, served copy from Google Fonts | SIL Open Font License 1.1 |
+| USGS past-day earthquake feed, recorded 23 December 2026 (239 events) | `data/recorded/all_day.geojson`, the catalogue the page shows | earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson | US Government work, public domain; credit to the U.S. Geological Survey, shown on the page |
 | USGS earthquake GeoJSON feed format | Schema of the catalogue | earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php | US Government work, public domain; credit USGS when real data is shown |
 
 Made for this demo:
@@ -18,4 +19,4 @@ Made for this demo:
 
 Not used: any globe texture, icon set or artwork from another product.
 
-The plate boundary and Natural Earth credits are shown on the page, in the last line of the table panel.
+The USGS, plate boundary and Natural Earth credits are shown on the page, in the last line of the table panel.

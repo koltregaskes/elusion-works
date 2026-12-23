@@ -57,7 +57,7 @@ function ingest(doc) {
   const f = doc.features.filter(x => x && x.geometry && Array.isArray(x.geometry.coordinates) && Number.isFinite(x.geometry.coordinates[2]));
   const n = store.n = f.length;
   store.time = new Float64Array(n); store.mag = new Float32Array(n); store.depth = new Float32Array(n); store.lon = new Float32Array(n); store.lat = new Float32Array(n);
-  store.id = []; store.place = []; store.net = []; store.meta = doc.metadata || {};
+  store.id = []; store.place = []; store.net = []; store.meta = doc.metadata || {}; store.recorded = doc.recorded || null;
   f.forEach((x, i) => {
     const p = x.properties || {}, c = x.geometry.coordinates;
     store.id[i] = String(x.id); store.time[i] = p.time; store.mag[i] = p.mag == null ? NaN : p.mag; store.depth[i] = c[2]; store.lon[i] = c[0]; store.lat[i] = c[1];
@@ -87,6 +87,11 @@ function buildRows() {
   const feed = $('feed'); feed.textContent = '';
   feed.append(el('b', '', `${store.n.toLocaleString('en-GB')} events`), `${NBSP}\u00b7 past day`);
   if (fixture) { const tag = el('span', 'tag', 'Fixture'); tag.title = 'Synthetic events in the real feed format, for development. Not real earthquakes.'; feed.append(tag); }
+  // A recorded snapshot is real data frozen at a stated time; say so, and say when.
+  else if (store.recorded) {
+    const at = new Date(store.recorded.at), tag = el('span', 'tag', 'Recorded' + NBSP + at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }));
+    tag.title = `Real USGS data as recorded at ${at.toISOString().slice(11, 16)} UTC on ${at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. It does not update.`; feed.append(tag);
+  }
 }
 
 // ---------- layout ----------
@@ -333,7 +338,7 @@ function pick(x, y) {
 async function boot() {
   measure(); new ResizeObserver(measure).observe(document.documentElement);
   const [feed, lines, map] = await Promise.all([
-    fetch(params.get('feed') || 'data/fixture/all_day.geojson').then(r => r.json()),
+    fetch(params.get('feed') || 'data/recorded/all_day.geojson').then(r => r.json()),
     fetch('data/lines.bin').then(r => r.arrayBuffer()),
     fetch('data/earth.png').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
   ]);
