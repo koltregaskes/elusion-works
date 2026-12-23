@@ -96,7 +96,10 @@ def faults(c, near, far):
                 ok = any(_found(c[y0:y1, x0:x1], comp, b, x0, y0) for b in near + far)
             else:
                 ok = any(_found(wb[y0:y1, x0:x1], comp, c, x0, y0, unpaired) for wb in warped)
-            if not ok:
+            # a one-frame fault sits between two frames that agree with each other. Where the frame before
+            # cannot be found in the frame after (something passing behind an edge, a shape being drawn on),
+            # the picture is changing over time there and this check has nothing to say
+            if not ok and _found(warped[0][y0:y1, x0:x1], comp, near[1], x0, y0):
                 out.append((x, y, w, h, a, kind))
     return out
 
