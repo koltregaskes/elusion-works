@@ -67,7 +67,9 @@ def checks(frames, delivery, first, last, scale, outdir, tag, quality="preview",
             # the sky is the only dithered area: it is where a pixel differs from its neighbours by exactly a step or two
             d = np.abs(a[1:-1, 1:-1].astype(np.int32) - a[1:-1, 2:].astype(np.int32)).max(axis=2)
             noisy = (d > 0) & (d <= 3 * 257)
-            flat.append((float(eq.mean()), float(noisy.mean())))
+            dith = noisy | np.roll(noisy, 1, axis=1)            # both pixels of a dithered pair
+            drawn = ~dith                                       # everything that is not dithered sky
+            flat.append((float(eq[drawn].mean()) if drawn.sum() > 1000 else 0.0, float(noisy.mean())))
         prev = (prev + [g])[-2:]
     resid = np.array(resid)
     pops = []

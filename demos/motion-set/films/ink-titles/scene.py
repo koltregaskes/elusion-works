@@ -328,7 +328,8 @@ def page_xf(f):
     ff = fc(f)
     e1 = seg(ff, T.PAGE_OUT[0], T.PAGE_OUT[1], "glide")
     e2 = seg(ff, T.SHRINK[0], T.SHRINK[1], "pull-back")
-    s = math.exp(lerp(0.0, math.log(S_PAGE), e1) + lerp(0.0, math.log(S_END / S_PAGE), e2))
+    u = min(1.0, max(0.0, (ff - 448.0) / 52.0))          # the camera never quite stops: a slow creep while the page rests
+    s = math.exp(lerp(0.0, math.log(S_PAGE), e1) + lerp(0.0, math.log(S_END / S_PAGE), e2) - 0.03 * u * u)
     cw = cam_world(f)
     foot = cw.proj(cw.to_cam(np.array([[walker_x(400), 0.0, world.but_z(0)]])))[0]
     ax = lerp(W / 2, foot[0], e2)
