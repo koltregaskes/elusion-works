@@ -18,19 +18,19 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
   await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
   check('page runs in the requested mode', await page.evaluate(() => window.hypocentre.mode) === mode);
 
-  // Straight after load, before anything else has touched the table: scroll by a part of a row and count text bands.
-  if (!v.touch) {
-    const x0 = await page.evaluate(() => window.hypocentre.view.layout.desk.x + 40);
-    const y0 = await page.evaluate(x => { for (let y = 0; y < innerHeight; y++) { const e = document.elementFromPoint(x, y); if (e && e.closest('.row')) return y; } return -1; }, x0);
-    const cur = { x: x0, top: y0 + 60 }, rowH = 30;
-    await page.evaluate(() => { document.getElementById('scroller').scrollTop = 463; }); await settle(page);
-    // No row may be drawn twice (once as its own texture and once left behind in the table's texture): down the time
-    // column there must be one band of text per row height, not two.
-    const colShot = await page.screenshot({ clip: { x: cur.x - 26, y: cur.top - rowH * 2, width: 40, height: rowH * 8 } });
-    const bands = await page.evaluate(async d => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const p = g.getImageData(0, 0, c.width, c.height).data; let n = 0, inText = false, gap = 9; for (let y = 0; y < c.height; y++) { let lit = 0; for (let x = 0; x < c.width; x++) { const k = (y * c.width + x) * 4; if (p[k] + p[k + 1] + p[k + 2] > 330) lit++; } if (lit > 2) { if (!inText && gap > 2 * c.height / (i.naturalHeight || c.height) + 2) n++; inText = true; gap = 0; } else { inText = false; gap++; } } return n; }, colShot.toString('base64'));
-    check('each row is drawn once (no second copy left in the table texture)', bands >= 7 && bands <= 9, `${bands} text bands in 8 row heights`);
-    await page.evaluate(() => { document.getElementById('scroller').scrollTop = 0; }); await settle(page);
-  }
+  // Straight after load, before anything else has touched the table, and at five scroll positions: no row may be drawn
+  // twice (once as its own texture and once left behind in the table's texture). Down the time column there must be
+  // one band of text per row height, never more. Runs at every viewport, phone included.
+  const countBands = async () => {
+    const g = await page.evaluate(() => { const h = window.hypocentre, s = document.getElementById('scroller'), x = h.view.layout.desk.x + 14; let top = -1, bottom = -1; for (let y = 0; y < innerHeight; y++) { const e = document.elementFromPoint(x + 20, y); if (e && e.closest('.row:not(.is-out)')) { if (top < 0) top = y; bottom = y; } } return { x, top, bottom, rowH: h.rows.find(r => !r.classList.contains('is-out')).offsetHeight }; });
+    const shot = await page.screenshot({ clip: { x: g.x, y: g.top, width: 44, height: g.bottom - g.top + 1 } });
+    const n = await page.evaluate(async ({ d, scale }) => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const q = c.getContext('2d'); q.drawImage(i, 0, 0); const p = q.getImageData(0, 0, c.width, c.height).data; let n = 0, gap = 99; for (let y = 0; y < c.height; y++) { let lit = 0; for (let x = 0; x < c.width; x++) { const k = (y * c.width + x) * 4; if (p[k] + p[k + 1] + p[k + 2] > 300) lit++; } if (lit > 2 * scale) { if (gap > 3 * scale) n++; gap = 0; } else gap++; } return n; }, { d: shot.toString('base64'), scale: v.dpr });
+    return { bands: n, max: Math.ceil((g.bottom - g.top + 1) / g.rowH) + 2, rows: (g.bottom - g.top + 1) / g.rowH };
+  };
+  const doubled = [];
+  for (const top of [0, 137, 463, 1210, 99999]) { await page.evaluate(t => { document.getElementById('scroller').scrollTop = t; }, top); await settle(page); const r = await countBands(); if (r.bands > r.max || r.bands < r.rows - 2) doubled.push(`${top}: ${r.bands} bands, at most ${r.max}`); }
+  check('each row is drawn once at five scroll positions (no second copy left in the table texture)', doubled.length === 0, doubled.join('; '));
+  await page.evaluate(() => { document.getElementById('scroller').scrollTop = 0; }); await settle(page);
 
   // Arrow keys: the cursor row is visibly highlighted and focused, and in canvas mode moving it does not re-rasterise
   // the table (that cost 48 ms a key at 4x throttle before the highlight had its own layer).
@@ -105,6 +105,7 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
   // Turn the Earth half way round: the hypocentre is now behind rock and the card must not be clickable through it.
   await page.evaluate(() => { const h = window.hypocentre, q = h.view.q, a = Math.PI / 2; h.view.q = [q[0] * Math.cos(a) + q[2] * Math.sin(a) * 0 - 0, q[1] * Math.cos(a) + q[3] * Math.sin(a), q[2] * Math.cos(a) - 0, q[3] * Math.cos(a) - q[1] * Math.sin(a)]; const n = Math.hypot(...h.view.q); h.view.q = h.view.q.map(x => x / n); h.invalidate(); });
   await settle(page);
+  { const d2 = []; for (const top of [0, 463]) { await page.evaluate(t => { document.getElementById('scroller').scrollTop = t; }, top); await settle(page); const r = await countBands(); if (r.bands > r.max) d2.push(`${top}: ${r.bands} bands, at most ${r.max}`); } check('each row is drawn once after a row has been sent to depth', d2.length === 0, d2.join('; ')); }
   check('with the Earth turned away the card is reported hidden by rock', await page.evaluate(k => window.hypocentre.pinned.get(k).hidden === true, i));
 
   // Recall with the keyboard: the same element returns to its place in the table.
