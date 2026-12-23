@@ -387,6 +387,10 @@ def draw_solid(page, cam, s, st, lines=True, fills=True):
             for j in range(len(ch) - 1):
                 chain_of[tuple(sorted((ch[j], ch[j + 1])))] = (ci, j)
         s.tags["_chain_of"] = chain_of
+    held = s.tags.get("tone_k")
+    alpha = s.tags.get("alpha", 1.0)
+    if alpha < 0.01:
+        return
     nomat = s.tags.get("face_mat", {})
     tones = s.tags.get("face_tone", {})
     noline = s.tags.get("no_line_faces", ())
@@ -397,9 +401,11 @@ def draw_solid(page, cam, s, st, lines=True, fills=True):
             continue
         zc = float(Cc[fi][2])
         fillcol = st.fill(nomat.get(fi, s.mat), s.n[fi], max(zc, cam.near), tones.get(fi))
+        if held is not None:                        # a repeat the eye cannot follow is held as one tone (see scene.held_k)
+            fillcol = mix(s.tags["tone_to"], fillcol, held)
         if fills:
             P2 = cam.proj(pc)
-            page.fill(P2, fillcol)
+            page.fill(P2, fillcol, alpha=alpha)
             mine = [d for d in s.decals if d[0] == fi]
             if mine:                                # what is drawn on a face stays on that face
                 clip = skia.Path(); clip.addPoly([skia.Point(float(x), float(y)) for x, y in P2], True)
@@ -444,7 +450,7 @@ def draw_solid(page, cam, s, st, lines=True, fills=True):
                     continue
             elif cls == "sil":
                 vk = max(vk, 0.5)
-            vk *= s.tags.get("line_k", 1.0)                 # crowded repeats far away are a held tone, not a thicket of lines
+            vk *= s.tags.get("line_k", 1.0) * (1.0 if held is None else held)                 # crowded repeats far away are a held tone, not a thicket of lines
             if vk < 0.02:
                 continue
             col = mix(fillcol, col, vk)

@@ -100,25 +100,56 @@ def solids(kind):
 
 
 # ---------------------------------------------------------------- cameras
+CORR = dict(lead0=15.0, lead1=18.0, eye=2.3, z=12.0, aim_y=5.2, aim_z=33.0, fov=52.0)
+CARD1_POS = (120.0, 830.0)
+
+
 def cam_corridor(f):
+    """The camera walks with him, a little behind and inside the colonnade, and falls back slowly:
+    posts pass between us and him, he never leaves the frame."""
     e = ease("drift", fc(f) / 159.0)
-    x = lerp(WALK_X0 - 13.0, WALK_X0 - 25.0, e)
-    return ink.Cam((x, world.FLOOR + 2.3, 12.0), (x + 100.0, world.FLOOR + 5.2, 15.5), fov=52.0)
+    x = WALK_X0 + SPEED * fc(f) / T.FPS - lerp(CORR["lead0"], CORR["lead1"], e)
+    return ink.Cam((x, world.FLOOR + CORR["eye"], CORR["z"]), (x + 100.0, world.FLOOR + CORR["aim_y"], CORR["aim_z"]), fov=CORR["fov"])
 
 
 def walker_point(f, h=0.0):
     return np.array([walker_x(f), world.FLOOR + h, WALK_Z])
 
 
+OUT = dict(s0=62.0, match=(1532.0, 631.0), fov0=30.0, fov1=40.0)
+_OUT = {}
+
+
+def _outside_rig():
+    """The pull-back never turns the camera: it backs away along one fixed line of sight and slides
+    sideways. A turning camera sweeps every post across the screen by the same amount, and far posts
+    a few pixels apart then land on their neighbours from one frame to the next and seem to run."""
+    if not _OUT:
+        xw = WALK_X0 + SPEED * 160 / T.FPS
+        p1 = np.array([xw - 380.0, 96.0, 800.0]); t1 = np.array([xw + 210.0, 176.0, 0.0])
+        s1 = float(np.linalg.norm(t1 - p1)); dv = (t1 - p1) / s1
+        wp = np.array([WALK_X0 + SPEED * 159 / T.FPS, world.FLOOR + 1.0, WALK_Z])
+        a0 = wp.copy()
+        for _ in range(6):                                # the aim that puts him where the last shot left him on the screen
+            q = ink.Cam(a0 - dv * OUT["s0"], a0, fov=OUT["fov0"]).proj(ink.Cam(a0 - dv * OUT["s0"], a0, fov=OUT["fov0"]).to_cam(wp[None]))[0]
+            J = []
+            for ax in (0, 1):
+                a1 = a0.copy(); a1[ax] += 0.5
+                c = ink.Cam(a1 - dv * OUT["s0"], a1, fov=OUT["fov0"])
+                J.append((c.proj(c.to_cam(wp[None]))[0] - q) / 0.5)
+            J = np.array(J).T
+            a0[:2] += np.linalg.solve(J, np.array(OUT["match"]) - q)
+        _OUT.update(a0=a0, t1=t1, dv=dv, s1=s1)
+    return _OUT
+
+
 def cam_outside(f):
     ff = min(fc(f), 399)
-    e = seg(ff, T.OUTSIDE_PULL[0], T.OUTSIDE_PULL[1], "drift")
+    r = _outside_rig()
+    e = seg(ff, T.OUTSIDE_PULL[0], T.OUTSIDE_PULL[1], "long-pull")
     d = (ff - 160) / 239.0
-    xw = WALK_X0 + SPEED * 160 / T.FPS
-    p0 = np.array([xw - 10.0, world.FLOOR + 4.0, 82.0]); t0 = np.array([xw + 7.0, world.FLOOR + 6.5, WALK_Z])
-    p1 = np.array([xw - 380.0, 96.0, 800.0]); t1 = np.array([xw + 210.0, 176.0, 0.0])
-    pos = lerp(p0, p1, e) + np.array([-26.0, 3.0, 34.0]) * d
-    return ink.Cam(pos, lerp(t0, t1, e), fov=lerp(30.0, 40.0, e))
+    aim = lerp(r["a0"], r["t1"], e) + np.array([-26.0, 3.0, 34.0]) * d
+    return ink.Cam(aim - r["dv"] * lerp(OUT["s0"], r["s1"], e), aim, fov=lerp(OUT["fov0"], OUT["fov1"], e))
 
 
 LINE_Y = 790.0
@@ -297,8 +328,54 @@ def walker_sprite(page, cam, f, st, halo=True):
     return world.Sprite(walker_x(f), rank, fn)
 
 
-def view_outside(page, bg, cam, f, st, rect=None, detail="near", sky_k=1.0):
+HELD = dict(on=True, full=0.20, none=1.0 / 3.0)
+GALLERY = ("post", "beam", "lamp", "cord")
+
+
+def bay_share(cam_a, cam_b, bay):
+    """How far the corridor posts of one bay move on screen between two cameras, as a share of the
+    spacing between them. Past a third, a post lands nearer its neighbour's old place than its own."""
+    n = int(world.BAY / world.POST) + 2                  # the bay's own posts and one neighbour each side
+    xs = (bay - 0.5) * world.BAY + world.POST * (np.arange(n) - 0.5)
+    P = np.stack([xs, np.full(n, world.FLOOR + 8.0), np.full(n, world.HALF)], 1)
+    A = cam_a.to_cam(P); B = cam_b.to_cam(P)
+    if min(A[:, 2].min(), B[:, 2].min()) < cam_b.near + 1:
+        return 0.0
+    a = cam_a.proj(A); b = cam_b.proj(B)
+    pitch = np.hypot(*(b[1:] - b[:-1]).T).min()          # the worst post decides for the whole bay
+    return float(np.hypot(*(b - a).T).max() / max(pitch, 1e-6))
+
+
+def held_k(share):
+    """1: the posts are drawn one by one. 0: they are one held tone. The rule, not a taste: separate
+    marks only where the eye can follow them from frame to frame."""
+    if not HELD["on"]:
+        return 1.0
+    return min(1.0, max(0.0, (HELD["none"] - share) / (HELD["none"] - HELD["full"])))
+
+
+def hold_gallery(items, cam, cam_prev, st):
+    """Set, for this frame, how much of each bay's fine repeating work is drawn."""
+    ks = {}
+    for s_ in items:
+        if not s_.name.startswith(GALLERY + ("pane",)):
+            continue
+        bay = int(round(s_.tags["bay"]))
+        if bay not in ks:
+            ks[bay] = 1.0 if cam_prev is None else held_k(bay_share(cam_prev, cam, bay))
+        k = ks[bay]
+        if s_.name.startswith("pane"):
+            s_.tags["alpha"] = 1.0 - k
+        else:
+            z = max(cam.near, float(cam.to_cam(s_.cen[:1])[0, 2]))
+            s_.tags["tone_k"] = k
+            s_.tags["tone_to"] = st.fill("stone", s_.n[0], z, 2)
+    return ks
+
+
+def view_outside(page, bg, cam, f, st, rect=None, detail="near", sky_k=1.0, cam_prev=None):
     """The viaduct from outside, through `cam`, optionally inside a clip rectangle."""
+    hold_gallery(solids(detail), cam, cam_prev, st)
     paste_sky(bg, cam, rect, sky_k)
     draw_stars(page, cam, f=f)
     draw_clouds(page, cam)
@@ -375,12 +452,12 @@ def caption(page, f, span, lines, x, y, align="left", rect_only=False):
 def shot_corridor(page, bg, f):
     st = style(fog_d=420.0, ref_z=40.0, fog_max=0.86)
     view_corridor(page, bg, cam_corridor(f), f, st)
-    caption(page, f, T.CARD1, T.CARD1_TEXT, 120.0, 96.0)
+    caption(page, f, T.CARD1, T.CARD1_TEXT, *CARD1_POS)
 
 
 def shot_outside(page, bg, f):
     st = style()
-    view_outside(page, bg, cam_outside(f), f, st)
+    view_outside(page, bg, cam_outside(f), f, st, cam_prev=cam_outside(f - 1 if f > 160 else f + 1))
     caption(page, f, T.CARD2, T.CARD2_TEXT, W - 120.0, 96.0, align="right")
 
 
@@ -589,7 +666,7 @@ def title(page, f):
         typeset.draw(page, T.TITLE[1], "hand", s2, x + 40, y + 212, CREAM, 0.05, upto=n - n0, weight=2.2)
 
 
-CARD_RECTS = dict(card1=caption(None, 0, T.CARD1, T.CARD1_TEXT, 120.0, 96.0, rect_only=True),
+CARD_RECTS = dict(card1=caption(None, 0, T.CARD1, T.CARD1_TEXT, *CARD1_POS, rect_only=True),
                   card2=caption(None, 0, T.CARD2, T.CARD2_TEXT, W - 120.0, 96.0, align="right", rect_only=True))
 SHOT_FN = dict(corridor=shot_corridor, outside=shot_outside, world=shot_world)
 
