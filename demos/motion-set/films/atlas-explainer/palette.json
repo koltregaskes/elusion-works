@@ -1,0 +1,30 @@
+{
+ "_note": "Eight link colours, one per pair of countries, fixed to the pair and never to its rank. Chosen by search over OKLCH (lightness 0.50 to 0.68, so lightness separates as well as hue) so that every one of the 28 pairs is at least 8 apart under simulated protanopia, deuteranopia and tritanopia and at least 15 apart in normal vision (OKLab x100), and the lines that meet at one point or share the enlarged map are at least 12 apart under each simulation. The darker three are below 3:1 against land, so every line has a casing and is named with its count in the legend. Text never takes a link colour.",
+ "inks": {
+  "ground": "#0c0f15",
+  "sea": "#0a2136",
+  "land": "#4c3923",
+  "waterline": "#7fb0c4",
+  "halo": "#0c1118",
+  "bone": "#ece3cf",
+  "coast": "#b9ad94",
+  "sepia": "#8f8674",
+  "sepia_hi": "#b5ab96",
+  "water": "#8fa6b8",
+  "brass": "#c8a05a",
+  "mark": "#e3c27a",
+  "grey": "#9a968c",
+  "sea_shelf": "#1b5873",
+  "land_rim": "#5a4428"
+ },
+ "links": {
+  "ISR-USA": "#ef54af",
+  "ISR-PSE": "#8f427f",
+  "IRN-USA": "#af2f02",
+  "IRN-ISR": "#3ca2e0",
+  "CHN-USA": "#fe5828",
+  "RUS-UKR": "#3c5fad",
+  "GBR-USA": "#8567fa",
+  "IRN-IRQ": "#319d64"
+ }
+}

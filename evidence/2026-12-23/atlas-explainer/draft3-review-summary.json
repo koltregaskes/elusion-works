@@ -1,0 +1,142 @@
+{
+ "frames": 1464,
+ "duration_s": 48.8,
+ "pop_blocks": 0,
+ "pop_block_max_d2": 0.09270596504211426,
+ "fireflies": 0,
+ "track_max_step_px": 22.3,
+ "track_max_jerk_px": 3.96,
+ "labels_against_lines": {
+  "held_frames": 120,
+  "pairs_tested": 27177,
+  "touching": 0,
+  "touching_pairs": []
+ },
+ "truth": {
+  "numbers_checked": 20547,
+  "not_from_fixture": {}
+ },
+ "verdicts": {
+  "resolution": true,
+  "constant_frame_rate": true,
+  "no_black_frames": true,
+  "no_frozen_frames": true,
+  "no_global_flicker": true,
+  "no_pops": true,
+  "no_fireflies": true,
+  "audio_present": true,
+  "loudness": true,
+  "true_peak": true,
+  "no_silence": true,
+  "sync_cues": true,
+  "sync_delivery": true,
+  "master_10bit": true,
+  "holds_dead_still": true,
+  "labels_never_collide": true,
+  "labels_clear_of_lines_at_holds": true,
+  "text_speed": true,
+  "text_size": true,
+  "numbers_from_fixture": true,
+  "at_most_8_hues": true,
+  "colour_blind_safe": true,
+  "lines_keep_colour_and_presence": true,
+  "lines_move_without_jumps": true,
+  "at_least_5_lines_tracked_through_fold": true,
+  "credit_on_screen": true,
+  "bars_match_counts": true
+ },
+ "file": "atlas-explainer-final.mp4",
+ "floor": {
+  "set": {
+   "min_width": 1920,
+   "min_height": 1080,
+   "black_mean": 0.004,
+   "flicker_global": 0.015,
+   "pop_block": 0.045,
+   "pop_blocks_allowed": 0,
+   "firefly_delta": 0.3,
+   "fireflies_allowed": 0,
+   "lufs_target": -14.0,
+   "lufs_tolerance": 0.5,
+   "true_peak_max": -1.0,
+   "silence_db": -60.0,
+   "silence_seconds": 0.25,
+   "sync_frames": 1.0
+  },
+  "film": {
+   "label_overlap_px": 1.0,
+   "label_alpha": 0.25,
+   "text_speed_px": 3.0,
+   "text_min_px": 15.0,
+   "key_text_min_px": 24.0,
+   "track_step_px": 36.0,
+   "track_jerk_px": 7.0,
+   "tracks_min": 5,
+   "cvd_delta_e": 8.0,
+   "normal_delta_e": 15.0,
+   "credit_seconds": 5.0,
+   "bar_px_tolerance": 1.5
+  }
+ },
+ "undeclared_identical_frames": [],
+ "audio": {
+  "present": true,
+  "silences": [],
+  "integrated_lufs": -14.1,
+  "true_peak_dbtp": -1.1,
+  "lra_lu": 18.9
+ },
+ "holds": {
+  "declared": [
+   [
+    328,
+    350
+   ],
+   [
+    656,
+    674
+   ],
+   [
+    1002,
+    1013
+   ],
+   [
+    1398,
+    1463
+   ]
+  ],
+  "moving_frames_inside_holds": [],
+  "frames_tested": 116
+ },
+ "lettering": {
+  "frames": 1464,
+  "labels_tested": 48548,
+  "collisions": 0,
+  "colliding_pairs": [],
+  "first_collision_frames": [],
+  "max_text_speed_px": 0.0,
+  "max_text_speed_label": null,
+  "max_text_speed_frame": null,
+  "smallest_text_px": 18.85926728287238,
+  "smallest_text": "water:Atlantic Ocean:-34",
+  "smallest_key_text_px": 24,
+  "smallest_key_text": "legend:ISR-USA",
+  "credit_seconds": 46.67
+ },
+ "all_measured_checks_pass": true,
+ "sheets": [
+  "atlas-explainer-final-contact.jpg",
+  "atlas-explainer-final-crop200-0-f244.jpg",
+  "atlas-explainer-final-crop200-0-f732.jpg",
+  "atlas-explainer-final-crop200-0-f1220.jpg",
+  "atlas-explainer-final-crop200-1-f244.jpg",
+  "atlas-explainer-final-crop200-1-f732.jpg",
+  "atlas-explainer-final-crop200-1-f1220.jpg",
+  "atlas-explainer-final-crop200-2-f244.jpg",
+  "atlas-explainer-final-crop200-2-f732.jpg",
+  "atlas-explainer-final-crop200-2-f1220.jpg",
+  "atlas-explainer-final-backtoback-f350.jpg"
+ ],
+ "note": "Numbers only. Whether it looks or sounds good is not decided here.",
+ "all_pass": true
+}

@@ -1,0 +1,8 @@
+{
+ "_note": "Curves this film needs beyond the set's lib/easing.json, in the same format. For the set owner to move into lib/ later.",
+ "bezier": {
+  "unfurl":    [0.50, 0.0, 0.20, 1.0],
+  "settle-in": [0.30, 0.0, 0.10, 1.0],
+  "carry":     [0.30, 0.12, 0.70, 0.88]
+ }
+}
