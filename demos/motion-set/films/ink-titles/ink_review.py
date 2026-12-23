@@ -132,6 +132,17 @@ def checks(frames, delivery, first, last, scale, outdir, tag, quality="preview",
         dm = max(float(np.abs(fr[i] - fr[a0]).max()) for i in range(a0 + 1, min(len(fr), in_hold[-1] - first + 1)))
         out["hold_max_delta_delivery"] = dm
         v["hold_is_still_in_delivery"] = dm <= F["hold_max_delta_delivery"]
+    # 4b. one-frame faults (a mark added or missing for exactly one frame), the check that fits drawn art
+    import one_frame
+    load8 = lambda f: (read16(os.path.join(frames, "f%04d.png" % f)) >> 8).astype(np.uint8)
+    if load8(first).shape[1] >= 1900:            # thresholds are written for 1080p frames; smaller previews are not measured
+        n1, found = one_frame.scan(load8, first, last, events=set(T.EVENTS))
+        out["one_frame_floor"] = one_frame.FLOOR
+        out["one_frame_frames_measured"] = n1
+        out["one_frame_faults"] = {str(k): val for k, val in list(found.items())[:40]}
+        v["no_one_frame_faults"] = n1 > 0 and not found
+    else:
+        out["one_frame_frames_measured"] = 0
     # 5. cadence, per layer, one second from each shot
     if cadence:
         cad = {}

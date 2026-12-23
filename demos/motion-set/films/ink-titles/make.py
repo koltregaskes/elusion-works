@@ -82,8 +82,17 @@ def main():
     # the set's check knows nothing of declared holds; this film replaces it with a stricter pair:
     # no identical neighbours outside the declared hold, and every frame inside it identical.
     v["no_frozen_frames_set_harness_raw"] = v.pop("no_frozen_frames")
-    report = dict(tag=tag, mix=a.mix, loudness=loud, set_harness=rep, ink=own, verdicts=v,
-                  all_pass=all(val for k, val in v.items() if k != "no_frozen_frames_set_harness_raw"))
+    # the set's block-pop and firefly detectors are tuned for render noise and fire on a hard ink line
+    # crossing a block under a moving camera. They are recorded, not counted: not valid for drawn art,
+    # replaced by no_one_frame_faults (one_frame.py, proved by one_frame_proof.py). If that check did
+    # not run (frames smaller than 1080p), the raw set checks count again.
+    not_counted = ["no_frozen_frames_set_harness_raw"]
+    if "no_one_frame_faults" in v:
+        v["no_pops_set_harness_raw_not_valid_for_drawn_art"] = v.pop("no_pops")
+        v["no_fireflies_set_harness_raw_not_valid_for_drawn_art"] = v.pop("no_fireflies")
+        not_counted += ["no_pops_set_harness_raw_not_valid_for_drawn_art", "no_fireflies_set_harness_raw_not_valid_for_drawn_art"]
+    report = dict(tag=tag, mix=a.mix, loudness=loud, set_harness=rep, ink=own, verdicts=v, not_counted=not_counted,
+                  all_pass=all(val for k, val in v.items() if k not in not_counted))
     json.dump(report, open(os.path.join(rdir, tag + "-ink-review.json"), "w"), indent=1)
     print(json.dumps(dict(loudness=loud, verdicts=v, all_pass=report["all_pass"]), indent=1))
     print("master  ", mov); print("delivery", mp4); print("review  ", rdir)
