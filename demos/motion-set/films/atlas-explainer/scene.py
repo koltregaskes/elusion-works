@@ -262,7 +262,7 @@ def border_arr():
     return _border_arr
 
 
-def draw_map_lines(c, view, strength=1.0, detail=True):
+def draw_map_lines(c, view, strength=1.0, detail=True, coast=1.0):
     o = view.outline()
     c.save(); c.clipPath(path_of([o], True), doAntiAlias=True)
     g = skia.Path()
@@ -274,9 +274,9 @@ def draw_map_lines(c, view, strength=1.0, detail=True):
     c.drawPath(path_of(eq), paint(INK["sepia"], 0.32 * strength, 0.8))
     if detail:            # quiet, generalised boundaries: the film is about pairs of countries
         ba = border_arr()
-        c.drawPath(path_of(view.lines(ba[:, 0], ba[:, 1])), paint(INK["coast"], 0.34 * strength, 0.8))
+        c.drawPath(path_of(view.lines(ba[:, 0], ba[:, 1])), paint(INK["coast"], 0.34 * strength * coast, 0.8))
     ca = coast_arr()
-    c.drawPath(path_of(view.lines(ca[:, 0], ca[:, 1])), paint(INK["coast"], 0.9 * strength, 1.15 if detail else 0.9))
+    c.drawPath(path_of(view.lines(ca[:, 0], ca[:, 1])), paint(INK["coast"], 0.9 * strength * coast, 1.15 if detail else 0.9))
     c.restore()
     c.drawPath(path_of([o], True), paint(INK["bone"], 0.75 * strength, 1.6))
 
@@ -285,18 +285,23 @@ _base = {}
 
 
 def base_layer(view, scale, f):
-    """Plate, map ground, graticule and coast: cached while the projection does not change."""
-    k = (view.key(), scale)
+    """Plate, map ground, graticule and coast: cached while the projection does not change.
+    In the opening the globe is drawn on: first its outline and graticule, then sea, land and coast."""
+    g1 = seg(f, 24, 52, "drift"); g2 = seg(f, 40, 84, "drift")
+    k = (view.key(), scale, round(g1, 4), round(g2, 4))
     if k not in _base:
         _base.clear()
         img = plate_ground(scale).copy()
-        col, a, (x0, y0) = map_ground(view, scale)
-        h, w = a.shape
-        sub = img[y0:y0 + h, x0:x0 + w]
-        sub += (col - sub) * a[..., None]
-        s, c = surface(scale)
-        draw_map_lines(c, view)
-        _base[k] = over(img, grab(s))
+        if g2 > 0:
+            col, a, (x0, y0) = map_ground(view, scale)
+            h, w = a.shape
+            sub = img[y0:y0 + h, x0:x0 + w]
+            sub += (col - sub) * (a * g2)[..., None]
+        if g1 > 0:
+            s, c = surface(scale)
+            draw_map_lines(c, view, g1, True, g2)
+            img = over(img, grab(s))
+        _base[k] = img
     return _base[k]
 
 
