@@ -190,7 +190,7 @@ function recall(i) {
 // Labels on the section face. Each is placed by depth (km) along a bearing on the face, so it follows the depth scale.
 // [km, bearing in degrees, text, note, class, priority (lower wins a collision), zoom needed at true scale]
 const LABELS = [
-  [6371, 0, 'Inner core', 'solid iron', 'on-light', 0, 0], [3900, -27, 'Outer core', 'liquid iron', 'on-light', 0, 0], [1800, -27, 'Lower mantle', '', '', 1, 0],
+  [6371, 0, 'Inner\ncore', 'solid', 'on-light stack', 0, 0], [3900, -27, 'Outer core', 'liquid iron', 'on-light', 0, 0], [1800, -27, 'Lower mantle', '', '', 1, 0],
   [535, -27, 'Transition zone', '', '', 3, 1.2], [200, -27, 'Upper mantle', '', '', 2, 1.2],
   [5150, -63, '5,150\u00a0km', '', 'tick', 4, 0], [2891, -63, '2,891\u00a0km', '', 'tick', 4, 0], [660, -63, '660\u00a0km', '', 'tick', 1, 0],
   [410, -63, '410\u00a0km', '', 'tick', 3, 1.2], [300, -63, '300\u00a0km', '', 'tick', 5, 1.2], [100, -63, '100\u00a0km', '', 'tick', 4, 1.2], [200, -63, '200\u00a0km', '', 'tick', 6, 2], [500, -63, '500\u00a0km', '', 'tick', 6, 2]];
@@ -264,8 +264,8 @@ function uploadElement(target, e) {
   gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, e);
 }
 const deskTarget = { tex: null, tw: 0, th: 0 };
-let deskDirty = true, lastScrollTop = 0;
-new MutationObserver(list => { if (list.some(m => !rowsEl.contains(m.target) || m.target === rowsEl && m.type === 'attributes')) { deskDirty = true; invalidate(); } }).observe(desk, { subtree: true, childList: true, characterData: true, attributes: true });
+let deskDirty = true, lastScrollTop = 0, rowsTouched = 0; // rowsTouched: paints left in which a row repaint is put down to this page's own change
+new MutationObserver(list => { if (list.some(m => !rowsEl.contains(m.target) || m.target === rowsEl && m.type === 'attributes')) { deskDirty = true; invalidate(); } else rowsTouched = 3; }).observe(desk, { subtree: true, childList: true, characterData: true, attributes: true });
 // Row highlights in canvas mode. Tinting a row in the table itself would re-rasterise the whole table for every arrow
 // key and every pointer move. Instead two small elements carry the highlight (one for the cursor, one for hover); each
 // has its own texture, and moving it is a change of geometry only.
@@ -340,7 +340,9 @@ function paint(changed) {
     // something in its frame was edited (seen by the observer below).
     let nested = false; if (set && set.has(desk)) for (const e of set) if (e !== desk && desk.contains(e)) { nested = true; break; }
     const scrolled = scroller.scrollTop !== lastScrollTop; lastScrollTop = scroller.scrollTop;
-    try { if (!deskTarget.tex || !set || deskDirty || (set.has(desk) && !nested && !scrolled)) { uploadElement(deskTarget, desk); deskDirty = false; perf.deskUploads++; } } catch (err) { /* no snapshot yet; the next paint has one */ }
+    try { // The table is reported as changed whenever a row inside it repaints. It is uploaded again unless that is the known
+    // cause (this page changed a row, or the list scrolled); anything else (a style sheet, a font, a resize) uploads it.
+    if (!deskTarget.tex || !set || deskDirty || (set.has(desk) && !scrolled && !(nested && rowsTouched > 0))) { uploadElement(deskTarget, desk); deskDirty = false; perf.deskUploads++; } if (scrolled) rowsTouched = 3; else if (rowsTouched > 0) rowsTouched--; } catch (err) { /* no snapshot yet; the next paint has one */ }
     for (const b of [...bars, thumb]) { try { if (!b.tex || !set || set.has(b.el)) uploadElement(b, b.el); } catch (err) { /* no snapshot yet */ } }
     // Rows: each visible row has its own texture, so scrolling and moving the cursor change geometry only.
     if (set) { for (const e of set) { const k = e.dataset && e.dataset.i; if (k != null && tiles[+k]) tiles[+k].dirty = true; } } else for (const t of tiles) if (t) t.dirty = true;

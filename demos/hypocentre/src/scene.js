@@ -57,7 +57,9 @@ vec3 surface(vec3 p, vec3 rd, float t) {
   vec3 c = mix(sea, ground, land);
   c = mix(c, c + vec3(0.02, 0.10, 0.12), (1.0 - land) * (1.0 - smoothstep(0.0, 3.5, -sd)) * 0.9); // shelf glow against the ink line
   vec2 g = abs(fract(vec2(lon, lat) / (30.0 * 0.01745329) + 0.5) - 0.5) / (tpp * 6.2831853 / 2048.0 / (30.0 * 0.01745329) * vec2(1.0 / max(cos(lat), 0.05), 1.0));
-  c += vec3(0.25, 0.42, 0.50) * (1.0 - smoothstep(0.4, 1.2, min(g.x, g.y))) * 0.10;
+  // Meridians stop short of the poles, where they would otherwise pinch into a star.
+  float gm = (1.0 - smoothstep(0.4, 1.2, g.x)) * (1.0 - smoothstep(1.13, 1.31, abs(lat))), gp = (1.0 - smoothstep(0.4, 1.2, g.y)) * step(abs(lat), 1.4);
+  c += vec3(0.25, 0.42, 0.50) * max(gm, gp) * 0.10;
   float nl = dot(p, normalize(LIGHT));
   c *= mix(0.30, 1.08, smoothstep(-0.45, 0.85, nl));
   vec3 hv = normalize(normalize(LIGHT) - rd);
@@ -78,10 +80,10 @@ vec3 face(vec3 p, int kind) {
   vec3 c;
   if (r < 0.1917) c = mix(vec3(1.00, 0.86, 0.52), vec3(1.00, 0.96, 0.82), n) * (0.92 + 0.16 * fine);
   else if (r < 0.5462) { float s = texture(uNoise, fp * 1.3 + vec2(n0.g, n) * 0.7).g; c = mix(vec3(0.93, 0.36, 0.06), vec3(1.00, 0.70, 0.20), smoothstep(0.25, 0.75, s)); c = mix(c, vec3(1.0, 0.85, 0.45), smoothstep(0.26, 0.19, r) * 0.6); }
-  else if (r < 0.8964) { float t = (r - 0.5462) / 0.3502; c = mix(vec3(0.56, 0.18, 0.06), vec3(0.27, 0.085, 0.075), pow(t, 0.7)); c *= 0.75 + 0.6 * n; c += vec3(0.70, 0.26, 0.04) * exp(-(r - 0.5462) * 22.0) * 0.6; }
-  else if (r < 0.9356) { c = vec3(0.36, 0.12, 0.10) * (0.8 + 0.5 * n); }
+  else if (r < 0.8964) { float t = (r - 0.5462) / 0.3502; c = mix(vec3(0.60, 0.20, 0.06), vec3(0.36, 0.105, 0.07), pow(t, 0.7)); c *= 0.75 + 0.6 * n; c += vec3(0.70, 0.26, 0.04) * exp(-(r - 0.5462) * 22.0) * 0.6; }
+  else if (r < 0.9356) { c = vec3(0.50, 0.185, 0.125) * (0.8 + 0.4 * n); }
   else { // upper mantle, then the crust band with an edge resolved from the screen-space width, not a hard test
-    c = mix(vec3(0.20, 0.065, 0.085), vec3(0.28, 0.10, 0.09), n) * (0.85 + 0.4 * fine);
+    c = mix(vec3(0.185, 0.055, 0.105), vec3(0.26, 0.08, 0.125), n) * (0.85 + 0.4 * fine);
     c = mix(c, mix(vec3(0.46, 0.42, 0.36), vec3(0.62, 0.57, 0.48), fine), smoothstep(-w, w, r - 0.9945));
   }
   // Ink at the seismic discontinuities, then a thin warm highlight just inside each one.

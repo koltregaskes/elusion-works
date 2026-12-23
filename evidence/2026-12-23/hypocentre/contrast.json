@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-23T15:10:36.025Z",
+  "generated": "2026-12-23T17:09:05.036Z",
   "method": "WCAG 2 contrast of each text colour against the lightest 0.1% of panel background pixels, core zoomed behind the panel, true scale",
   "runs": [
     {
@@ -79,37 +79,37 @@
     {
       "mode": "canvas",
       "viewport": "390x844@2",
-      "worstContrast": 6.81,
-      "backgroundLuminanceP999": 0.008,
-      "backgroundLuminanceMedian": 0.0054,
+      "worstContrast": 6.87,
+      "backgroundLuminanceP999": 0.0075,
+      "backgroundLuminanceMedian": 0.0055,
       "text": [
         {
           "color": "oklch(0.95 0.012 85)",
           "sample": "Hypocentre",
           "px": 22,
           "alpha": 1,
-          "contrast": 15.66
+          "contrast": 15.78
         },
         {
           "color": "oklch(0.7 0.022 265)",
           "sample": "239 events · past dayRec",
           "px": 12,
           "alpha": 1,
-          "contrast": 6.81
+          "contrast": 6.87
         },
         {
           "color": "oklch(0.78 0.02 85)",
           "sample": "239 events",
           "px": 12,
           "alpha": 1,
-          "contrast": 9.07
+          "contrast": 9.14
         },
         {
           "color": "oklch(0.82 0.15 75)",
           "sample": "Recorded 23 Dec",
           "px": 10.5,
           "alpha": 1,
-          "contrast": 10.13
+          "contrast": 10.22
         }
       ]
     }

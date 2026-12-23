@@ -17,9 +17,12 @@ for (const [mode, w, h, dpr] of [['canvas', 1440, 900, 1], ['overlay', 1440, 900
     for (const e of desk.querySelectorAll('*')) { if (!e.childNodes.length || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue; const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || !e.getClientRects().length) continue; const key = cs.color; if (!seen.has(key)) seen.set(key, { color: key, sample: e.textContent.trim().slice(0, 24), px: parseFloat(cs.fontSize) }); }
     return { rect: { x: r.x, y: r.y, width: r.width, height: r.height }, colours: [...seen.values()] };
   });
-  await page.addStyleTag({ content: '#desk, #desk * { color: transparent !important; border-color: transparent !important; box-shadow: none !important; outline-color: transparent !important; } #desk .c-depth i, #desk .ramp i { visibility: hidden !important; } #desk *::before, #desk *::after { display: none !important; }' });
+  // Marks that are not behind text (the scroll thumb, the highlight bars, cards and labels) are hidden as well.
+  await page.addStyleTag({ content: '.thumb, .bar, .lab, .row.is-out { visibility: hidden !important; } #desk, #desk * { color: transparent !important; border-color: transparent !important; box-shadow: none !important; outline-color: transparent !important; } #desk .c-depth i, #desk .ramp i { visibility: hidden !important; } #desk *::before, #desk *::after { display: none !important; }' });
   await page.evaluate(() => window.hypocentre.invalidate()); await settle(page); await page.waitForTimeout(200);
-  const shot = (await page.screenshot({ clip: info.rect })).toString('base64');
+  // Inset by 14 px: the panel's rounded corners and the scroll thumb at its right edge are not behind any text.
+  const shotBuf = await page.screenshot({ clip: { x: info.rect.x + 14, y: info.rect.y + 14, width: info.rect.width - 28, height: info.rect.height - 28 } }); if (process.env.CONTRAST_DEBUG) (await import('node:fs')).writeFileSync(`${process.env.CONTRAST_DEBUG}/contrast-${mode}-${w}.png`, shotBuf);
+  const shot = shotBuf.toString('base64');
   const result = await page.evaluate(async ({ shot, colours }) => {
     const img = new Image(); img.src = 'data:image/png;base64,' + shot; await img.decode();
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
