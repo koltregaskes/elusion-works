@@ -42,10 +42,10 @@
   "duration_s": 4.0,
   "black_frames": [],
   "identical_neighbour_frames": [],
-  "flicker_global_max": 0.0542320881115535,
+  "flicker_global_max": 0.053726534930284564,
   "flicker_global_frame": 60,
-  "pop_blocks": 1044,
-  "pop_block_max_d2": 0.41959449648857117,
+  "pop_blocks": 1041,
+  "pop_block_max_d2": 0.4208471477031708,
   "pop_worst_frame": 57,
   "pop_frames": [
    1,
@@ -71,8 +71,8 @@
   ],
   "firefly_frames": [],
   "fireflies": 0,
-  "mean_luma_min": 0.05597668141126633,
-  "mean_luma_max": 0.13552388548851013
+  "mean_luma_min": 0.055948879569768906,
+  "mean_luma_max": 0.1355917602777481
  },
  "audio": {
   "present": true,
@@ -186,7 +186,7 @@
    "stem_residual": 4.6565962717737275e-10
   },
   "motion_aware": {
-   "flicker_between_accents_max": 0.014052836930134182,
+   "flicker_between_accents_max": 0.014344065955256528,
    "flicker_frames_measured": 234,
    "accent_frames": [
     719,
@@ -206,7 +206,7 @@
    899
   ],
   "hold_seconds": 2.0,
-  "hold_entry_max_diff": 0.07305653925382272,
+  "hold_entry_max_diff": 0.006332494087129013,
   "widest_sample_spacing_px": 2.994444444444424,
   "gate": [
    151.64044624930057,
@@ -315,7 +315,7 @@
    ],
    "method": "sum of absolute coverage difference over the piece's box, divided by the piece's own area; 1080p coverage, Chromium at 4x box-filtered"
   },
-  "phone_contrast": 0.6784313725490195,
+  "phone_contrast": 0.6815686274509803,
   "phone_cap_px": 21.125,
   "curves_used": [
    "bezier:brake",
@@ -355,7 +355,7 @@
   "read_type_slow": true,
   "hold_identical": true,
   "hold_long_enough": true,
-  "hold_no_creep": false,
+  "hold_no_creep": true,
   "sample_spacing": true,
   "title_safe": true,
   "margins_equal": true,
