@@ -8,6 +8,20 @@ const browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL||'ms
 try {
  const context = await browser.newContext({reducedMotion: 'reduce'});
  const page = await context.newPage();
+ // A theme or viewport change starts CSS transitions, even the near-instant reduced-motion
+ // ones. Auditing before they finish can pair old text colours with the new background.
+ const auditLightTheme = async (name, width) => {
+  await page.waitForFunction(() => document.getAnimations()
+   .every(animation => !(animation instanceof CSSTransition) || animation.playState === 'finished'));
+  const audit = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert.deepEqual(
+   audit.violations.filter(rule => ['critical', 'serious'].includes(rule.impact))
+    .flatMap(rule => rule.nodes.map(node => `${rule.id} ${node.target.join(' ')}: ${node.failureSummary}`)),
+   [],
+   `No serious light-theme accessibility violations on the ${name} at ${width}px`,
+  );
+  console.log(`Light-theme ${name} accessibility verified at ${width}px`);
+ };
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url());
   if(u.hostname!=='ew.test')return route.abort();
@@ -92,13 +106,7 @@ try {
  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
  for (const width of [390, 1440]) {
   await page.setViewportSize({width, height: 900});
-  const audit = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  assert.deepEqual(
-   audit.violations.filter(rule => ['critical', 'serious'].includes(rule.impact)).map(rule => rule.id),
-   [],
-   `No serious light-theme accessibility violations at ${width}px`,
-  );
-  console.log(`Light-theme homepage accessibility verified at ${width}px`);
+  await auditLightTheme('homepage', width);
  }
  const experiment = page.getByRole('link', {name: 'Open Elusion Works experiments'});
  await experiment.focus();
@@ -134,6 +142,35 @@ try {
   '200px',
   'The homepage does not change Demos tablet row heights',
  );
+ // The theme chosen on the homepage carries over to the shelf. Its card text sits on
+ // gradients, which axe reports as "incomplete" rather than failing, so check the
+ // colours against the darkest light surface as well.
+ assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+ for (const width of [390, 1440]) {
+  await page.setViewportSize({width, height: 900});
+  await auditLightTheme('demos shelf', width);
+  const faint = await page.evaluate(() => {
+   const channels = colour => {
+    const canvas = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+    canvas.fillStyle = colour;
+    canvas.fillRect(0, 0, 1, 1);
+    return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3);
+   };
+   const luminance = colour => channels(colour)
+    .map(v => v / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+   const surface = luminance(getComputedStyle(document.documentElement).getPropertyValue('--bg-2').trim());
+   const selectors = '.ew-eyebrow, .ew-plate-kind, .ew-plate-family, .ew-plate-cta, .ew-footer-group p, .ew-footer-group a, .ew-footer-base a, .ew-footer-base span';
+   const nodes = [...document.querySelectorAll(selectors)];
+   if (nodes.length < 40) return [`only ${nodes.length} shelf text nodes found`];
+   return [...new Set(nodes.flatMap(node => {
+    const text = luminance(getComputedStyle(node).color);
+    const ratio = (Math.max(text, surface) + 0.05) / (Math.min(text, surface) + 0.05);
+    return ratio >= 4.5 ? [] : [`${node.className || node.tagName} ${ratio.toFixed(2)}:1`];
+   }))];
+  });
+  assert.deepEqual(faint, [], `Small shelf text meets 4.5:1 in the light theme at ${width}px`);
+ }
  await page.setViewportSize({width: 390, height: 844});
 
  await page.addInitScript(() => {
