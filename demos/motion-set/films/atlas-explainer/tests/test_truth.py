@@ -55,7 +55,8 @@ check("hues: at most eight, one per link", col["hues"] == len(links) <= 8)
 check("axis reaches the largest value", max(scene.TICKS) >= links[0]["n"])
 # the end card's sentence, recounted here by a different route
 f1, f2 = scene.finding()
-named = [c for c in fx["countries"] if ((" the " + fx["countries"][c]["name"]) if fx["countries"][c]["name"].startswith("United") else fx["countries"][c]["name"]).strip() in f2.replace(" or ", ", ").rstrip(".").replace("the ", "").split(", ")]
+import re
+named = [c for c in fx["countries"] if re.search(r"\b%s\b" % re.escape(fx["countries"][c]["name"]), f2)]
 hit = sum(1 for l in links if l["a"] in named or l["b"] in named)
 check("finding names three countries", len(named) == 3)
 check("finding count matches the links", f1.split()[0].lower() == scene.WORDS[hit] and scene.WORDS[len(links)] in f1)
