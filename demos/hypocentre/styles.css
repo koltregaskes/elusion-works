@@ -84,6 +84,10 @@ body > .desk { position: fixed; z-index: 2; box-shadow: 0 1px 0 oklch(1 0 0 / 0.
 .row.is-out.flip { padding: 13px 34px 16px 16px; }
 .row.is-out.flip::before { inset: 4px 24px 7px 6px; }
 .row.is-out.flip::after { inset-inline: auto 0; }
+.row.is-out.above { padding: 13px 22px calc(9px + var(--pl, 27px)) 22px; } .row.is-out.above::before { inset: 4px 6px var(--pl, 27px) 6px; }
+.row.is-out.above::after { inset-inline-start: var(--px, 50%); inset-block: auto 0; inline-size: 1px; block-size: var(--pl, 27px); }
+.row.is-out.below { padding: calc(9px + var(--pl, 27px)) 22px 16px 22px; } .row.is-out.below::before { inset: var(--pl, 27px) 6px 7px 6px; }
+.row.is-out.below::after { inset-inline-start: var(--px, 50%); inset-block: 0 auto; inline-size: 1px; block-size: var(--pl, 27px); }
 .row.is-out:focus-visible { box-shadow: none; background: none; }
 .row.is-out:focus-visible::before { outline: 1.5px solid var(--focus); outline-offset: 1.5px; }
 

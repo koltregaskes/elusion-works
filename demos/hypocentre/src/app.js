@@ -233,11 +233,25 @@ function step(now) {
 function cardRect(p) {
   const a = scene.project(scene.worldOf(store.lon[p.i], store.lat[p.i], store.depth[p.i]));
   const t = p.t.x, snap = v => Math.round(v * view.dpr) / view.dpr;
-  // The card sits to the right of its hypocentre unless that would leave the viewport; then it flips to the left.
-  const flip = p.flip ? a.x - p.w > 8 && a.x + p.w > view.w - 24 : a.x + p.w > view.w - 8 && a.x - p.w > 8;
-  if (flip !== p.flip) { p.flip = flip; p.el.classList.toggle('flip', flip); }
-  const tx = flip ? a.x - p.w : a.x;
-  return { x: snap(p.from.x + (tx - p.from.x) * t), y: snap(p.from.y + (a.y - p.h / 2 - p.from.y) * t), w: p.w, h: p.h, dist: a.dist, t };
+  // Where the card sits: beside its hypocentre on the side away from the core, never over the core or the table while
+  // another place is free. If neither side is free it goes above or below, with its pointer still on the hypocentre.
+  const c = scene.project([0, 0, 0]), eye = scene.cam.eye, coreR = scene.radius(2891) / (Math.hypot(eye[0], eye[1], eye[2]) * scene.cam.px) / view.dpr + 6, L = view.layout.desk;
+  // Above or below, the pointer is as long as it takes for the card to stand clear of the core.
+  const vertical = p.side === 'above' || p.side === 'below', body = vertical ? p.h - (p.pl || 27) : p.h - 7;
+  const rectFor = side => { if (side === 'right') return { x: a.x, y: a.y - p.h / 2, h: p.h }; if (side === 'left') return { x: a.x - p.w, y: a.y - p.h / 2, h: p.h };
+    const x = Math.min(Math.max(a.x - p.w / 2, 8), view.w - 8 - p.w), over = x < c.x + coreR && x + p.w > c.x - coreR;
+    const pl = Math.round(Math.max(27, over ? (side === 'above' ? a.y - (c.y - coreR) : c.y + coreR - a.y) : 0));
+    return { x, y: side === 'above' ? a.y - body - pl : a.y, h: body + pl, pl }; };
+  const fits = side => { const r = rectFor(side); if (r.x < 8 || r.y < 8 || r.x + p.w > view.w - 8 || r.y + r.h > view.h - 8) return false;
+    if (r.x < L.x + L.w && r.x + p.w > L.x && r.y < L.y + L.h && r.y + r.h > L.y) return false;
+    if (r.pl) return r.pl < 140; // a pointer longer than this is no longer a pointer
+    const nx = Math.min(Math.max(c.x, r.x + 10), r.x + p.w - 10), ny = Math.min(Math.max(c.y, r.y + 8), r.y + r.h - 8); return Math.hypot(nx - c.x, ny - c.y) > coreR; };
+  const h1 = a.x >= c.x ? 'right' : 'left', h2 = h1 === 'right' ? 'left' : 'right', v1 = a.y < c.y ? 'above' : 'below', v2 = v1 === 'above' ? 'below' : 'above';
+  const side = p.side && fits(p.side) ? p.side : [h1, v1, v2, h2].find(fits) || p.side || h1;
+  if (side !== p.side) { p.side = side; for (const k of ['flip', 'above', 'below']) p.el.classList.toggle(k, k === (side === 'left' ? 'flip' : side)); }
+  const at = rectFor(side), tx = at.x, ty = at.y;
+  if (at.pl) { const px = Math.round(a.x - at.x); if (px !== p.px) { p.px = px; p.el.style.setProperty('--px', px + 'px'); } if (at.pl !== p.pl) { p.pl = at.pl; p.el.style.setProperty('--pl', at.pl + 'px'); } }
+  return { x: snap(p.from.x + (tx - p.from.x) * t), y: snap(p.from.y + (ty - p.from.y) * t), w: p.w, h: p.h, dist: a.dist, t, side };
 }
 
 function uploadElement(target, e) {

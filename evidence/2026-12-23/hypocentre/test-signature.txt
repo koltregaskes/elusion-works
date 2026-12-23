@@ -7,7 +7,8 @@ ok   [canvas 1440x900@1] scrolling the list does not re-rasterise the table
 ok   [canvas 1440x900@1] the card is the tagged row element itself, not a copy
 ok   [canvas 1440x900@1] the element lives inside the canvas and is drawn by it
 ok   [canvas 1440x900@1] hit testing at the card finds that element
-ok   [canvas 1440x900@1] the card sits at the projected hypocentre (within 1.5 px)
+ok   [canvas 1440x900@1] the card's pointer ends at the projected hypocentre (within 1.5 px)
+ok   [canvas 1440x900@1] the card is whole on screen and does not cover the core
 ok   [canvas 1440x900@1] stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x
 ok   [canvas 1440x900@1] true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true
 ok   [canvas 1440x900@1] a real click on the card focuses the element
@@ -27,7 +28,8 @@ ok   [canvas 1440x900@2] scrolling the list does not re-rasterise the table
 ok   [canvas 1440x900@2] the card is the tagged row element itself, not a copy
 ok   [canvas 1440x900@2] the element lives inside the canvas and is drawn by it
 ok   [canvas 1440x900@2] hit testing at the card finds that element
-ok   [canvas 1440x900@2] the card sits at the projected hypocentre (within 1.5 px)
+ok   [canvas 1440x900@2] the card's pointer ends at the projected hypocentre (within 1.5 px)
+ok   [canvas 1440x900@2] the card is whole on screen and does not cover the core
 ok   [canvas 1440x900@2] stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x
 ok   [canvas 1440x900@2] true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true
 ok   [canvas 1440x900@2] a real click on the card focuses the element
@@ -43,7 +45,8 @@ ok   [canvas 390x844@2] each row is drawn once at five scroll positions (no seco
 ok   [canvas 390x844@2] the card is the tagged row element itself, not a copy
 ok   [canvas 390x844@2] the element lives inside the canvas and is drawn by it
 ok   [canvas 390x844@2] hit testing at the card finds that element
-ok   [canvas 390x844@2] the card sits at the projected hypocentre (within 1.5 px)
+ok   [canvas 390x844@2] the card's pointer ends at the projected hypocentre (within 1.5 px)
+ok   [canvas 390x844@2] the card is whole on screen and does not cover the core
 ok   [canvas 390x844@2] stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x
 ok   [canvas 390x844@2] true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true
 ok   [canvas 390x844@2] a real click on the card focuses the element
@@ -61,7 +64,8 @@ ok   [overlay 1440x900@1] after wheel scrolling, the row under a point is the ro
 ok   [overlay 1440x900@1] the card is the tagged row element itself, not a copy
 ok   [overlay 1440x900@1] the element is an ordinary element outside any canvas
 ok   [overlay 1440x900@1] hit testing at the card finds that element
-ok   [overlay 1440x900@1] the card sits at the projected hypocentre (within 1.5 px)
+ok   [overlay 1440x900@1] the card's pointer ends at the projected hypocentre (within 1.5 px)
+ok   [overlay 1440x900@1] the card is whole on screen and does not cover the core
 ok   [overlay 1440x900@1] stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x
 ok   [overlay 1440x900@1] true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true
 ok   [overlay 1440x900@1] a real click on the card focuses the element
@@ -79,7 +83,8 @@ ok   [overlay 1440x900@2] after wheel scrolling, the row under a point is the ro
 ok   [overlay 1440x900@2] the card is the tagged row element itself, not a copy
 ok   [overlay 1440x900@2] the element is an ordinary element outside any canvas
 ok   [overlay 1440x900@2] hit testing at the card finds that element
-ok   [overlay 1440x900@2] the card sits at the projected hypocentre (within 1.5 px)
+ok   [overlay 1440x900@2] the card's pointer ends at the projected hypocentre (within 1.5 px)
+ok   [overlay 1440x900@2] the card is whole on screen and does not cover the core
 ok   [overlay 1440x900@2] stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x
 ok   [overlay 1440x900@2] true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true
 ok   [overlay 1440x900@2] a real click on the card focuses the element
@@ -95,7 +100,8 @@ ok   [overlay 390x844@2] each row is drawn once at five scroll positions (no sec
 ok   [overlay 390x844@2] the card is the tagged row element itself, not a copy
 ok   [overlay 390x844@2] the element is an ordinary element outside any canvas
 ok   [overlay 390x844@2] hit testing at the card finds that element
-ok   [overlay 390x844@2] the card sits at the projected hypocentre (within 1.5 px)
+ok   [overlay 390x844@2] the card's pointer ends at the projected hypocentre (within 1.5 px)
+ok   [overlay 390x844@2] the card is whole on screen and does not cover the core
 ok   [overlay 390x844@2] stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x
 ok   [overlay 390x844@2] true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true
 ok   [overlay 390x844@2] a real click on the card focuses the element
@@ -107,4 +113,4 @@ ok   [overlay 390x844@2] Escape returns the same element to its row, hit-testabl
 ok   [overlay 390x844@2] the card was really painted where it was hit-tested
 ok   [overlay 390x844@2] no console or page errors
 
-108/108 checks passed
+114/114 checks passed

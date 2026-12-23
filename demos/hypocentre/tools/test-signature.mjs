@@ -62,10 +62,17 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
 
   const s = await page.evaluate(k => {
     const h = window.hypocentre, n = window.__node, r = n.getBoundingClientRect(), a = h.scene.project(h.scene.worldOf(h.store.lon[k], h.store.lat[k], h.store.depth[k]));
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, hit = document.elementFromPoint(cx, cy);
+    // The card's body is the element's box less its pointer, which runs to the hypocentre on one of four sides.
+    const side = n.classList.contains('above') ? 'above' : n.classList.contains('below') ? 'below' : n.classList.contains('flip') ? 'left' : 'right';
+    const pl = parseFloat(getComputedStyle(n).getPropertyValue('--pl')) || 27, px = parseFloat(getComputedStyle(n).getPropertyValue('--px')) || 0;
+    const body = side === 'above' ? { x: r.left, y: r.top, w: r.width, h: r.height - pl } : side === 'below' ? { x: r.left, y: r.top + pl, w: r.width, h: r.height - pl } : { x: r.left, y: r.top, w: r.width, h: r.height };
+    const tip = side === 'right' ? { x: r.left, y: r.top + r.height / 2 } : side === 'left' ? { x: r.right, y: r.top + r.height / 2 } : { x: r.left + px, y: side === 'above' ? r.bottom : r.top };
+    const core = h.scene.project([0, 0, 0]), eye = h.scene.cam.eye, coreR = h.scene.radius(2891) / (Math.hypot(...eye) * h.scene.cam.px) / h.view.dpr;
+    const nx = Math.min(Math.max(core.x, body.x + 12), body.x + body.w - 12), ny = Math.min(Math.max(core.y, body.y + 10), body.y + body.h - 10);
+    const cx = body.x + body.w / 2, cy = body.y + body.h / 2, hit = document.elementFromPoint(cx, cy);
     // Control: a row that was not pulled must not be what sits under the card.
     const other = h.rows[k === 0 ? 1 : 0];
-    return { rect: { x: r.left, y: r.top, w: r.width, h: r.height }, anchor: a, cx, cy, flip: n.classList.contains('flip'),
+    return { rect: body, tip, side, clearOfCore: Math.hypot(nx - core.x, ny - core.y) - coreR, inView: body.x >= 0 && body.y >= 0 && body.x + body.w <= innerWidth && body.y + body.h <= innerHeight, anchor: a, cx, cy, flip: n.classList.contains('flip'),
       hitIsNode: hit === n || n.contains(hit), hitIsOther: hit === other || other.contains(hit), tag: n.__tag, connected: n.isConnected,
       rows: document.querySelectorAll('.row').length, parent: n.parentElement.id, inCanvas: !!n.closest('canvas'), drawable: n.hasAttribute('drawable'),
       text: n.querySelector('.c-place').textContent, pinned: h.pinned.has(k), samePinned: h.pinned.get(k).el === n };
@@ -74,8 +81,9 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
   check(mode === 'canvas' ? 'the element lives inside the canvas and is drawn by it' : 'the element is an ordinary element outside any canvas', mode === 'canvas' ? s.inCanvas && s.drawable : !s.inCanvas && !s.drawable);
   check('hit testing at the card finds that element', s.hitIsNode && !s.hitIsOther);
   // The card is pinned to its hypocentre: its leader ends at the projected point (left edge, or right edge when flipped).
-  const edge = s.flip ? s.rect.x + s.rect.w : s.rect.x, dx = Math.abs(edge - s.anchor.x), dy = Math.abs(s.rect.y + s.rect.h / 2 - s.anchor.y);
-  check('the card sits at the projected hypocentre (within 1.5 px)', dx <= 1.5 && dy <= 1.5, `dx ${dx.toFixed(2)} dy ${dy.toFixed(2)}`);
+  const dx = Math.abs(s.tip.x - s.anchor.x), dy = Math.abs(s.tip.y - s.anchor.y);
+  check("the card's pointer ends at the projected hypocentre (within 1.5 px)", dx <= 1.5 && dy <= 1.5, `${s.side} dx ${dx.toFixed(2)} dy ${dy.toFixed(2)}`);
+  check('the card is whole on screen and does not cover the core', s.inView && s.clearOfCore > 0, `${s.side} in view ${s.inView}, clear of the core by ${s.clearOfCore.toFixed(1)} px`);
   // Depth. Computed here, not read from the page: true scale is radius 1 - d / 6371; the stretched scale draws the outer
   // 700 km at three times its thickness and compresses the rest. The page must say which one is on screen.
   const R = 6371, rind = 700 / R, expected = (d, stretched) => { const r = 1 - d / R, sk = stretched ? 3 * rind : rind; return r > 1 - rind ? 1 - (1 - r) / rind * sk : r / (1 - rind) * (1 - sk); };
@@ -88,6 +96,10 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
   await page.keyboard.press('s'); await settle(page);
 
   // What the user sees there really is the card: the pixels at the card differ from the same pixels after recall.
+  // The depth-scale checks above moved the hypocentre, so the card's body is measured again before it is clicked.
+  Object.assign(s, await page.evaluate(() => { const n = window.__node, r = n.getBoundingClientRect(), pl = parseFloat(getComputedStyle(n).getPropertyValue('--pl')) || 27;
+    const body = n.classList.contains('above') ? { x: r.left, y: r.top, w: r.width, h: r.height - pl } : n.classList.contains('below') ? { x: r.left, y: r.top + pl, w: r.width, h: r.height - pl } : { x: r.left, y: r.top, w: r.width, h: r.height };
+    return { rect: body, cx: body.x + body.w / 2, cy: body.y + body.h / 2 }; }));
   const clip = { x: Math.max(0, Math.round(s.rect.x + 30)), y: Math.max(0, Math.round(s.rect.y + 8)), width: Math.max(8, Math.round(s.rect.w - 60)), height: Math.max(8, Math.round(s.rect.h - 20)) };
   const withCard = await page.screenshot({ clip });
 
