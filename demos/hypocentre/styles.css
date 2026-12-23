@@ -213,3 +213,13 @@ kbd + kbd { margin-inline-start: 0; }
 .gap b { font-weight: 500; color: var(--fg-2); } .gap span { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
 .gap i { flex: none; } .gap { white-space: nowrap; }
 @media (max-width: 760px) { .gap { white-space: normal; line-height: 1.3; } .gap b { white-space: normal; text-overflow: clip; display: inline; } .gap span { min-inline-size: 0; } }
+/* One treatment for every label on the section: light type on a dark plate, readable on any layer. */
+.lab, .lab.on-light, .lab.tick, .lab.tick.on-light { color: oklch(0.95 0.025 85); background: oklch(0.15 0.025 40 / 0.78); border-radius: 5px; padding: 3px 7px; }
+.lab small, .lab.on-light small { opacity: 0.8; }
+.lab.tick { padding: 2px 6px; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.lab.stack { padding: 3px 6px; }
+/* A card has one border. Selection and hover styles of a table row do not apply to it. */
+#desk .row.is-out, #desk .row.is-out:hover, #desk .row.is-out[aria-selected="true"], body > .row.is-out, body > .row.is-out[aria-selected="true"] { background: none; box-shadow: none; }
+.row.is-out .c-time { color: var(--fg-2); }
+.lab.stack { padding: 2px 4px; background: oklch(0.15 0.025 40 / 0.7); }
+@media (max-width: 760px) { .lab { font-size: 9.5px; padding: 2px 5px; letter-spacing: 0.03em; } .lab.tick { font-size: 9.5px; padding: 1px 4px; } .lab small { display: none; } }

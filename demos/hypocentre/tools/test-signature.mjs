@@ -107,7 +107,8 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
       const cards = [...h.pinned.values()].filter(p => !p.away).map(p => p.el.getBoundingClientRect()), boxes = [];
       for (const l of h.labels) { if (!l.shown || l.el.hidden) continue; shown++; const r = l.el.getBoundingClientRect(), name = l.el.textContent.slice(0, 14);
         const lo = sc.radius(l.band[1]), hi = sc.radius(l.band[0]);
-        for (const [x, y] of [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]]) { const q = rad(x, y); if ((l.band[1] < 6371 && q < lo) || q > hi) { bad.push(`${name}: a corner is outside its layer`); break; } }
+        if (l.tick) { const q = rad((r.left + r.right) / 2, (r.top + r.bottom) / 2), at = sc.radius(l.km), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, px = Math.max(Math.abs(rad(cx + 1, cy) - q), Math.abs(rad(cx, cy + 1) - q), 1e-4); if (Math.abs(q - at) > px * 3) bad.push(`${name}: a depth figure is not on its boundary`); }
+        else for (const [x, y] of [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]]) { const q = rad(x, y); if ((l.band[1] < 6371 && q < lo) || q > hi) { bad.push(`${name}: a corner is outside its layer`); break; } }
         if (r.left < fold) bad.push(`${name}: left of the fold`);
         if (hit(r, desk)) bad.push(`${name}: over the table`);
         if (cards.some(c => hit(r, c))) bad.push(`${name}: over a card`);

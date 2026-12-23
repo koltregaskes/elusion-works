@@ -227,15 +227,13 @@ function labelRect(l, deg) {
   }
   const r = scene.radius(l.km), p = scene.project([Math.cos(a) * r, Math.sin(a) * r, 0]);
   if (!l.tick) return { x: snap(p.x - w / 2), y: snap(p.y - h / 2), w, h };
-  // A depth figure is pushed outward from its boundary, along the radius, by its own half extent in that direction.
-  const q = scene.project([Math.cos(a) * (r + 0.05), Math.sin(a) * (r + 0.05), 0]), d = Math.hypot(q.x - p.x, q.y - p.y) || 1, nx = (q.x - p.x) / d, ny = (q.y - p.y) / d;
-  const off = Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2 + 3;
-  return { x: snap(p.x + nx * off - w / 2), y: snap(p.y + ny * off - h / 2), w, h };
+  // A depth figure sits on its boundary and interrupts the line, as a contour label does on a map.
+  return { x: snap(p.x - w / 2), y: snap(p.y - h / 2), w, h };
 }
 // True when every corner of the rectangle lies inside the label's band, with two pixels to spare.
 function inBand(l, r) {
   const m = 2 * Math.hypot(...scene.cam.eye) * scene.cam.px / view.dpr, lo = scene.radius(l.band[1]) + (l.band[1] >= 6371 ? -1 : m), hi = scene.radius(l.band[0]) - m;
-  for (const [x, y] of [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]]) { const rr = sectionRadius(x, y); if (rr < lo || rr > hi) return false; }
+  if (!l.tick) for (const [x, y] of [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]]) { const rr = sectionRadius(x, y); if (rr < lo || rr > hi) return false; }
   // Every label stays on the lit face, to the right of the fold between the two cut faces.
   return r.x >= scene.project([0, 0, 0]).x + 2;
 }
@@ -439,10 +437,10 @@ function paint(changed) {
     p.away = away; p.hidden = away || (r.t > 0.98 && occluded(scene.cam.eye, world, view.cut));
     if (HIC) {
       const tex = tiles[p.i] && tiles[p.i].tex;
-      if (tex && !away) scene.drawHtml(tex, r, { planeZ: p.hidden && view.cut ? world[2] : null }); // whole while its hypocentre is in view; rock hides it only once the hypocentre itself is behind rock
+      if (tex && !away) scene.drawHtml(tex, r, { alpha: p.hidden ? 0.4 : 1 }); // a card is never cut by the rock: it is whole, and dimmed as a whole while its hypocentre is behind rock
       place(p.el, away ? -4000 : r.x, away ? -4000 : r.y);
     } else {
-      p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = away ? '0' : p.hidden ? '0.16' : '1'; p.el.style.pointerEvents = p.hidden ? 'none' : '';
+      p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = away ? '0' : p.hidden ? '0.4' : '1'; p.el.style.pointerEvents = p.hidden ? 'none' : '';
     }
   }
   // Labels: in rank order, a label is shown only if it clears every label already placed, every card and the table.

@@ -93,7 +93,25 @@ vec3 face(vec3 p, int kind) {
   float wkm = gReuse ? gWkm : (gWkm = min(fwidth(km), gPx * 4.0 * ${EARTH_KM}.0));
   float tick = abs(fract(km / 100.0 + 0.5) - 0.5) * 100.0 / (wkm + 1e-4);
   c += vec3(1.0, 0.8, 0.6) * (1.0 - smoothstep(0.3, 1.1, tick)) * step(km, 760.0) * step(40.0, km) * 0.07 * smoothstep(8.0, 1.5, wkm);
-  c *= kind == 3 ? 0.55 : 1.0;
+  // Form. Each shell is lit as a step in a carved block: a soft shadow lies on it just outside the shell below, and a
+  // thin lit lip runs just inside its own outer boundary. The core's heat spills a long way into the lower mantle.
+  float sh = 0.0, lip = 0.0;
+  sh = max(sh, exp(-max(r - 0.1917, 0.0) / 0.020) * step(0.1917, r));
+  sh = max(sh, exp(-max(r - 0.5462, 0.0) / 0.016) * step(0.5462, r) * 0.0); // the core boundary glows instead of shading
+  sh = max(sh, exp(-max(r - 0.8964, 0.0) / 0.010) * step(0.8964, r));
+  sh = max(sh, exp(-max(r - 0.9356, 0.0) / 0.010) * step(0.9356, r));
+  lip = max(lip, exp(-max(0.5462 - r, 0.0) / 0.006) * step(r, 0.5462));
+  lip = max(lip, exp(-max(0.8964 - r, 0.0) / 0.004) * step(r, 0.8964));
+  lip = max(lip, exp(-max(0.9356 - r, 0.0) / 0.004) * step(r, 0.9356));
+  lip = max(lip, exp(-max(0.9945 - r, 0.0) / 0.004) * step(r, 0.9945));
+  c *= 1.0 - 0.26 * sh * (1.0 - ink);
+  c += c * 0.30 * lip * (1.0 - ink);
+  c += vec3(0.62, 0.20, 0.03) * exp(-max(r - 0.5462, 0.0) * 7.0) * step(0.5462, r) * 0.22;
+  // The two faces are two planes of one block under one light: the lit face falls off gently away from the fold, the
+  // other is in shade and deepens away from it, and the inside corner where they meet is darker on both.
+  float away = kind == 2 ? abs(p.x) : abs(p.z);
+  c *= kind == 3 ? mix(0.64, 0.42, smoothstep(0.0, 0.95, away)) : mix(1.05, 0.90, smoothstep(0.0, 0.95, away));
+  c *= 1.0 - 0.16 * exp(-away / 0.030);
   c *= 0.82 + 0.18 * smoothstep(1.0, 0.90, r); // soft falloff into the rim
   return c;
 }
