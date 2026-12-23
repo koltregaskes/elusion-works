@@ -14,7 +14,9 @@ export async function verifyShowreelControls(page, route) {
     assert.match(await page.locator('#toast').textContent(), /No reservation/);
     await page.evaluate(() => scrollTo(0, 0));
   } else if (route.includes('/voxel-battle/')) {
-    await page.locator('#bPlay').click();
+    // Playwright waits for two steady frames before clicking. Software WebGL on the Windows
+    // runner can take longer than the 15s default to draw them.
+    await page.locator('#bPlay').click({timeout: 45000});
     assert.equal(await page.locator('#bPlay').textContent(), 'Play');
     await page.locator('#bRestart').click();
   } else if (route.includes('/living-scene/')) {
