@@ -7,7 +7,7 @@ from fontTools.pens.basePen import BasePen
 import ink
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONTS = {"title": "Anton-Regular.ttf", "credit": "Jost-Medium.ttf"}
+FONTS = {"title": "Anton-Regular.ttf", "credit": "Jost-Medium.ttf", "hand": "ArchitectsDaughter-Regular.ttf"}
 _cache = {}
 
 
@@ -51,7 +51,7 @@ def cap_height(font, size):
     return getattr(f["OS/2"], "sCapHeight", 0.7 * _font(font)[3]) * size / _font(font)[3]
 
 
-def draw(page, text, font, size, x, y, col, tracking=0.0, upto=None, align="left"):
+def draw(page, text, font, size, x, y, col, tracking=0.0, upto=None, align="left", weight=0.0):
     """Draw text with its baseline at y. upto: number of glyphs shown (whole glyphs only)."""
     f, gs, cmap, upm, hmtx = _font(font)
     lay, w = layout(text, font, size, tracking)
@@ -70,7 +70,10 @@ def draw(page, text, font, size, x, y, col, tracking=0.0, upto=None, align="left
             g = cmap.get(ord(ch))
             if g:
                 gs[g].draw(_SkPen(gs, path, size / upm, x + ox, y))
-    page.c.drawPath(path, skia.Paint(AntiAlias=True, Color4f=ink.sk(col)))
+    paint = skia.Paint(AntiAlias=True, Color4f=ink.sk(col))
+    if weight:                                   # a heavier nib: the outline is inked as well as filled
+        paint.setStyle(skia.Paint.kStrokeAndFill_Style); paint.setStrokeWidth(weight); paint.setStrokeJoin(skia.Paint.kRound_Join)
+    page.c.drawPath(path, paint)
     return w
 
 

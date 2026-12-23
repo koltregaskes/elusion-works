@@ -267,27 +267,36 @@ def paste_sky(bg, cam, rect, k=1.0):
 
 # ---------------------------------------------------------------- cards
 def caption(page, f, span, lines, x, y, align="left", rect_only=False):
-    """A caption box in the panel: border first, then each line whole. Still for its whole life."""
+    """A caption box in the panel, lettered in the same hand as the picture. The pen rules the border
+    (two sides, then the other two, on twos); the ground and the first line arrive together as the
+    border closes, so the box is never empty. Still from then on."""
     a, b = span
     d = fd(f)
     if not (a <= f <= b) and not rect_only:
         return
-    sizes = (46.0, 34.0)
-    tr = (0.16, 0.30)
-    lay = [typeset.layout(t, "credit", sz, k)[1] for t, sz, k in zip(lines, sizes, tr)]
-    bw = max(lay) + 64; bh = 150.0
+    sizes = (50.0, 38.0)
+    tr = (0.10, 0.16)
+    lay = [typeset.layout(t, "hand", sz, k)[1] for t, sz, k in zip(lines, sizes, tr)]
+    bw = max(lay) + 68; bh = 150.0
     if align == "right":
         x = x - bw
     if rect_only:
         return (x, y, x + bw, y + bh)
-    page.fill([(x, y), (x + bw, y), (x + bw, y + bh), (x, y + bh)], SPOT, seal=0)
-    P = np.array([(x, y), (x + bw, y), (x + bw, y + bh), (x, y + bh), (x, y)])
-    for i in range(4):
-        page.line(P[i:i + 2], 3.0, CREAM, ink.key("cap", lines[0], i), over=(2.5, 2.5), boil=0)
+    # a hand-cut ground: corners a little out of square, fixed for the life of the card
+    k = ink.key("cap", lines[0])
+    j = lambda i: (ink.rnd(k, i) - 0.5) * 5.0
+    Q = np.array([(x + j(1), y + j(2)), (x + bw + j(3), y + j(4)), (x + bw + j(5), y + bh + j(6)), (x + j(7), y + bh + j(8))])
+    sides = [(0, 1), (3, 0), (1, 2), (2, 3)]
+    n_sides = 2 if d < a + 2 else 4
     if d >= a + 4:
-        typeset.draw(page, lines[0], "credit", sizes[0], x + 32, y + 68, CREAM, tr[0])
+        page.fill(Q, SPOT, seal=0)
+    for i in range(n_sides):
+        p, q = sides[i]
+        page.line(Q[[p, q]], 3.2, CREAM, k + i, over=(4.0, 4.0), boil=0, press=0.3)
+    if d >= a + 4:
+        typeset.draw(page, lines[0], "hand", sizes[0], x + 34, y + 70, CREAM, tr[0], weight=1.1)
     if d >= a + 8:
-        typeset.draw(page, lines[1], "credit", sizes[1], x + 32, y + 118, ink.rgb("#ffb347"), tr[1])
+        typeset.draw(page, lines[1], "hand", sizes[1], x + 34, y + 120, ink.rgb("#ffb347"), tr[1], weight=0.9)
 
 
 # ---------------------------------------------------------------- the three shots
