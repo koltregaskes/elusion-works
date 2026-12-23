@@ -48,8 +48,13 @@ def walker(page, x, y, h, pose, facing=1, ink_col=INK, lamp_halo=None, k=0):
     page.line(np.array([base, top]), lw, ink_col, 6, wob=0.2, taper=(1, 1))
     hook = P(sx + 9, 113); lamp = P(sx + 9 + 0.8 * math.sin(ph * 2), 103)
     page.line(np.array([top, P(sx + 6.5, 116), hook]), lw, ink_col, 7, wob=0, taper=(1, 1))
-    if lamp_halo is not None:
-        page.disc(lamp[0], lamp[1], max(5.0, 15 * u), lamp_halo)
+    if lamp_halo is not None:                       # the light is drawn: short pen rays round the lamp, never a glow
+        r = max(1.6, 4.4 * u)
+        for j in range(8):
+            an = j * math.pi / 4 + 0.2
+            L0, L1 = r * 1.9, r * (4.2 if j % 2 == 0 else 3.0)
+            page.line(np.array([(lamp[0] + L0 * math.cos(an), lamp[1] + L0 * math.sin(an)), (lamp[0] + L1 * math.cos(an), lamp[1] + L1 * math.sin(an))]),
+                      ink.MIN_W, lamp_halo, 8900 + j, taper=(0.2, 0.6))
     page.disc(lamp[0], lamp[1], max(1.6, 4.4 * u), LAMP)
     if h >= 26:
         page.line(np.array([hook, lamp]), ink.MIN_W, ink_col, 8, wob=0, taper=(1, 1))

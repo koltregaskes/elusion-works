@@ -260,7 +260,7 @@ def walker_sprite(page, cam, f, st, halo=True):
             page.disc(q[0, 0], q[0, 1] - hh - 1.2, 0.2 * hh, ink.rgb("#0a0a16"))
             page.disc(lx, ly, 2.4, figure.LAMP)
             return
-        figure.walker(page, q[0, 0], q[0, 1], h, pose(f), facing=facing, lamp_halo=None)
+        figure.walker(page, q[0, 0], q[0, 1], h, pose(f), facing=facing, lamp_halo=figure.LAMP if (halo and h < 40.0) else None)
     # he walks the ledge outside the colonnade: seen from outside at deck level or above he is in front of the posts
     # and seen from below he is in front of everything in the corridor except the edge of the floor
     if cam.pos[2] > WALK_Z and cam.pos[1] >= world.DECK:
