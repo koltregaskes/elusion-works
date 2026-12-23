@@ -167,7 +167,7 @@ def allowed_numbers():
     return ok
 
 
-FURNITURE = {"0", "200", "400", "600", "800", "100", "1,000", "3,000", "500", "20", "40", "11"}   # axis ticks, legend sizes, scale bar, projection centres
+FURNITURE = {"0", "200", "400", "600", "800", "100", "1,000", "3,000", "500", "20", "40", "11", "52"}   # axis ticks, legend sizes, scale bar, projection centres
 
 
 def truth_checks(path):
