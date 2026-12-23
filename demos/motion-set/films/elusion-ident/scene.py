@@ -7,6 +7,7 @@ the reflection is whole. One light, one camera. Rendered with Cycles (Blender as
 
     python scene.py --out still.png [--disagree 0.0] [--scale 100] [--samples 96] [--seed 7]"""
 import argparse, math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh
 import numpy as np
 from mathutils import Matrix, Vector
@@ -22,17 +23,19 @@ OBSIDIAN = "#030305"; BONE = "#f4efe7"; COPPER = "#d7a16f"; COPPER_HI = "#f5c79a
 CAM_POS = (0.0, -7.2, 5.4); CAM_LENS = 70.0
 IMAGE_DEPTH = 3.4            # how far behind the glass the reflection appears to float
 IMAGE_WIDTH = 5.3            # width of the lock-up image (with its clear space) in the reflection, scene units
-MAX_TILT = math.radians(7.0) # the largest tilt of any face when disagree = 1
+MAX_TILT = math.radians(11.0) # the largest tilt of any face when disagree = 1
 SIGN = 15.0                  # emission of the copper lock-up; what you see is a few per cent of it
 ROOM = 0.02                  # brightness of the room's glow at its brightest
 CHAMFER = 0.035              # width of the broken edge of a face
 GAP = 0.004                  # half-width of a fracture line
 BLOW = (-2.3, -1.25)         # where the glass was struck: below and left of the name, clear of it
-SPOKES = 13; ARC = 5         # cracks running out from the blow; straight pieces per curved crack
+SPOKES = 13; ARC = 12        # cracks running out from the blow; straight pieces per curved crack
 AIM = (0.0, 0.25, 0.0)       # the point on the glass the camera looks at
 LOCKUP_ASPECT = 2160 / 4840  # height over width of the lock-up image lockup.py makes
-INK = (0.96, 0.86)           # the share of that image, each way, that the lock-up itself fills (with a little margin)
+INK = (1.0, 1.0)            # the share of that image, each way, that the lock-up itself fills (with a little margin)
 REST = 0.38                  # how far out of plane the outer faces stay at rest
+FSTOP = 2.0                  # the cracks sit nearer than the reflection, so they go a little soft
+STAGGER = 3                  # frames between one ring of faces arriving and the next
 SOFTBOX = 2.2                # emission of the large soft slate light the glass reflects
 
 
@@ -104,8 +107,31 @@ def under_name(poly):
     return bool(inside(_GRID, np.asarray(poly)).any())
 
 
-def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0):
+def pose(d, tilt, lift, named):
+    """Where a face sits when it disagrees by d."""
+    k = d if named else d + REST * (1.0 - abs(d)) * (1 if d >= 0 else -1)
+    return (0.02 * lift * k,), (MAX_TILT * 0.5 * tilt[0] * k, MAX_TILT * 0.5 * tilt[1] * k, 0.0)
+
+
+def lags(cs):
+    """Frames by which each face runs ahead of the timeline. The faces that carry the name arrive in
+    order outward from the blow, STAGGER frames apart, the farthest exactly on the beat; the faces
+    around them follow the same wave."""
+    dist = [float(np.hypot(c[0] - BLOW[0], c[1] - BLOW[1])) for c, _, _, _ in cs]
+    named = [under_name(poly) for _, poly, _, _ in cs]
+    order = sorted(set(round(d, 3) for d, n in zip(dist, named) if n))
+    rank = {d: i for i, d in enumerate(order)}; top = len(order) - 1
+    far = max(order) if order else 1.0
+    return [((top - rank[round(d, 3)]) * STAGGER if n else max(0.0, (far - d) / far) * top * STAGGER) for d, n in zip(dist, named)], named
+
+
+def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.0, flash=1.0):
+    """disagree: a number (every face the same), or a function of a face's lag in frames.
+    blur: None, or the same kind of thing for the next frame; then the faces are keyed across the
+    frame and Cycles blurs their travel over a half-open shutter."""
+    dfun = disagree if callable(disagree) else (lambda lag: disagree)
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
     sc = bpy.context.scene
     # obsidian: black volcanic glass. Nearly all of what you see in it is reflection.
     mat = bpy.data.materials.new("obsidian"); mat.use_nodes = True
@@ -129,8 +155,8 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0):
     rings.inputs["Scale"].default_value = 3.0; rings.inputs["Distortion"].default_value = 2.5; rings.inputs["Detail"].default_value = 2.0
     bump = fn.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.22; bump.inputs["Distance"].default_value = 0.02
     fn.links.new(ftc.outputs["Object"], rings.inputs["Vector"]); fn.links.new(rings.outputs["Fac"], bump.inputs["Height"])
-    for c, poly, tilt, lift in cells(seed):
-        named = under_name(poly)
+    cs = cells(seed); lag, names = lags(cs)
+    for (c, poly, tilt, lift), lg, named in zip(cs, lag, names):
         me = bpy.data.meshes.new("face"); bm = bmesh.new()
         inset = c + (poly - c) * (1.0 - GAP / max(0.2, np.linalg.norm(poly - c, axis=1).min()))
         top = [bm.verts.new((x - c[0], y - c[1], 0.0)) for x, y in inset]
@@ -142,17 +168,24 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0):
         ob = bpy.data.objects.new("face", me); sc.collection.objects.link(ob)
         ob.data.materials.append(mat); ob.data.materials.append(fr)
         bev = ob.modifiers.new("edge", "BEVEL"); bev.width = CHAMFER * (0.6 + 0.8 * abs(lift)) * (0.12 if named else 1.0); bev.segments = 2; bev.profile = 0.7
-        bev.limit_method = "ANGLE"; bev.material = 1
-        k = disagree if named else disagree + REST * (1.0 - abs(disagree)) * (1 if disagree >= 0 else -1)
-        ob.location = (c[0], c[1], 0.02 * lift * k)
-        ob.rotation_euler = (MAX_TILT * 0.5 * tilt[0] * k, MAX_TILT * 0.5 * tilt[1] * k, 0.0)
+        bev.limit_method = "ANGLE"; bev.material = 1; bev.harden_normals = True
+        z, rot = pose(dfun(lg), tilt, lift, named)
+        ob.location = (c[0], c[1], z[0]); ob.rotation_euler = rot
+        if blur is not None:
+            ob.keyframe_insert("location", frame=1); ob.keyframe_insert("rotation_euler", frame=1)
+            z2, rot2 = pose(blur(lg), tilt, lift, named)
+            ob.location = (c[0], c[1], z2[0]); ob.rotation_euler = rot2
+            ob.keyframe_insert("location", frame=2); ob.keyframe_insert("rotation_euler", frame=2)
         for p in me.polygons:
-            p.use_smooth = False
+            p.use_smooth = True
+        me.set_sharp_from_angle(angle=math.radians(30.0))
     # camera
     cam = bpy.data.cameras.new("cam"); cam.lens = CAM_LENS; cam.sensor_width = 36.0
     co = bpy.data.objects.new("cam", cam); sc.collection.objects.link(co); sc.camera = co
-    co.location = CAM_POS
     aim = Vector(AIM); cam_pos = Vector(CAM_POS)
+    co.location = cam_pos + (cam_pos - aim) * push       # push > 0 is further back; the film ends at 0
+    cam.dof.use_dof = True; cam.dof.aperture_fstop = FSTOP
+    cam.dof.focus_distance = (cam_pos - aim).length * (1 + push) + IMAGE_DEPTH     # focus on the reflection, not the glass
     co.rotation_euler = (aim - cam_pos).to_track_quat("-Z", "Y").to_euler()
     bpy.context.view_layer.update()
     # where the reflection should appear: a card facing the camera, behind the glass; the real lock-up
@@ -179,11 +212,11 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0):
     # copper with roll-off: the sign is lit from one side, so it runs from copper up to the brand's
     # lighter copper in a soft band, and falls away either side of it
     tcs = n.nodes.new("ShaderNodeTexCoord"); sxs = n.nodes.new("ShaderNodeSeparateXYZ"); cr = n.nodes.new("ShaderNodeValToRGB")
-    e = cr.color_ramp.elements; e[0].position = max(0.0, sweep - 0.45); e[0].color = lin(COPPER); e[1].position = min(1.0, sweep + 0.45); e[1].color = lin(COPPER)
+    e = cr.color_ramp.elements; e[0].position = max(0.0, sweep - 0.3); e[0].color = lin(COPPER); e[1].position = min(1.0, sweep + 0.3); e[1].color = lin(COPPER)
     hot = cr.color_ramp.elements.new(sweep); hot.color = lin(COPPER_HI); cr.color_ramp.interpolation = "B_SPLINE"
     n.links.new(tcs.outputs["UV"], sxs.inputs["Vector"]); n.links.new(sxs.outputs["X"], cr.inputs["Fac"]); n.links.new(cr.outputs["Color"], em.inputs["Color"])
-    gain = n.nodes.new("ShaderNodeValToRGB"); g = gain.color_ramp.elements; g[0].position = max(0.0, sweep - 0.6); g[0].color = (0.55,) * 3 + (1,)
-    g[1].position = min(1.0, sweep + 0.6); g[1].color = (0.55,) * 3 + (1,); gh = gain.color_ramp.elements.new(sweep); gh.color = (1.25,) * 3 + (1,)
+    gain = n.nodes.new("ShaderNodeValToRGB"); g = gain.color_ramp.elements; g[0].position = max(0.0, sweep - 0.42); g[0].color = (0.42,) * 3 + (1,)
+    g[1].position = min(1.0, sweep + 0.42); g[1].color = (0.42,) * 3 + (1,); gh = gain.color_ramp.elements.new(sweep); gh.color = (2.1,) * 3 + (1,)
     gain.color_ramp.interpolation = "B_SPLINE"; n.links.new(sxs.outputs["X"], gain.inputs["Fac"])
     mul2 = n.nodes.new("ShaderNodeMath"); mul2.operation = "MULTIPLY"
     n.links.new(it.outputs["Color"], bw.inputs["Color"]); n.links.new(bw.outputs["Val"], mul.inputs[0]); n.links.new(mul.outputs[0], mul2.inputs[0]); n.links.new(gain.outputs["Color"], mul2.inputs[1]); n.links.new(mul2.outputs[0], em.inputs["Strength"])
@@ -191,7 +224,7 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0):
     n.links.new(mix.outputs[0], out.inputs["Surface"])
     me.materials.append(lm)
     # the one light: a long soft strip, low and to the left, that the fracture edges catch
-    ld = bpy.data.lights.new("key", "AREA"); ld.shape = "RECTANGLE"; ld.size = 9.0; ld.size_y = 0.5; ld.energy = 2600.0
+    ld = bpy.data.lights.new("key", "AREA"); ld.shape = "RECTANGLE"; ld.size = 9.0; ld.size_y = 0.5; ld.energy = 1300.0 * flash
     ld.color = lin(COPPER_HI)[:3]
     lt = bpy.data.objects.new("key", ld); sc.collection.objects.link(lt)
     lt.location = (light_x, 5.5, 0.9); lt.rotation_euler = (Vector((0, 0.5, 0)) - Vector(lt.location)).to_track_quat("-Z", "Y").to_euler()
@@ -230,19 +263,23 @@ def off_frame(sc, co, lo):
 
 
 def at(f, cut="test"):
-    """(disagree, light x, sweep, glow) at frame f of a cut, from timeline.py, on named curves only."""
+    """(disagree as a function of a face's lag, light x, sweep, glow) at frame f of a cut, from
+    timeline.py, on named curves only."""
     sys.path.insert(0, HERE)
     import ease as E, timeline as T
     c = T.CUTS[cut]; k = c["keys"]
-    if f >= c["catch"]:
-        d = E.ring("agree", (f - c["catch"]) / T.FPS, 0.0, c["overshoot"])
-    else:
-        d = k[0][1]
+
+    def d(lag=0.0):
+        g = f + lag
+        if g >= c["catch"]:
+            return E.ring("agree", (g - c["catch"]) / T.FPS, 0.0, c["overshoot"])
+        v = k[0][1]
         for (fa, va, _), (fb, vb, curve) in zip(k, k[1:]):
-            if fa <= f <= fb:
-                d = va + (vb - va) * E.seg(f, fa, fb, curve)
+            if fa <= g <= fb:
+                v = va + (vb - va) * E.seg(g, fa, fb, curve)
+        return v
     track = lambda name: float(np.interp(f, [q[0] for q in c[name]], [q[1] for q in c[name]]))
-    return d, track("light"), track("sweep"), track("glow")
+    return d, track("light"), track("sweep"), track("glow"), track("push"), track("flash")
 
 
 def main():
@@ -253,15 +290,25 @@ def main():
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
     if a.frames:
         # a run of frames into a folder; frames already there are kept, so a stopped render resumes
+        import shutil, timeline as T
         first, last = [int(v) for v in a.frames.split("-")]; os.makedirs(a.out, exist_ok=True)
         for f in range(first, last + 1):
             path = os.path.join(a.out, "f%04d.png" % f)
             if os.path.exists(path):
                 continue
-            d, lx, sw, gl = at(f, a.cut)
-            sc, co, lo = build(d, a.seed, lx, sw, gl); setup(sc, a)
+            hold = T.CUTS[a.cut]["hold_from"]
+            if f > hold:
+                shutil.copyfile(os.path.join(a.out, "f%04d.png" % hold), path)      # the hold is one frame, held
+                continue
+            d, lx, sw, gl, pu, fl = at(f, a.cut)
+            still = f >= hold
+            sc, co, lo = build((lambda lag: 0.0) if still else d, a.seed, lx, sw, gl, blur=None if still else at(f + 1, a.cut)[0], push=pu, flash=fl); setup(sc, a)
+            if still:
+                sc.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True); print("frame %d hold" % f, flush=True)
+                continue
+            sc.frame_set(1); sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.5; sc.render.motion_blur_position = "START"
             sc.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True)
-            print("frame %d disagree %.4f" % (f, d), flush=True)
+            print("frame %d disagree %.4f" % (f, d(0.0)), flush=True)
         return
     sc, co, lo = build(a.disagree, a.seed)
     ok, where = off_frame(sc, co, lo)
