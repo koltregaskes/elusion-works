@@ -70,11 +70,11 @@ vec3 surface(vec3 p, vec3 rd, float t) {
 }
 
 // Screen-space widths are measured once, at the pixel centre, and reused by the extra samples taken at hard edges.
-float gW = 1e-3, gWkm = 1.0; bool gReuse = false;
+float gW = 1e-3, gWkm = 1.0, gPx = 1e-3; bool gReuse = false;
 vec3 face(vec3 p, int kind) {
   // The cut faces carry a fixed painted texture: lookups into a tiling noise map, the second warped by the first.
   vec2 fp = kind == 2 ? p.xy : p.zy;
-  float r = unwarp(length(p)), km = (1.0 - r) * ${EARTH_KM}.0, w = gReuse ? gW : (gW = fwidth(r) * 1.1 + 1e-5);
+  float r = unwarp(length(p)), km = (1.0 - r) * ${EARTH_KM}.0, w = gReuse ? gW : (gW = min(fwidth(r) * 1.1 + 1e-5, gPx * 4.0)); // capped: a derivative taken across the join with the surface is not a width
   vec4 n0 = texture(uNoise, fp * 0.55 + 0.13);
   float n = texture(uNoise, fp * 0.8 + (n0.rg - 0.5) * 0.5).r, fine = texture(uNoise, fp * 6.0).b;
   vec3 c;
@@ -90,7 +90,7 @@ vec3 face(vec3 p, int kind) {
   float ink = max(max(ring(r, 0.1917, w), ring(r, 0.5462, w)), max(max(ring(r, 0.8964, w), ring(r, 0.9356, w)), ring(r, 0.9945, w * 0.7)));
   c = mix(c, vec3(0.035, 0.018, 0.022), ink * 0.85);
   // Depth rings every 100 km through the upper 700 km, readable once zoomed in.
-  float wkm = gReuse ? gWkm : (gWkm = fwidth(km));
+  float wkm = gReuse ? gWkm : (gWkm = min(fwidth(km), gPx * 4.0 * ${EARTH_KM}.0));
   float tick = abs(fract(km / 100.0 + 0.5) - 0.5) * 100.0 / (wkm + 1e-4);
   c += vec3(1.0, 0.8, 0.6) * (1.0 - smoothstep(0.3, 1.1, tick)) * step(km, 760.0) * step(40.0, km) * 0.07 * smoothstep(8.0, 1.5, wkm);
   c *= kind == 3 ? 0.55 : 1.0;
@@ -109,15 +109,21 @@ vec3 shade(vec2 fc, out float depth, out float edge) {
   float b = dot(ro, rd), imp = sqrt(max(dot(ro, ro) - b * b, 0.0)); // impact parameter of the ray
   float wpx = uPx * max(t, length(ro) - 1.0); // the size of one pixel in world units at the hit
   vec3 c = mix(vec3(0.020, 0.024, 0.040), vec3(0.036, 0.046, 0.078), smoothstep(1.9, 0.6, imp));
-  c += vec3(0.75, 0.85, 1.0) * step(0.9975, hash2(floor(gl_FragCoord.xy / 2.0))) * (0.25 + 0.5 * hash2(floor(gl_FragCoord.xy / 2.0) + 7.0)) * step(1.0, imp);
   c += vec3(0.10, 0.42, 0.60) * exp(-max(imp - 1.0, 0.0) * 26.0) * 0.55 * step(1.0, imp);
   depth = 0.9999999; edge = abs(imp - 1.0) < 3.0 * wpx ? 1.0 : 0.0;
   if (t >= 0.0) {
     vec3 p = ro + rd * t;
+    if (!gReuse) gPx = wpx;
     c = kind == 1 ? surface(p, rd, t) : face(p, kind);
     vec4 cp = uVP * vec4(p, 1.0); depth = cp.z / cp.w * 0.5 + 0.5;
     if (kind == 1) { if (uCut > 0.5 && min(p.z > -0.02 ? abs(p.x) : 9.0, p.x > -0.02 ? abs(p.z) : 9.0) < 4.0 * wpx) edge = 1.0; }
     else if (1.0 - length(p) < 5.0 * wpx || (kind == 2 ? abs(p.x) : abs(p.z)) < 4.0 * wpx) edge = 1.0;
+  }
+  if (t < 0.0 && uCut > 0.5 && tEnter >= 0.0) {
+    // A ray that passes through the removed quadrant and meets nothing can still graze the outer edge of a cut face.
+    // Without this the outside half of that edge would get no extra samples and the rim would step.
+    float tx = -ro.x / rd.x, tz = -ro.z / rd.z;
+    if ((tx > 0.0 && abs(length(ro + rd * tx) - 1.0) < 4.0 * uPx * tx) || (tz > 0.0 && abs(length(ro + rd * tz) - 1.0) < 4.0 * uPx * tz)) edge = 1.0;
   }
   if (tEnter >= 0.0 && kind != 1) {
     // Looking in through the removed quadrant: a faint glass shell where the surface used to be.
@@ -130,12 +136,14 @@ vec3 shade(vec2 fc, out float depth, out float edge) {
 void main() {
   float depth, edge, d2, e2;
   vec3 c = shade(gl_FragCoord.xy, depth, edge);
-  // Hard edges are resolved with four more samples inside the pixel, only where an edge passes.
+  // Hard edges are resolved with eight samples inside the pixel, only where an edge passes, and averaged in linear
+  // light: averaging the stored values instead makes a light edge against a dark ground look stepped.
   if (edge > 0.5) {
-    gReuse = true;
-    c += shade(gl_FragCoord.xy + vec2(-0.375, -0.125), d2, e2) + shade(gl_FragCoord.xy + vec2(0.125, -0.375), d2, e2)
-       + shade(gl_FragCoord.xy + vec2(0.375, 0.125), d2, e2) + shade(gl_FragCoord.xy + vec2(-0.125, 0.375), d2, e2);
-    c /= 5.0;
+    gReuse = true; vec3 sum = vec3(0.0);
+    const vec2 OFF[8] = vec2[8](vec2(-0.4375, -0.0625), vec2(-0.3125, 0.3125), vec2(-0.1875, -0.3125), vec2(-0.0625, 0.1875),
+                                vec2(0.0625, -0.1875), vec2(0.1875, 0.4375), vec2(0.3125, -0.4375), vec2(0.4375, 0.0625));
+    for (int i = 0; i < 8; i++) { vec3 s = shade(gl_FragCoord.xy + OFF[i], d2, e2); sum += pow(max(s, 0.0), vec3(2.2)); }
+    c = pow(sum / 8.0, vec3(1.0 / 2.2));
   }
   c += (hash2(gl_FragCoord.xy) - 0.5) / 255.0;
   o = vec4(c, 1.0); gl_FragDepth = depth;
@@ -143,7 +151,7 @@ void main() {
 
 const LINE_VS = COMMON + `
 layout(location = 0) in vec2 aCorner; layout(location = 1) in vec3 aA; layout(location = 2) in vec3 aB; layout(location = 3) in float aKind;
-out float vKind; out float vGhost; out float vAcross;
+out float vKind; out float vGhost; out float vAcross; out float vLimb;
 void main() {
   vec3 a = uRot * aA * 1.0012, b = uRot * aB * 1.0012, m = (a + b) * 0.5;
   vec4 ca = uVP * vec4(a, 1.0), cb = uVP * vec4(b, 1.0);
@@ -153,11 +161,13 @@ void main() {
   c.xy += (nrm * aCorner.y * width + dir * (aCorner.x - 0.5) * 1.0) / uRes * c.w;
   gl_Position = c; vKind = aKind; vAcross = aCorner.y * width;
   vGhost = (uCut > 0.5 && m.x > 0.0 && m.z > 0.0) ? 1.0 : 0.0;
+  // Towards the limb the surface is seen edge on and map lines pile up into a dark scribble; they fade out there.
+  vLimb = smoothstep(0.04, 0.30, dot(normalize(m), normalize(uEye - m)));
 }`;
 const LINE_FS = `#version 300 es
 precision highp float;
 uniform float uPxRatio;
-in float vKind; in float vGhost; in float vAcross; out vec4 o;
+in float vKind; in float vGhost; in float vAcross; in float vLimb; out vec4 o;
 void main() {
   float half_ = (vKind < 0.5 ? 1.15 : vKind < 1.5 ? 2.0 : 1.4) * uPxRatio * 0.5;
   float a = 1.0 - smoothstep(half_ - 0.5, half_ + 0.5, abs(vAcross) * 0.5);
@@ -169,6 +179,7 @@ void main() {
   else if (vKind < 2.5) { c = vec3(1.00, 0.70, 0.30); alpha = mix(0.80, 0.26, vGhost); }
   else if (vKind < 3.5) { c = vec3(0.86, 0.82, 0.72); alpha = mix(0.65, 0.20, vGhost); }
   else { c = vec3(0.70, 0.62, 0.56); alpha = mix(0.40, 0.10, vGhost); }
+  alpha *= vLimb;
   o = vec4(c * alpha * a, alpha * a);
 }`;
 

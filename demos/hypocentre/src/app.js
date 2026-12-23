@@ -194,21 +194,40 @@ function recall(i) {
 // Whole-Earth labels have fixed places; zoomed ones are given as a depth in km and follow the section target.
 // Labels on the section face. Each is placed by depth (km) along a bearing on the face, so it follows the depth scale.
 // [km, bearing in degrees, text, note, class, priority (lower wins a collision), zoom needed at true scale]
-const LABELS = [
-  [6371, 0, 'Inner\ncore', 'solid', 'on-light stack', 0, 0], [3900, -27, 'Outer core', 'liquid iron', 'on-light', 0, 0], [1800, -27, 'Lower mantle', '', '', 1, 0],
-  [535, -27, 'Transition zone', '', '', 3, 1.2], [200, -27, 'Upper mantle', '', '', 2, 1.2],
-  [5150, -63, '5,150\u00a0km', '', 'tick', 4, 0], [2891, -63, '2,891\u00a0km', '', 'tick', 4, 0], [660, -63, '660\u00a0km', '', 'tick', 1, 0],
-  [410, -63, '410\u00a0km', '', 'tick', 3, 1.2], [300, -63, '300\u00a0km', '', 'tick', 5, 1.2], [100, -63, '100\u00a0km', '', 'tick', 4, 1.2], [200, -63, '200\u00a0km', '', 'tick', 6, 2], [500, -63, '500\u00a0km', '', 'tick', 6, 2]];
-const labels = LABELS.map(([km, deg, text, note, cls, rank, zmin]) => {
+// Labels on the section. Each has the band of depths it must stay inside: a layer name sits wholly within its layer and
+// a depth figure sits wholly in the band just above its boundary, so no line ever runs through a word. Each is tried at a
+// few bearings and takes the first where it fits; where it fits nowhere it is not shown (it returns when zoomed in).
+const NAME_AT = [-27, -42, -58, -72, -80, 12, 30], TICK_AT = [-63, -52, -74, -40, -82];
+const LABELS = [ // text, note, class, rank, least zoom, depth of anchor, band [shallow, deep] in km
+  ['Inner\ncore', 'solid', 'on-light stack', 0, 0, 6371, [5150, 6371]], ['Outer core', 'liquid iron', 'on-light', 0, 0, 3900, [2891, 5150]], ['Lower mantle', '', '', 1, 0, 1800, [660, 2891]],
+  ['Transition zone', '', '', 3, 0, 535, [410, 660]], ['Upper mantle', '', '', 2, 0, 215, [35, 410]],
+  ['5,150\u00a0km', '', 'tick on-light', 6, 0, 5150, [2891, 5150]], ['2,891\u00a0km', '', 'tick', 5, 0, 2891, [660, 2891]], ['660\u00a0km', '', 'tick', 4, 0, 660, [410, 660]],
+  ['410\u00a0km', '', 'tick', 7, 0, 410, [35, 410]]];
+const labels = LABELS.map(([text, note, cls, rank, zmin, km, band]) => {
   const e = el('div', 'lab ' + cls, text); if (note) e.append(el('small', '', note));
   if (HIC) { e.setAttribute('drawable', ''); canvas.appendChild(e); } else document.body.appendChild(e);
-  return { el: e, km, deg, tick: cls === 'tick', rank, zmin, tex: null, tw: 0, th: 0, shown: true };
+  return { el: e, km, band, tick: cls.startsWith('tick'), core: km >= 6371, rank, zmin, at: null, tex: null, tw: 0, th: 0, shown: true };
 }).sort((a, b) => a.rank - b.rank);
-function labelRect(l) {
+// Where on the section plane (z = 0) a screen point lies, as a distance from the centre in world units.
+function sectionRadius(x, y) { const { ro, rd } = scene.ray(x, y), t = -ro[2] / rd[2]; return Math.hypot(ro[0] + rd[0] * t, ro[1] + rd[1] * t); }
+function labelRect(l, deg) {
   // Zoomed in, the bearings close up toward the section target so the labels stay beside the selected hypocentre.
-  const k = Math.pow(2, -view.zoom.x), a = SECTION_ANGLE + (l.deg * RAD - SECTION_ANGLE) * k, r = l.km >= 6371 ? 0.016 : scene.radius(l.km);
-  const p = scene.project([Math.cos(a) * r, Math.sin(a) * r, 0]), w = l.w = l.el.offsetWidth || l.w || 0, h = l.h = l.el.offsetHeight || l.h || 0, snap = v => Math.round(v * view.dpr) / view.dpr;
-  return { x: snap(p.x - (l.tick ? -3 : l.km >= 6371 ? 0 : w / 2)), y: snap(p.y - (l.tick ? h + 1 : h / 2)), w, h };
+  const k = Math.pow(2, -view.zoom.x), a = SECTION_ANGLE + (deg * RAD - SECTION_ANGLE) * k, snap = v => Math.round(v * view.dpr) / view.dpr;
+  const w = l.w = l.el.offsetWidth || l.w || 0, h = l.h = l.el.offsetHeight || l.h || 0;
+  if (l.core) { const c = scene.project([0.012, 0, 0]); return { x: snap(c.x), y: snap(c.y - h / 2), w, h }; }
+  const r = scene.radius(l.km), p = scene.project([Math.cos(a) * r, Math.sin(a) * r, 0]);
+  if (!l.tick) return { x: snap(p.x - w / 2), y: snap(p.y - h / 2), w, h };
+  // A depth figure is pushed outward from its boundary, along the radius, by its own half extent in that direction.
+  const q = scene.project([Math.cos(a) * (r + 0.05), Math.sin(a) * (r + 0.05), 0]), d = Math.hypot(q.x - p.x, q.y - p.y) || 1, nx = (q.x - p.x) / d, ny = (q.y - p.y) / d;
+  const off = Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2 + 3;
+  return { x: snap(p.x + nx * off - w / 2), y: snap(p.y + ny * off - h / 2), w, h };
+}
+// True when every corner of the rectangle lies inside the label's band, with two pixels to spare.
+function inBand(l, r) {
+  const m = 2 * Math.hypot(...scene.cam.eye) * scene.cam.px / view.dpr, lo = scene.radius(l.band[1]) + (l.band[1] >= 6371 ? -1 : m), hi = scene.radius(l.band[0]) - m;
+  for (const [x, y] of [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]]) { const rr = sectionRadius(x, y); if (rr < lo || rr > hi) return false; }
+  // Every label stays on the lit face, to the right of the fold between the two cut faces.
+  return r.x >= scene.project([0, 0, 0]).x + 2;
 }
 const overlap = (a, b, pad = 4) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
 
@@ -410,7 +429,7 @@ function paint(changed) {
     p.hidden = away || (r.t > 0.98 && occluded(scene.cam.eye, world, view.cut));
     if (HIC) {
       const tex = tiles[p.i] && tiles[p.i].tex;
-      if (tex && !away) scene.drawHtml(tex, r, { planeZ: r.t > 0.98 && view.cut ? world[2] : null });
+      if (tex && !away) scene.drawHtml(tex, r, { planeZ: p.hidden && view.cut ? world[2] : null }); // whole while its hypocentre is in view; rock hides it only once the hypocentre itself is behind rock
       place(p.el, away ? -4000 : r.x, away ? -4000 : r.y);
     } else {
       p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = away ? '0' : p.hidden ? '0.16' : '1'; p.el.style.pointerEvents = p.hidden ? 'none' : '';
@@ -419,8 +438,10 @@ function paint(changed) {
   // Labels: in rank order, a label is shown only if it clears every label already placed, every card and the table.
   const placed = [L]; for (const p of pinned.values()) if (p.rect && !p.hidden) placed.push(p.rect);
   for (const l of labels) {
-    const z = view.zoom.x, r = labelRect(l);
-    const show = r.w > 0 && view.cut && (view.stretch.x > 0.5 || z >= l.zmin) && (view.layout.globe.radius > 230 || l.rank <= 1) && r.x > 0 && r.y > 0 && r.x + r.w < view.w && r.y + r.h < view.h && !placed.some(q => overlap(r, q));
+    const fits = q => q.w > 0 && q.x > 0 && q.y > 0 && q.x + q.w < view.w && q.y + q.h < view.h && inBand(l, q) && !placed.some(o => overlap(q, o));
+    // A label keeps the bearing it has while that still fits, so it does not hop about as the view moves.
+    let r = null; if (view.cut) for (const deg of [l.at, ...(l.tick ? TICK_AT : NAME_AT)]) { if (deg == null) continue; const q = labelRect(l, deg); if (fits(q)) { r = q; l.at = deg; break; } }
+    const show = !!r;
     if (show) placed.push(r);
     if (show !== l.shown) { l.shown = show; l.el.hidden = !show; if (show) moving = true; }
     if (!show) continue;
