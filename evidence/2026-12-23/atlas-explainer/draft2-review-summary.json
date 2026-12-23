@@ -1,0 +1,763 @@
+{
+ "file": "atlas-explainer-final.mp4",
+ "frames": [
+  0,
+  1343
+ ],
+ "floor": {
+  "set": {
+   "min_width": 1920,
+   "min_height": 1080,
+   "black_mean": 0.004,
+   "flicker_global": 0.015,
+   "pop_block": 0.045,
+   "pop_blocks_allowed": 0,
+   "firefly_delta": 0.3,
+   "fireflies_allowed": 0,
+   "lufs_target": -14.0,
+   "lufs_tolerance": 0.5,
+   "true_peak_max": -1.0,
+   "silence_db": -60.0,
+   "silence_seconds": 0.25,
+   "sync_frames": 1.0
+  },
+  "film": {
+   "label_overlap_px": 1.0,
+   "label_alpha": 0.25,
+   "text_speed_px": 3.0,
+   "text_min_px": 15.0,
+   "key_text_min_px": 24.0,
+   "track_step_px": 36.0,
+   "track_jerk_px": 7.0,
+   "tracks_min": 5,
+   "cvd_delta_e": 8.0,
+   "normal_delta_e": 15.0,
+   "credit_seconds": 5.0,
+   "bar_px_tolerance": 1.5
+  }
+ },
+ "verdicts": {
+  "resolution": true,
+  "constant_frame_rate": true,
+  "no_black_frames": true,
+  "no_frozen_frames": true,
+  "no_global_flicker": true,
+  "no_pops": false,
+  "no_fireflies": false,
+  "audio_present": true,
+  "loudness": true,
+  "true_peak": true,
+  "no_silence": true,
+  "sync_cues": true,
+  "sync_delivery": true,
+  "master_10bit": true,
+  "holds_dead_still": true,
+  "labels_never_collide": true,
+  "labels_clear_of_lines_at_holds": true,
+  "text_speed": true,
+  "text_size": true,
+  "numbers_from_fixture": true,
+  "at_most_8_hues": true,
+  "colour_blind_safe": true,
+  "lines_keep_colour_and_presence": true,
+  "lines_move_without_jumps": true,
+  "at_least_5_lines_tracked_through_fold": true,
+  "credit_on_screen": true,
+  "bars_match_counts": true
+ },
+ "all_measured_checks_pass": false,
+ "audio": {
+  "present": true,
+  "silences": [],
+  "integrated_lufs": -14.1,
+  "true_peak_dbtp": -1.2,
+  "lra_lu": 20.2
+ },
+ "sync": {
+  "hard_cues": 35,
+  "cue_onsets": [
+   {
+    "frame": 96,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 108,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 120,
+    "kind": "hour",
+    "error_frames": 0.003
+   },
+   {
+    "frame": 132,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 144,
+    "kind": "hour",
+    "error_frames": 0.003
+   },
+   {
+    "frame": 156,
+    "kind": "hour",
+    "error_frames": 0.003
+   },
+   {
+    "frame": 168,
+    "kind": "hour",
+    "error_frames": 0.003
+   },
+   {
+    "frame": 180,
+    "kind": "hour",
+    "error_frames": 0.003
+   },
+   {
+    "frame": 192,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 204,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 216,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 228,
+    "kind": "hour",
+    "error_frames": 0.003
+   },
+   {
+    "frame": 240,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 252,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 264,
+    "kind": "hour",
+    "error_frames": 0.003
+   },
+   {
+    "frame": 276,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 288,
+    "kind": "hour",
+    "error_frames": 0.003
+   },
+   {
+    "frame": 300,
+    "kind": "hour",
+    "error_frames": 0.003
+   },
+   {
+    "frame": 312,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 324,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 336,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 348,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 360,
+    "kind": "hour",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 372,
+    "kind": "hour",
+    "error_frames": 0.003
+   },
+   {
+    "frame": 384,
+    "kind": "rest",
+    "error_frames": 0.016
+   },
+   {
+    "frame": 900,
+    "kind": "rest",
+    "error_frames": 0.016
+   },
+   {
+    "frame": 1060,
+    "kind": "land",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 1072,
+    "kind": "land",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 1084,
+    "kind": "land",
+    "error_frames": 0.003
+   },
+   {
+    "frame": 1096,
+    "kind": "land",
+    "error_frames": 0.004
+   },
+   {
+    "frame": 1108,
+    "kind": "land",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 1120,
+    "kind": "land",
+    "error_frames": 0.004
+   },
+   {
+    "frame": 1132,
+    "kind": "land",
+    "error_frames": 0.002
+   },
+   {
+    "frame": 1144,
+    "kind": "land",
+    "error_frames": 0.003
+   },
+   {
+    "frame": 1217,
+    "kind": "rest",
+    "error_frames": 0.016
+   }
+  ],
+  "worst_cue_error_frames": 0.016,
+  "delivery_audio_offset_frames": 0.0
+ },
+ "holds": {
+  "declared": [
+   [
+    424,
+    458
+   ],
+   [
+    942,
+    977
+   ],
+   [
+    1284,
+    1343
+   ]
+  ],
+  "moving_frames_inside_holds": [],
+  "frames_tested": 128
+ },
+ "tracks": {
+  "lines": 8,
+  "per_line": {
+   "ISR-USA": {
+    "frames": 839,
+    "missing_frames": 0,
+    "colours": [
+     "#ef54af"
+    ],
+    "max_step_px": 18.27,
+    "max_jerk_px": 0.87,
+    "travelled_px": 1490.4
+   },
+   "ISR-PSE": {
+    "frames": 815,
+    "missing_frames": 0,
+    "colours": [
+     "#8f427f"
+    ],
+    "max_step_px": 27.28,
+    "max_jerk_px": 1.25,
+    "travelled_px": 1946.3
+   },
+   "IRN-USA": {
+    "frames": 791,
+    "missing_frames": 0,
+    "colours": [
+     "#af2f02"
+    ],
+    "max_step_px": 11.8,
+    "max_jerk_px": 0.56,
+    "travelled_px": 1146.4
+   },
+   "IRN-ISR": {
+    "frames": 767,
+    "missing_frames": 0,
+    "colours": [
+     "#3ca2e0"
+    ],
+    "max_step_px": 26.55,
+    "max_jerk_px": 1.21,
+    "travelled_px": 1577.8
+   },
+   "CHN-USA": {
+    "frames": 743,
+    "missing_frames": 0,
+    "colours": [
+     "#fe5828"
+    ],
+    "max_step_px": 12.46,
+    "max_jerk_px": 0.99,
+    "travelled_px": 880.0
+   },
+   "RUS-UKR": {
+    "frames": 719,
+    "missing_frames": 0,
+    "colours": [
+     "#3c5fad"
+    ],
+    "max_step_px": 18.05,
+    "max_jerk_px": 0.82,
+    "travelled_px": 1536.3
+   },
+   "GBR-USA": {
+    "frames": 695,
+    "missing_frames": 0,
+    "colours": [
+     "#8567fa"
+    ],
+    "max_step_px": 13.53,
+    "max_jerk_px": 0.62,
+    "travelled_px": 1011.3
+   },
+   "IRN-IRQ": {
+    "frames": 671,
+    "missing_frames": 0,
+    "colours": [
+     "#319d64"
+    ],
+    "max_step_px": 28.91,
+    "max_jerk_px": 1.32,
+    "travelled_px": 1500.0
+   }
+  },
+  "max_step_px": 28.91,
+  "max_jerk_px": 1.32,
+  "one_colour_each": true,
+  "never_missing": true,
+  "moved": 8
+ },
+ "colour": {
+  "order": [
+   "ISR-USA",
+   "ISR-PSE",
+   "IRN-USA",
+   "IRN-ISR",
+   "CHN-USA",
+   "RUS-UKR",
+   "GBR-USA",
+   "IRN-IRQ"
+  ],
+  "pairs": [
+   {
+    "pair": "ISR-USA | ISR-PSE",
+    "normal": 20.0,
+    "protanopia": 13.9,
+    "deuteranopia": 18.7
+   },
+   {
+    "pair": "ISR-USA | IRN-USA",
+    "normal": 24.0,
+    "protanopia": 24.9,
+    "deuteranopia": 21.7
+   },
+   {
+    "pair": "ISR-USA | IRN-ISR",
+    "normal": 27.9,
+    "protanopia": 12.0,
+    "deuteranopia": 9.6
+   },
+   {
+    "pair": "ISR-USA | CHN-USA",
+    "normal": 17.1,
+    "protanopia": 19.0,
+    "deuteranopia": 16.4
+   },
+   {
+    "pair": "ISR-USA | RUS-UKR",
+    "normal": 29.6,
+    "protanopia": 9.0,
+    "deuteranopia": 23.0
+   },
+   {
+    "pair": "ISR-USA | GBR-USA",
+    "normal": 21.8,
+    "protanopia": 12.8,
+    "deuteranopia": 19.9
+   },
+   {
+    "pair": "ISR-USA | IRN-IRQ",
+    "normal": 34.4,
+    "protanopia": 16.0,
+    "deuteranopia": 9.7
+   },
+   {
+    "pair": "ISR-PSE | IRN-USA",
+    "normal": 15.4,
+    "protanopia": 16.4,
+    "deuteranopia": 15.1
+   },
+   {
+    "pair": "ISR-PSE | IRN-ISR",
+    "normal": 26.5,
+    "protanopia": 25.9,
+    "deuteranopia": 18.5
+   },
+   {
+    "pair": "ISR-PSE | CHN-USA",
+    "normal": 25.7,
+    "protanopia": 21.4,
+    "deuteranopia": 26.7
+   },
+   {
+    "pair": "ISR-PSE | RUS-UKR",
+    "normal": 15.3,
+    "protanopia": 8.0,
+    "deuteranopia": 9.7
+   },
+   {
+    "pair": "ISR-PSE | GBR-USA",
+    "normal": 19.7,
+    "protanopia": 21.1,
+    "deuteranopia": 19.2
+   },
+   {
+    "pair": "ISR-PSE | IRN-IRQ",
+    "normal": 28.7,
+    "protanopia": 24.0,
+    "deuteranopia": 15.0
+   },
+   {
+    "pair": "IRN-USA | IRN-ISR",
+    "normal": 34.5,
+    "protanopia": 35.5,
+    "deuteranopia": 27.2
+   },
+   {
+    "pair": "IRN-USA | CHN-USA",
+    "normal": 18.3,
+    "protanopia": 16.3,
+    "deuteranopia": 18.4
+   },
+   {
+    "pair": "IRN-USA | RUS-UKR",
+    "normal": 27.6,
+    "protanopia": 23.4,
+    "deuteranopia": 24.3
+   },
+   {
+    "pair": "IRN-USA | GBR-USA",
+    "normal": 33.0,
+    "protanopia": 35.5,
+    "deuteranopia": 31.8
+   },
+   {
+    "pair": "IRN-USA | IRN-IRQ",
+    "normal": 28.8,
+    "protanopia": 24.1,
+    "deuteranopia": 12.2
+   },
+   {
+    "pair": "IRN-ISR | CHN-USA",
+    "normal": 33.3,
+    "protanopia": 25.0,
+    "deuteranopia": 25.7
+   },
+   {
+    "pair": "IRN-ISR | RUS-UKR",
+    "normal": 18.9,
+    "protanopia": 19.9,
+    "deuteranopia": 18.4
+   },
+   {
+    "pair": "IRN-ISR | GBR-USA",
+    "normal": 16.8,
+    "protanopia": 14.5,
+    "deuteranopia": 11.0
+   },
+   {
+    "pair": "IRN-ISR | IRN-IRQ",
+    "normal": 18.4,
+    "protanopia": 17.8,
+    "deuteranopia": 17.2
+   },
+   {
+    "pair": "CHN-USA | RUS-UKR",
+    "normal": 36.1,
+    "protanopia": 23.6,
+    "deuteranopia": 34.3
+   },
+   {
+    "pair": "CHN-USA | GBR-USA",
+    "normal": 34.4,
+    "protanopia": 31.2,
+    "deuteranopia": 34.9
+   },
+   {
+    "pair": "CHN-USA | IRN-IRQ",
+    "normal": 30.3,
+    "protanopia": 8.8,
+    "deuteranopia": 11.9
+   },
+   {
+    "pair": "RUS-UKR | GBR-USA",
+    "normal": 15.9,
+    "protanopia": 13.1,
+    "deuteranopia": 13.4
+   },
+   {
+    "pair": "RUS-UKR | IRN-IRQ",
+    "normal": 24.3,
+    "protanopia": 23.4,
+    "deuteranopia": 22.7
+   },
+   {
+    "pair": "GBR-USA | IRN-IRQ",
+    "normal": 31.2,
+    "protanopia": 27.3,
+    "deuteranopia": 24.9
+   }
+  ],
+  "hues": 8,
+  "worst_cvd": 8.0,
+  "worst_normal": 15.3
+ },
+ "truth": {
+  "numbers_checked": 19109,
+  "not_from_fixture": {}
+ },
+ "bars": {
+  "frame": 1343,
+  "measured": 8,
+  "bars": [
+   {
+    "id": "ISR-USA",
+    "n": 852,
+    "expected_px": 1065.0,
+    "measured_px": 1065.0,
+    "error_px": 0.0
+   },
+   {
+    "id": "ISR-PSE",
+    "n": 644,
+    "expected_px": 805.0,
+    "measured_px": 805.0,
+    "error_px": 0.0
+   },
+   {
+    "id": "IRN-USA",
+    "n": 637,
+    "expected_px": 796.25,
+    "measured_px": 796.0,
+    "error_px": -0.25
+   },
+   {
+    "id": "IRN-ISR",
+    "n": 633,
+    "expected_px": 791.25,
+    "measured_px": 791.0,
+    "error_px": -0.25
+   },
+   {
+    "id": "CHN-USA",
+    "n": 581,
+    "expected_px": 726.25,
+    "measured_px": 726.0,
+    "error_px": -0.25
+   },
+   {
+    "id": "RUS-UKR",
+    "n": 487,
+    "expected_px": 608.75,
+    "measured_px": 608.0,
+    "error_px": -0.75
+   },
+   {
+    "id": "GBR-USA",
+    "n": 355,
+    "expected_px": 443.75,
+    "measured_px": 443.0,
+    "error_px": -0.75
+   },
+   {
+    "id": "IRN-IRQ",
+    "n": 338,
+    "expected_px": 422.5,
+    "measured_px": 422.0,
+    "error_px": -0.5
+   }
+  ]
+ },
+ "labels_against_lines": {
+  "held_frames": 131,
+  "pairs_tested": 39936,
+  "touching": 0,
+  "touching_pairs": []
+ },
+ "note": "Numbers only. Whether it looks or sounds good is not decided here.",
+ "picture": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 30.0,
+  "constant_frame_rate": true,
+  "pix_fmt": "yuv420p",
+  "codec": "h264",
+  "frames": 1344,
+  "duration_s": 44.8,
+  "black_frames": [],
+  "identical_neighbour_frames": [],
+  "flicker_global_max": 0.0035846018147027057,
+  "flicker_global_frame": 49,
+  "pop_blocks": 24,
+  "pop_block_max_d2": 0.09887264668941498,
+  "pop_worst_frame": 977,
+  "pop_frames": [
+   1044,
+   1045,
+   1049,
+   1051,
+   1053,
+   1054,
+   1056,
+   1059,
+   1060,
+   1063,
+   1087,
+   1106,
+   1107,
+   1109,
+   1110,
+   1111,
+   1114,
+   1115,
+   1116,
+   1117
+  ],
+  "firefly_frames": [
+   [
+    181,
+    1
+   ],
+   [
+    185,
+    1
+   ],
+   [
+    188,
+    1
+   ],
+   [
+    201,
+    1
+   ],
+   [
+    203,
+    2
+   ],
+   [
+    210,
+    1
+   ],
+   [
+    218,
+    1
+   ],
+   [
+    219,
+    1
+   ],
+   [
+    220,
+    2
+   ],
+   [
+    221,
+    1
+   ],
+   [
+    223,
+    1
+   ],
+   [
+    229,
+    1
+   ],
+   [
+    230,
+    1
+   ],
+   [
+    231,
+    1
+   ],
+   [
+    232,
+    1
+   ],
+   [
+    235,
+    1
+   ],
+   [
+    237,
+    1
+   ],
+   [
+    238,
+    2
+   ],
+   [
+    239,
+    1
+   ],
+   [
+    243,
+    1
+   ]
+  ],
+  "fireflies": 36,
+  "mean_luma_min": 0.053773485124111176,
+  "mean_luma_max": 0.14526426792144775
+ },
+ "lettering": {
+  "frames": 1344,
+  "labels_tested": 50048,
+  "collisions": 0,
+  "colliding_pairs": [],
+  "first_collision_frames": [],
+  "max_text_speed_px": 0.0,
+  "max_text_speed_label": null,
+  "max_text_speed_frame": null,
+  "smallest_text_px": 18.85926728287238,
+  "smallest_text": "water:Atlantic Ocean:-34",
+  "smallest_key_text_px": 24,
+  "smallest_key_text": "legend:ISR-USA",
+  "credit_seconds": 42.67
+ }
+}
