@@ -1,0 +1,42 @@
+{
+  "_note": "Every easing used in the set is named here. Films refer to curves by name only. Bezier curves are CSS-style cubic-bezier control points; springs are damped harmonic oscillators (mass 1) evaluated analytically over a stated duration in seconds.",
+  "bezier": {
+    "glide":         [0.45, 0.0, 0.15, 1.0],
+    "settle-out":    [0.16, 1.0, 0.3, 1.0],
+    "gather-in":     [0.7, 0.0, 0.84, 0.0],
+    "drift":         [0.37, 0.0, 0.63, 1.0],
+    "rack":          [0.5, 0.0, 0.25, 1.0],
+    "sweep":         [0.3, 0.0, 0.25, 1.0],
+    "ritardando":    [0.05, 0.7, 0.1, 1.0],
+    "snap":          [0.9, 0.0, 0.1, 1.0],
+    "even":          [0.0, 0.0, 1.0, 1.0],
+    "pull-back":     [0.62, 0.0, 0.22, 1.0],
+    "ink-run":       [0.55, 0.0, 0.1, 1.0],
+    "recoil":        [0.3, 0.0, 0.6, 1.0],
+    "moonrise":      [0.1, 0.6, 0.15, 1.0],
+    "unfurl":        [0.5, 0.0, 0.2, 1.0],
+    "settle-in":     [0.3, 0.0, 0.1, 1.0],
+    "door-swing":    [0.32, 0.0, 0.12, 1.0],
+    "dolly-in":      [0.55, 0.0, 0.18, 1.0],
+    "cursor-travel": [0.62, 0.0, 0.22, 1.0],
+    "cursor-drift":  [0.4, 0.0, 0.5, 1.0],
+    "anticipate":    [0.3, 0.0, 0.7, 1.0],
+    "arrive":        [0.1, 0.8, 0.2, 1.0],
+    "light-up":      [0.2, 0.6, 0.2, 1.0],
+    "type-on":       [0.25, 0.1, 0.25, 1.0]
+  },
+  "spring": {
+    "seat":       {"stiffness": 420.0, "damping": 22.0},
+    "thread":     {"stiffness": 260.0, "damping": 24.0},
+    "click":      {"stiffness": 900.0, "damping": 30.0},
+    "float":      {"stiffness": 60.0, "damping": 11.0},
+    "nib":        {"stiffness": 700.0, "damping": 26.0},
+    "slab":       {"stiffness": 300.0, "damping": 20.0},
+    "press":      {"stiffness": 1400.0, "damping": 46.0},
+    "hover":      {"stiffness": 520.0, "damping": 32.0},
+    "cursor-set": {"stiffness": 380.0, "damping": 21.0},
+    "tile-in":    {"stiffness": 300.0, "damping": 24.0},
+    "latch":      {"stiffness": 700.0, "damping": 20.0},
+    "door":       {"stiffness": 46.0, "damping": 9.6}
+  }
+}
