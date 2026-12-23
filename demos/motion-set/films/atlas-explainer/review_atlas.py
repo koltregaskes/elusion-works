@@ -243,6 +243,11 @@ def label_line_checks(labels_path, tracks_path, scale):
             d = np.linspace(0, 1, nd)[:, None, None]
             Q = (P[None, :-1] * (1 - d) + P[None, 1:] * d).reshape(-1, 2)      # points along every segment
             hw = t.get("w", 2.0) * k / 2.0
+            if t.get("hide"):       # the part of this line under the enlarged map's frame is not on screen
+                h = [v * k for v in t["hide"]]
+                Q = Q[~((Q[:, 0] > h[0]) & (Q[:, 0] < h[2]) & (Q[:, 1] > h[1]) & (Q[:, 1] < h[3]))]
+                if not len(Q):
+                    continue
             for x in labs[fr["frame"]]:
                 tested += 1
                 b = [v * k for v in x["box"]]

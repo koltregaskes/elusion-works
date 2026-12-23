@@ -758,7 +758,10 @@ def draw_frame(f, scale=1.0):
                 c.drawPath(path_of([pts]), paint(INK["halo"], 0.85, link_width(i) + 3, skia.Paint.kButt_Cap))
                 c.drawPath(path_of([pts]), paint(col, 1.0, link_width(i), skia.Paint.kButt_Cap))
         c.restore()
-        c.drawRect(R_, paint(INK["bone"], 0.8, 1.4))
+        # the frame's rule is quiet while it travels and firm at rest: a bright hairline crossing the picture
+        # at speed reads as a flash, not as an edge
+        ko = seg(f, T.OPEN[0], T.OPEN[1], "carry"); kp = seg(f, T.PULL[0], T.PULL[1], "carry")
+        c.drawRect(R_, paint(INK["bone"], 0.8 - 0.6 * max(4 * ko * (1 - ko), 4 * kp * (1 - kp)), 1.4))
         c.restore()
         ta_ = ins_a * settled
         if ta_ > 0:
@@ -849,6 +852,7 @@ def draw_frame(f, scale=1.0):
         if on_map:        # which tracked points can be seen: those not under the enlarged map's frame
             wr = ltrb(win[0])
             tr["vis"] = [not (wr[0] <= pts[j][0] <= wr[2] and wr[1] <= pts[j][1] <= wr[3]) for j in idx]
+            tr["hide"] = [round(float(v), 2) for v in wr]
         tracks.append(tr)
 
     # ---- lettering on the map

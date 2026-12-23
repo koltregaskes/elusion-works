@@ -21,13 +21,13 @@ SHOTS = [
     ("day",     96,   287,  "where the news happened, hour by hour",       "no cut: the clock starts on a beat"),
     ("places",  288,  383,  "the busiest places have names",               "no cut: the clock stops, the globe comes to rest"),
     ("links",   384,  527,  "events between two countries are lines",      "no cut: first line starts on a beat"),
-    ("near",    528,  791,  "three busy pairs are close neighbours",       "no cut: an enlarged plate opens out of its marked box, then shrinks to an inset"),
-    ("unroll",  792,  959,  "the globe opens flat so nothing is hidden",   "no cut: continuous change of projection"),
-    ("map",     960,  1007, "the whole day on one equal-area map",         "no cut: the map comes to rest"),
-    ("fold",    1008, 1319, "the same lines, laid side by side to compare", "no cut: each line straightens into its own bar"),
-    ("chart",   1320, 1451, "what the day's busiest pairs have in common",  "no cut: the chart comes to rest under its finding"),
+    ("near",    528,  803,  "three busy pairs are close neighbours",       "no cut: an enlarged plate opens out of its marked box, then shrinks to an inset"),
+    ("unroll",  804,  971,  "the globe opens flat so nothing is hidden",   "no cut: continuous change of projection"),
+    ("map",     972,  1019, "the whole day on one equal-area map",         "no cut: the map comes to rest"),
+    ("fold",    1020, 1331, "the same lines, laid side by side to compare", "no cut: each line straightens into its own bar"),
+    ("chart",   1332, 1463, "what the day's busiest pairs have in common",  "no cut: the chart comes to rest under its finding"),
 ]
-DURATION = 1452               # 48.4 seconds, 60.5 beats
+DURATION = 1464               # 48.8 seconds, 61 beats
 S = {n: (a, b) for n, a, b, _, _ in SHOTS}
 
 DAY0 = S["day"][0]                                   # frame at which quarter-hour 0 starts to arrive
@@ -51,7 +51,7 @@ CTX0 = LINK0 + len(WORLD) * LINK_STAGGER             # the grey lines arrive aft
 BOX = (CTX0 + 26, CTX0 + 48)                         # the region is marked on the globe before anything opens
 OPEN = (S["near"][0], S["near"][0] + 36)             # the enlarged plate opens out of the marked box; its map does not move
 NEAR_LINE0 = OPEN[1] + 18                            # its names are up before its first line starts
-PULL = (S["near"][0] + 166, S["near"][0] + 242)      # the plate shrinks, slowly enough to follow, to an inset
+PULL = (S["near"][0] + 160, S["near"][0] + 256)      # the plate shrinks, slowly enough to follow, to an inset
 UNROLL = (S["unroll"][0], S["unroll"][1] - 11)       # the projection moves for 156 frames, then settles
 FOLD = (S["fold"][0], S["fold"][1])
 FOLD_STAGGER = 12                                    # half a beat between one line leaving and the next

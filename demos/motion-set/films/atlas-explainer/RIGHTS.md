@@ -54,7 +54,8 @@ Boundaries are Natural Earth's 1:110m land boundary lines, drawn as published, t
 lines exist, and where disputed ones run, is Natural Earth's choice and not a statement by this film.
 On the enlarged map the boundaries are Natural Earth's 1:10m lines. Those it classes as disputed,
 indefinite, a line of control or similar are drawn dashed, and the map says so in its own note
-("dashed where disputed or undefined").
+("dashed where disputed or undefined"). The two smallest kinds of line in the area (base areas and the
+buffer strip on Cyprus) are too fine for this scale and are left out.
 
 Two editorial choices are inherited and not made here:
 
