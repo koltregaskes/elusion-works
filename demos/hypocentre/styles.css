@@ -197,3 +197,5 @@ kbd + kbd { margin-inline-start: 0; }
 .row.is-out .c-time { overflow: visible; text-overflow: clip; min-inline-size: max-content; }
 @media (max-width: 760px) { .row.is-out { max-inline-size: 240px; } }
 .grid > .scroller, .grid > .skeleton-rows { align-self: start; }
+.row.is-out:focus-visible::before { outline: 2px solid var(--focus); outline-offset: 3px; }
+.state { padding-inline: 16px; }

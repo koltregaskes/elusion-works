@@ -465,7 +465,7 @@ function showScale() {
   const on = view.stretch.target > 0.5;
   scaleNote.setAttribute('aria-pressed', String(on));
   scaleNote.querySelector('b').textContent = on ? 'Depth stretched 3\u00d7' : 'True depth scale';
-  scaleNote.querySelector('span').textContent = on ? 'Outer 700\u00a0km drawn 3\u00d7 deeper. That is where earthquakes happen.' : 'The outer 700\u00a0km is a thin rind at this scale.';
+  scaleNote.querySelector('span').textContent = on ? 'Outer 700\u00a0km drawn 3\u00d7 thicker. That is where earthquakes happen.' : 'The outer 700\u00a0km is a thin rind at this scale.';
 }
 function toggleScale() { view.stretch.target = view.stretch.target > 0.5 ? 0 : 1; showScale(); invalidate(); }
 scaleNote.addEventListener('click', toggleScale); showScale();
@@ -589,7 +589,7 @@ async function boot() {
 // table's size, so nothing shifts when the rows arrive.
 const stateEl = $('state'), STATES = {
   empty: ['No earthquakes in this period', 'The feed is working and holds no events for the past day. That is rare for the whole Earth, so it may be worth a second look.', 'Load again'],
-  error: ['The list could not be loaded', 'The Earth is still here to turn, but its earthquakes did not arrive.', 'Try again'],
+  error: ['The list could not be loaded', 'The earthquake feed did not answer. You can still turn the Earth.', 'Try again'],
   offline: ['You are offline', 'The list needs a connection the first time. It will load by itself when you are back.', 'Try again'],
 };
 function setState(kind, detail = '') {
@@ -610,7 +610,7 @@ async function loadFeed() {
     ingest(doc); buildRows(); scene.setPoints(store.lon, store.lat, store.depth, store.mag); refreshStates();
     setState(store.n ? 'ready' : 'empty'); if (!urlReady) readUrl();
   } catch (err) {
-    setState(navigator.onLine === false ? 'offline' : 'error', err instanceof TypeError ? 'The request did not complete.' : String(err.message || err));
+    setState(navigator.onLine === false ? 'offline' : 'error', err instanceof TypeError ? '' : String(err.message || err));
   }
 }
 stateEl.querySelector('button').addEventListener('click', loadFeed);

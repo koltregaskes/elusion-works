@@ -197,15 +197,27 @@ void main() {
   vNear = vGhost > 0.5 ? max(1.0 - smoothstep(0.016, 0.034, w.z), 1.0 - smoothstep(0.016, 0.034, w.x)) : 1.0;
   if (aState > 0.5) vNear = 1.0;
   float size = (1.5 + pow(1.42, max(aMag, 0.0))) * uPxRatio * uDot * (aState > 0.5 ? 1.3 : 1.0);
-  if (uMode == 0) size *= mix(0.6, 1.0, vNear);
+  // Away from both faces a dot would float in the removed quadrant, in front of whatever lies behind, and read as dust.
+  if (uMode == 0) size *= mix(0.6, 1.0, vNear) * smoothstep(0.0, 0.25, vNear);
   if (uMode == 1) size += 1.0 * uPxRatio;
   size += 1.5;
   if (aState < -0.5) size = 0.0;
+  // A dot at depth inside solid rock cannot be seen. Leaving it to the depth test let slivers of shallow dots show
+  // through the surface as dark specks, so it is not drawn at all unless it is the selected event.
+  if (uMode == 0 && vGhost < 0.5 && aState < 0.5) size = 0.0;
   c.xy += aCorner * size * 2.0 / uRes * c.w;
   // On the surface a swarm of small events should read as a haze and the few large ones should stand out of it.
   vWeight = aState > 0.5 ? 1.0 : smoothstep(1.0, 4.5, aMag);
   // A selected mark on or beside a cut face is drawn whole: a small bias toward the eye keeps the face from halving it.
   if (aState > 0.5) c.z -= 0.004 * c.w;
+  if (uMode == 1) {
+    // A ring on the surface is flat to the screen while the surface under it curves toward the eye, so a depth test
+    // against the sphere cut every ring in half. Whether it is in view is decided here instead: it faces the eye or it
+    // does not, it shrinks to nothing at the limb, and it is drawn in front.
+    float facing = dot(normalize(w), normalize(uEye - w));
+    c.xy = (uVP * vec4(w, 1.0)).xy + aCorner * size * smoothstep(0.03, 0.22, facing) * 2.0 / uRes * c.w;
+    c.z = -0.999 * c.w;
+  }
   gl_Position = c; vUv = aCorner; vKm = aLLD.z; vState = aState; vSize = size;
 }`;
 const POINT_FS = `#version 300 es
