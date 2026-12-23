@@ -1,5 +1,6 @@
 ok   [canvas 1440x900@1] before a row is selected there is no wave button and no caption
 ok   [canvas 1440x900@1] selecting a row offers the wave button
+ok   [canvas 1440x900@1] the Earth stays at full size while the waves run
 ok   [canvas 1440x900@1] W starts the replay
 ok   [canvas 1440x900@1] the clock runs, about 120 times faster than the waves
 ok   [canvas 1440x900@1] starting the replay sends the earthquake to its depth
@@ -16,11 +17,12 @@ ok   [canvas 1440x900@1] 1200 s after the earthquake: no S front inside the liqu
 ok   [canvas 1440x900@1] 1200 s: the caption says S waves stop at the liquid core
 ok   [canvas 1440x900@1] across those moments the S front is seen in the mantle
 ok   [canvas 1440x900@1] across those moments the P front is seen inside the core
-ok   [canvas 1440x900@1] the caption is on screen and covers no label, card, note or the table
+ok   [canvas 1440x900@1] the caption is on screen and covers no label, card, row or note; on a narrow screen it sits in the footer, off the globe
 ok   [canvas 1440x900@1] bringing the earthquake back ends its waves
 ok   [canvas 1440x900@1] no console or page errors
 ok   [overlay 1440x900@1] before a row is selected there is no wave button and no caption
 ok   [overlay 1440x900@1] selecting a row offers the wave button
+ok   [overlay 1440x900@1] the Earth stays at full size while the waves run
 ok   [overlay 1440x900@1] W starts the replay
 ok   [overlay 1440x900@1] the clock runs, about 120 times faster than the waves
 ok   [overlay 1440x900@1] starting the replay sends the earthquake to its depth
@@ -37,11 +39,12 @@ ok   [overlay 1440x900@1] 1200 s after the earthquake: no S front inside the liq
 ok   [overlay 1440x900@1] 1200 s: the caption says S waves stop at the liquid core
 ok   [overlay 1440x900@1] across those moments the S front is seen in the mantle
 ok   [overlay 1440x900@1] across those moments the P front is seen inside the core
-ok   [overlay 1440x900@1] the caption is on screen and covers no label, card, note or the table
+ok   [overlay 1440x900@1] the caption is on screen and covers no label, card, row or note; on a narrow screen it sits in the footer, off the globe
 ok   [overlay 1440x900@1] bringing the earthquake back ends its waves
 ok   [overlay 1440x900@1] no console or page errors
 ok   [canvas 390x844@2] before a row is selected there is no wave button and no caption
 ok   [canvas 390x844@2] selecting a row offers the wave button
+ok   [canvas 390x844@2] the Earth stays at full size while the waves run
 ok   [canvas 390x844@2] a tap on the button starts the replay
 ok   [canvas 390x844@2] the clock runs, about 120 times faster than the waves
 ok   [canvas 390x844@2] starting the replay sends the earthquake to its depth
@@ -59,7 +62,7 @@ ok   [canvas 390x844@2] 1200 s after the earthquake: no S front inside the liqui
 ok   [canvas 390x844@2] 1200 s: the caption says S waves stop at the liquid core
 ok   [canvas 390x844@2] across those moments the S front is seen in the mantle
 ok   [canvas 390x844@2] across those moments the P front is seen inside the core
-ok   [canvas 390x844@2] the caption is on screen and covers no label, card, note or the table
+ok   [canvas 390x844@2] the caption is on screen and covers no label, card, row or note; on a narrow screen it sits in the footer, off the globe
 ok   [canvas 390x844@2] bringing the earthquake back ends its waves
 ok   [canvas 390x844@2] no console or page errors
 ok   [canvas 1440x900@1 reduced motion] before a row is selected there is no wave button and no caption
@@ -78,7 +81,7 @@ ok   [canvas 1440x900@1 reduced motion] 1200 s after the earthquake: no S front 
 ok   [canvas 1440x900@1 reduced motion] 1200 s: the caption says S waves stop at the liquid core
 ok   [canvas 1440x900@1 reduced motion] across those moments the S front is seen in the mantle
 ok   [canvas 1440x900@1 reduced motion] across those moments the P front is seen inside the core
-ok   [canvas 1440x900@1 reduced motion] the caption is on screen and covers no label, card, note or the table
+ok   [canvas 1440x900@1 reduced motion] the caption is on screen and covers no label, card, row or note; on a narrow screen it sits in the footer, off the globe
 ok   [canvas 1440x900@1 reduced motion] bringing the earthquake back ends its waves
 ok   [canvas 1440x900@1 reduced motion] no console or page errors
-83/83 checks passed
+86/86 checks passed

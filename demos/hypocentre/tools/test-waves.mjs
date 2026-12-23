@@ -45,11 +45,13 @@ for (const v of RUNS) {
     check('reduced motion: W shows a still four minutes on, and nothing runs', a.on && !a.run && a.t === 240 && b.t === 480 && !b.run, JSON.stringify({ a, b }));
     await page.waitForTimeout(600); check('reduced motion: the still does not move by itself', (await state()).t === 480);
     let presses = 0; while ((await state()).on && presses < 12) { await page.keyboard.press('w'); await settle(page); presses++; }
-    check('reduced motion: stepping past the end clears the waves', await state().then(s => !s.on && !s.note && s.btn) && presses === 5, String(presses));
+    check('reduced motion: stepping past the end clears the waves', await state().then(s => !s.on && !s.note && s.btn) && presses === 6, String(presses));
+    
   } else {
     if (v.touch) { const r = await page.evaluate(() => { const q = document.getElementById('waveBtn').getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }); await page.touchscreen.tap(r.x, r.y); }
     else await page.keyboard.press('w');
     await page.waitForTimeout(1500); const s1 = await state(); await page.waitForTimeout(700); const s2 = await state();
+    check('the Earth stays at full size while the waves run', await page.evaluate(() => window.hypocentre.perf.scale === 1));
     check(v.touch ? 'a tap on the button starts the replay' : 'W starts the replay', s1.on && s1.run && s1.note && !s1.btn, JSON.stringify(s1));
     check('the clock runs, about 120 times faster than the waves', s2.t > s1.t && s2.t - s1.t > 30 && s2.t - s1.t < 200 && /^\+ \d+ min \d0 s$/.test(s2.clock), JSON.stringify({ s1: s1.t, s2: s2.t, clock: s2.clock }));
     check('starting the replay sends the earthquake to its depth', await page.evaluate(k => window.hypocentre.pinned.has(k), deep));
@@ -75,8 +77,8 @@ for (const v of RUNS) {
   check('across those moments the S front is seen in the mantle', Math.max(...seen.map(c => c.sMantle)) > 25, JSON.stringify(seen));
   check('across those moments the P front is seen inside the core', Math.max(...seen.map(c => c.pCore)) > 12, JSON.stringify(seen));
   const boxes = await page.evaluate(() => { const r = e => { const q = e.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom }; }; const n = r(document.getElementById('waveNote')); const hit = o => n.l < o.r && o.l < n.r && n.t < o.b && o.t < n.b;
-    return { note: n, inside: n.l >= 0 && n.t >= 0 && n.r <= innerWidth && n.b <= innerHeight, over: [...document.querySelectorAll('.lab, .row.is-out, #scaleNote, #desk')].filter(e => getComputedStyle(e).opacity !== '0' && e.getBoundingClientRect().width > 0 && hit(r(e))).map(e => e.id || e.className) }; });
-  check('the caption is on screen and covers no label, card, note or the table', boxes.inside && boxes.over.length === 0, JSON.stringify(boxes));
+    const f = r(document.querySelector('.desk-foot')), narrow = innerWidth <= 760; return { note: n, inside: n.l >= 0 && n.t >= 0 && n.r <= innerWidth && n.b <= innerHeight && (!narrow || (n.t >= f.t - 1 && n.b <= f.b + 1)), over: [...document.querySelectorAll(narrow ? '.lab, .row, #scaleNote, .ramp' : '.lab, .row.is-out, #scaleNote, #desk')].filter(e => getComputedStyle(e).opacity !== '0' && e.getBoundingClientRect().width > 0 && hit(r(e))).map(e => e.id || e.className) }; });
+  check('the caption is on screen and covers no label, card, row or note; on a narrow screen it sits in the footer, off the globe', boxes.inside && boxes.over.length === 0, JSON.stringify(boxes));
   await page.evaluate(k => window.hypocentre.recall(k), deep); await settle(page);
   check('bringing the earthquake back ends its waves', await state().then(s => !s.on && !s.note));
   check('no console or page errors', errors.length === 0, errors.join(' | ').slice(0, 300));

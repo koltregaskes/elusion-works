@@ -34,7 +34,7 @@ Run everything from the repository root:
 
 ```
 node demos/hypocentre/tools/test-signature.mjs      # 206 checks: 2 modes x 3 viewports
-node demos/hypocentre/tools/test-waves.mjs          # 83 checks: the wave replay by key, button and tap; stills with reduced motion; S never inside the liquid core
+node demos/hypocentre/tools/test-waves.mjs          # 86 checks: the wave replay by key, button and tap; stills with reduced motion; S never inside the liquid core
 node demos/hypocentre/tools/lint-craft.mjs          # 21 static craft rules
 node demos/hypocentre/tools/capture.mjs             # stills and H.264 recordings at 1440 and 390 wide, both modes
 node demos/hypocentre/tools/measure-load.mjs        # download size, LCP and CLS on a throttled phone profile

@@ -277,7 +277,10 @@ let raf = 0;
 // earthquake. The fronts are a sketch of the timing (straight paths, average speeds) and the caption says so; the one
 // thing drawn as it is in the Earth is that S waves stop at the liquid outer core. With reduced motion nothing runs:
 // each press shows the next still, WAVE.stride seconds on.
-const WAVE = { rate: 120, end: 1650, stride: 240, S: 6.2, core: 3480 };
+const WAVE = { rate: 120, stride: 240, S: 6.2, core: 3480, hold: 3 };
+// The replay ends when the S front on the ground reaches the edge of its shadow: the last thing there is to see.
+const waveEnd = i => { const rs = 1 - store.depth[i] / EARTH_KM, c = WAVE.core / EARTH_KM, a = Math.acos(c / rs) + Math.acos(c); return Math.sqrt(1 + rs * rs - 2 * rs * Math.cos(a)) * EARTH_KM / WAVE.S; };
+const SKETCH = ' A sketch: straight paths, average speeds.';
 let wave = null; // { i, t, run, said }
 const waveBtn = $('waveBtn'), waveNote = $('waveNote');
 const fmtClock = t => { const m = Math.floor(t / 60), sec = Math.floor(t % 60 / 10) * 10; return `+ ${m} min ${String(sec).padStart(2, '0')} s`; };
@@ -286,20 +289,31 @@ function waveText() {
   const clock = fmtClock(wave.t); if (clock !== wave.clock) { wave.clock = clock; waveNote.querySelector('.wave-clock').textContent = clock; }
   // The S front meets the core when it has covered the gap between the hypocentre and the core along the way down.
   const blocked = wave.t * WAVE.S > EARTH_KM - store.depth[wave.i] - WAVE.core;
-  const say = blocked ? 'S waves stop at the liquid core; P waves go on.' : wave.run ? `Replayed ${WAVE.rate}\u00d7 faster. Straight paths at average speeds.` : 'Straight paths, average speeds. W shows the next 4 min.';
+  const say = (wave.t >= wave.end ? 'No S waves past the dashed line: the core is liquid.' : blocked ? 'S waves stop at the liquid core; P goes on.' : wave.run ? `Replayed ${WAVE.rate}\u00d7 faster.` : 'W shows the next 4 minutes.') + SKETCH;
   if (say !== wave.said) { wave.said = say; waveNote.querySelector('.wave-say').textContent = say; }
 }
 function showWave(i, t = 0, run = false) {
-  wave = i == null || i < 0 ? null : { i, t, run, said: '', clock: '' };
+  wave = i == null || i < 0 ? null : { i, t: Math.min(t, waveEnd(i)), end: waveEnd(i), run, hold: WAVE.hold, said: '', clock: '' };
+  dockWave();
   const held = document.activeElement === waveBtn || document.activeElement === $('waveStop'); // keep the keyboard where it was
   waveNote.hidden = !wave; waveBtn.hidden = !!wave || cursor < 0; waveBtn.setAttribute('aria-pressed', String(!!wave));
   $('waveStop').firstChild.textContent = wave && !wave.run ? 'Next' : 'Stop';
   if (held) (wave ? $('waveStop') : waveBtn).focus({ preventScroll: true });
   waveText(); invalidate();
 }
+// On a narrow screen the caption sits over the footer's hint and credits, not over the globe, so it hides no wave.
+const narrow = matchMedia('(max-width: 760px)');
+function dockWave() {
+  const hint = document.querySelector('.hint-touch'), foot = document.querySelector('.desk-foot'), on = !!wave && narrow.matches;
+  hint.style.visibility = foot.querySelector('.credit').style.visibility = on ? 'hidden' : '';
+  if (!on) { waveNote.style.cssText = ''; return; }
+  const a = hint.getBoundingClientRect(), b = foot.getBoundingClientRect();
+  waveNote.style.cssText = `inset: ${Math.round(a.top - 2)}px auto auto ${Math.round(a.left)}px; inline-size: ${Math.round(a.width)}px; block-size: ${Math.round(b.bottom - a.top - 6)}px;`;
+}
+narrow.addEventListener('change', dockWave); addEventListener('resize', dockWave);
 function toggleWave() {
   if (wave && !reducedMotion.matches) return showWave(null);
-  if (wave) { const t = wave.t + WAVE.stride; if (t > WAVE.end) return showWave(null); wave.t = t; waveText(); return invalidate(); } // the next still
+  if (wave) { if (wave.t >= wave.end) return showWave(null); wave.t = Math.min(wave.end, wave.t + WAVE.stride); waveText(); return invalidate(); } // the next still; the last one is the ending
   if (cursor < 0) return;
   const still = reducedMotion.matches; if (!pinned.has(cursor)) pull(cursor, { animate: !still });
   showWave(cursor, still ? WAVE.stride : 0, !still);
@@ -318,7 +332,9 @@ function step(now) {
   const z = view.zoom.x, s = Math.min(1, Math.max(0, z / 1.6)), k = s * s * (3 - 2 * s) * 0.93;
   // Zooming closes in on the selected hypocentre itself, so the focus sits at its depth along the section target.
   if (!view.stretch.settled) { view.stretch.step(dt); moving = true; }
-  if (wave && wave.run) { wave.t += dt * WAVE.rate; if (wave.t >= WAVE.end) showWave(null); else { waveText(); moving = true; } }
+  if (wave && wave.run) { // runs to its ending, holds there for a moment, then clears
+    if (wave.t < wave.end) wave.t = Math.min(wave.end, wave.t + dt * WAVE.rate); else wave.hold -= dt;
+    if (wave.hold <= 0) showWave(null); else { waveText(); moving = true; } }
   scene.cam.stretch = view.stretch.x;
   const want = scene.radius(Math.max(0, cursor >= 0 ? store.depth[cursor] : 0));
   if (Math.abs(want - focusR) > 1e-5) { focusR += (want - focusR) * (1 - Math.exp(-dt * 13)); if (z > 0.01) moving = true; } else focusR = want;
@@ -458,7 +474,7 @@ function paint(changed) {
   }
   // The governor only cares whether the camera changed since the last frame, not whether a card is in flight.
   scene.setWave(wave ? { lon: store.lon[wave.i], lat: store.lat[wave.i], km: store.depth[wave.i], t: wave.t } : null);
-  const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29 + focusR * view.zoom.x * 31 + (wave ? 41 + wave.t * 0.37 : 0);
+  const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29 + focusR * view.zoom.x * 31;
   const camMoving = sig !== lastSig || !!view.qTarget || !view.zoom.settled || !!drag; lastSig = sig;
   perf.scale = govern(wasMoving ? lastInterval : 16.7, camMoving); wasMoving = camMoving;
   if (scene.drawWorld(perf.scale, sig, governor.strips || 1)) moving = true;

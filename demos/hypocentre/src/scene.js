@@ -1,6 +1,6 @@
 // WebGL2 scene: an analytic cutaway Earth, plate lines, hypocentres, and quads that carry live HTML.
 // Nothing here knows about the DOM beyond the canvas; app.js owns state and decides when to draw.
-import { perspective, lookAt, mul, invert, transform, qmat3, m3v, unit, RAD, EARTH_KM } from './math.js';
+import { perspective, lookAt, mul, invert, transform, qmat3, m3v, unit, cross, norm, RAD, EARTH_KM } from './math.js';
 import { CUT_GLSL } from './solid.js';
 
 // Depth colour ramp, shared with CSS through app.js. [km, r, g, b] in sRGB 0..1.
@@ -74,24 +74,6 @@ vec3 surface(vec3 p, vec3 rd, float t) {
 // Screen-space widths are measured once, at the pixel centre, and reused by the extra samples taken at hard edges.
 float gW = 1e-3, gWkm = 1.0, gPx = 1e-3; bool gReuse = false;
 
-// Wave fronts from one earthquake, uWaveT seconds after it. A sketch of the timing, and the page says so: straight
-// paths at average speeds (P 10.4 km/s, S 6.2 km/s), measured in true distance whatever the depth scale on screen.
-// The one piece of physics kept exact in kind: S waves are shear waves and do not pass through the liquid outer core.
-uniform vec3 uWaveSrc; uniform float uWaveT;
-vec3 wave(vec3 c, vec3 p) {
-  if (uWaveT < 0.0) return c;
-  float q = length(p); vec3 b = p / max(q, 1e-5) * unwarp(q), ab = b - uWaveSrc;
-  float d = length(ab) * 6371.0, hw = max(2.2 * gPx * 6371.0, 26.0);
-  float dp = uWaveT * 10.4, ds = uWaveT * 6.2;
-  float along = clamp(-dot(uWaveSrc, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0), near = length(uWaveSrc + ab * along);
-  float open = smoothstep(0.5462, 0.5562, near); // 0 where the straight path crosses the liquid core
-  float fade = smoothstep(0.0, 60.0, uWaveT);
-  float fp = smoothstep(hw, hw * 0.35, abs(d - dp)), tp = exp(-max(dp - d, 0.0) / 520.0) * step(d, dp) * 0.16;
-  float fs = smoothstep(hw * 1.5, hw * 0.5, abs(d - ds)) * open, ts = exp(-max(ds - d, 0.0) / 380.0) * step(d, ds) * 0.20 * open;
-  c = mix(c, vec3(1.0, 0.98, 0.92), (fp * 0.92 + tp) * fade);
-  c = mix(c, vec3(0.40, 0.95, 1.0), (fs * 0.92 + ts) * fade);
-  return c;
-}
 vec3 face(vec3 p, int kind) {
   // The cut faces carry a fixed painted texture: lookups into a tiling noise map, the second warped by the first.
   vec2 fp = kind == 2 ? p.xy : p.zy;
@@ -153,7 +135,7 @@ vec3 shade(vec2 fc, out float depth, out float edge) {
   if (t >= 0.0) {
     vec3 p = ro + rd * t;
     if (!gReuse) gPx = wpx;
-    c = wave(kind == 1 ? surface(p, rd, t) : face(p, kind), p);
+    c = kind == 1 ? surface(p, rd, t) : face(p, kind);
     vec4 cp = uVP * vec4(p, 1.0); depth = cp.z / cp.w * 0.5 + 0.5;
     if (kind == 1) { if (uCut > 0.5 && min(p.z > -0.02 ? abs(p.x) : 9.0, p.x > -0.02 ? abs(p.z) : 9.0) < 4.0 * wpx) edge = 1.0; }
     else if (1.0 - length(p) < 5.0 * wpx || (kind == 2 ? abs(p.x) : abs(p.z)) < 4.0 * wpx) edge = 1.0;
@@ -202,6 +184,33 @@ void main() {
   vGhost = (uCut > 0.5 && m.x > 0.0 && m.z > 0.0) ? 1.0 : 0.0;
   // Towards the limb the surface is seen edge on and map lines pile up into a dark scribble; they fade out there.
   vLimb = smoothstep(0.04, 0.30, dot(normalize(m), normalize(uEye - m)));
+}`;
+// Wave fronts: segments already in the drawn frame (turned, and on the depth scale in use), drawn at full size over the
+// finished Earth every frame. They are lines, not part of the Earth's own picture, so a replay never has to redraw it.
+const WAVE_VS = COMMON + `
+layout(location = 0) in vec2 aCorner; layout(location = 1) in vec3 aA; layout(location = 2) in vec3 aB; layout(location = 3) in float aKind;
+out float vKind; out float vAcross; out float vAlong;
+void main() {
+  vec4 ca = uVP * vec4(aA, 1.0), cb = uVP * vec4(aB, 1.0);
+  vec2 sa = ca.xy / ca.w * uRes, sb = cb.xy / cb.w * uRes, dir = normalize(sb - sa + 1e-6), nrm = vec2(-dir.y, dir.x);
+  float width = 9.0 * uPxRatio;
+  vec4 c = mix(ca, cb, aCorner.x);
+  c.xy += (nrm * aCorner.y * width + dir * (aCorner.x - 0.5) * 1.0) / uRes * c.w;
+  c.z -= 0.0012 * c.w; // just in front of the face or the ground it lies on
+  gl_Position = c; vKind = aKind; vAcross = aCorner.y * width; vAlong = length(sb - sa) * aCorner.x;
+}`;
+const WAVE_FS = `#version 300 es
+precision highp float;
+uniform float uPxRatio, uFade;
+in float vKind; in float vAcross; in float vAlong; out vec4 o;
+void main() {
+  float d = abs(vAcross) * 0.5 / uPxRatio; // CSS pixels from the centre line
+  bool edge = vKind > 1.5; // the line past which no S wave arrives
+  float half_ = edge ? 0.75 : 1.4;
+  float core = 1.0 - smoothstep(half_ - 0.5, half_ + 0.5, d), glow = edge ? 0.0 : exp(-d / 2.0) * 0.38;
+  vec3 c = vKind < 0.5 ? vec3(1.0, 0.98, 0.92) : vec3(0.40, 0.95, 1.0);
+  float a = max(core * (edge ? 0.75 : 0.96), glow) * uFade;
+  o = vec4(c * a, a);
 }`;
 const LINE_FS = `#version 300 es
 precision highp float;
@@ -349,7 +358,7 @@ const FOV = 30 * RAD;
 export function createScene(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) return null;
-  const earth = program(gl, EARTH_VS, EARTH_FS), line = program(gl, LINE_VS, LINE_FS), point = program(gl, POINT_VS, POINT_FS), stalk = program(gl, STALK_VS, STALK_FS), html = program(gl, HTML_VS, HTML_FS);
+  const earth = program(gl, EARTH_VS, EARTH_FS), line = program(gl, LINE_VS, LINE_FS), waveP = program(gl, WAVE_VS, WAVE_FS), point = program(gl, POINT_VS, POINT_FS), stalk = program(gl, STALK_VS, STALK_FS), html = program(gl, HTML_VS, HTML_FS);
   const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1, -1, -1, 1, -1, -1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
 
@@ -361,7 +370,7 @@ export function createScene(canvas) {
   let mapReady = false, epoch = 0; // epoch changes whenever the base layer's inputs (map, lines) change
 
   // Lines: instanced segments.
-  const lineSets = [0, 1, 2].map(() => {
+  const lineSets = [0, 1, 2, 3].map(() => { // the fourth holds the wave fronts, rebuilt each frame of a replay
     const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -426,6 +435,46 @@ export function createScene(canvas) {
   const RIND = 700 / EARTH_KM, RIND3 = 3 * RIND;
   // Drawn radius for a depth in km; the same mapping as warp() in the shaders.
   let waveState = null; // { lon, lat, km, t }: the earthquake whose wave fronts are drawn, and seconds since it
+  // Where the fronts are, t seconds after the earthquake: a sketch of the timing (straight paths at average speeds, P
+  // 10.4 and S 6.2 km/s), measured in the true Earth and then placed on whatever depth scale is on screen. A front is
+  // the circle where a sphere about the hypocentre meets a cut face, and the circle where it meets the ground. An S
+  // point is left out when the straight path to it crosses the liquid outer core. The edge of that shadow on the
+  // ground is drawn as a line of its own once the S front has met the core.
+  const WAVE_SPEED = [10.4, 6.2], CORE = 3480 / EARTH_KM, SEG = 192;
+  function buildWave() {
+    const w = waveState, u = unit(w.lon, w.lat), rs = 1 - w.km / EARTH_KM, s = m3v(cam.rot, [u[0] * rs, u[1] * rs, u[2] * rs]), out = [];
+    const shut = p => { const ab = [p[0] - s[0], p[1] - s[1], p[2] - s[2]], k = Math.min(1, Math.max(0, -(s[0] * ab[0] + s[1] * ab[1] + s[2] * ab[2]) / Math.max(1e-9, ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2]))); return Math.hypot(s[0] + ab[0] * k, s[1] + ab[1] * k, s[2] + ab[2] * k) < CORE + 0.003; };
+    const drawn = (p, lift = 1) => { const r = Math.hypot(p[0], p[1], p[2]), k = radius((1 - r) * EARTH_KM) / Math.max(r, 1e-6) * lift; return [p[0] * k, p[1] * k, p[2] * k]; };
+    const run = (pts, kind, dash = 0) => { let prev = null, n = 0; for (const p of pts) { if (p && prev && (!dash || (n++ >> 1) % 2 === 0)) out.push(...prev, ...p, kind); prev = p; } };
+    const sh = Math.hypot(s[0], s[1], s[2]), axis = [s[0] / sh, s[1] / sh, s[2] / sh], e1 = norm(cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), e2 = cross(axis, e1);
+    const ground = (alpha, kind, dash, test) => { const ca = Math.cos(alpha), sa = Math.sin(alpha), pts = [];
+      for (let i = 0; i <= SEG; i++) { const th = i / SEG * 6.2831853, c = Math.cos(th) * sa, d = Math.sin(th) * sa, q = [axis[0] * ca + e1[0] * c + e2[0] * d, axis[1] * ca + e1[1] * c + e2[1] * d, axis[2] * ca + e1[2] * c + e2[2] * d];
+        pts.push((cam.cut > 0.5 && q[0] > 0 && q[2] > 0) || (test && shut(q)) ? null : drawn(q, 1.0015)); }
+      run(pts, kind, dash); };
+    for (const kind of [0, 1]) {
+      const D = w.t * WAVE_SPEED[kind] / EARTH_KM; if (!(D > 0)) continue;
+      if (cam.cut > 0.5) for (const [ax, keep] of [[0, 2], [2, 0]]) { // the two cut faces
+        const off = s[ax]; if (Math.abs(off) >= D) continue; const rho = Math.sqrt(D * D - off * off), pts = [];
+        for (let i = 0; i <= SEG; i++) { const th = i / SEG * 6.2831853, p = [0, s[1] + rho * Math.cos(th), 0]; p[keep] = s[keep] + rho * Math.sin(th);
+          pts.push(Math.hypot(p[0], p[1], p[2]) < 0.9995 && p[keep] > 0 && !(kind && shut(p)) ? drawn(p) : null); }
+        run(pts, kind); }
+      const cosA = (1 + rs * rs - D * D) / (2 * rs); if (Math.abs(cosA) < 1) ground(Math.acos(cosA), kind, 0, kind === 1);
+    }
+    if (rs > CORE && w.t * WAVE_SPEED[1] / EARTH_KM > Math.sqrt(rs * rs - CORE * CORE)) { // the S front has met the core: draw the edge of its shadow
+      ground(Math.acos(CORE / rs) + Math.acos(CORE), 2, 1, false);
+      // On each cut face the edge is found by walking outward along radii and marking where a point stops being reachable.
+      if (cam.cut > 0.5) for (const keep of [2, 0]) { let last = [];
+        for (let i = 1; i < 240; i++) { const ph = i / 240 * Math.PI, dy = Math.cos(ph), dk = Math.sin(ph), at = r => { const p = [0, dy * r, 0]; p[keep] = dk * r; return p; }, found = [];
+          let r0 = CORE + 0.004, a = shut(at(r0));
+          for (let k = 1; k <= 26; k++) { const r1 = CORE + 0.004 + (0.995 - CORE) * k / 26, b = shut(at(r1));
+            if (a !== b) { let lo = r0, hi = r1; for (let n = 0; n < 7; n++) { const m = (lo + hi) / 2; if (shut(at(m)) === a) lo = m; else hi = m; } found.push(at((lo + hi) / 2)); }
+            r0 = r1; a = b; }
+          if (i % 4 < 2) found.forEach((q, k) => { const o = last[k]; if (o && Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]) < 0.06) out.push(...drawn(o), ...drawn(q), 2); });
+          last = found; } }
+    }
+    const n = out.length / 7; if (n) { gl.bindBuffer(gl.ARRAY_BUFFER, lineSets[3].buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); }
+    return n;
+  }
   const radius = km => { const r = 1 - km / EARTH_KM, s = RIND + (RIND3 - RIND) * cam.stretch; return r > 1 - RIND ? 1 - (1 - r) / RIND * s : r / (1 - RIND) * (1 - s); };
   const worldOf = (lon, lat, km) => { const u = unit(lon, lat), r = radius(km); return m3v(cam.rot, [u[0] * r, u[1] * r, u[2] * r]); };
   // The world ray under a CSS pixel.
@@ -467,7 +516,6 @@ export function createScene(canvas) {
     gl.useProgram(pr.p);
     gl.uniformMatrix4fv(pr.u.uVP, false, cam.vp); gl.uniformMatrix4fv(pr.u.uInvVP, false, cam.inv);
     gl.uniformMatrix3fv(pr.u.uRot, false, cam.rot); gl.uniform3fv(pr.u.uEye, cam.eye);
-    if (pr.u.uWaveT) { const w = waveState; gl.uniform1f(pr.u.uWaveT, w ? w.t : -1); if (w) { const u = unit(w.lon, w.lat), r = 1 - w.km / EARTH_KM; gl.uniform3fv(pr.u.uWaveSrc, m3v(cam.rot, [u[0] * r, u[1] * r, u[2] * r])); } }
     gl.uniform2f(pr.u.uRes, rw, rh); gl.uniform1f(pr.u.uCut, cam.cut); if (pr.u.uStretch) gl.uniform1f(pr.u.uStretch, cam.stretch); gl.uniform1f(pr.u.uPx, cam.px / rs);
     if (pr.u.uPxRatio) gl.uniform1f(pr.u.uPxRatio, cam.dpr * rs);
     if (pr.u.uDot) gl.uniform1f(pr.u.uDot, Math.min(1, Math.max(0.62, cam.radius / 400)) * (1 + 0.18 * cam.zoom));
@@ -539,6 +587,7 @@ export function createScene(canvas) {
           gl.uniform1i(point.u.uMode, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
           gl.uniform1i(point.u.uMode, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
         }
+        if (waveState && rs === 1) { const n = buildWave(); if (n) { common(waveP); gl.uniform1f(waveP.u.uFade, Math.min(1, waveState.t / 45)); gl.bindVertexArray(lineSets[3].vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); } }
         gl.bindVertexArray(null); gl.depthMask(true);
       };
       const use = (fbo, w, h, sc) => { rw = w; rh = h; rs = sc; gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, w, h); };
