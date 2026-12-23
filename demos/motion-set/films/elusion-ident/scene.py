@@ -26,6 +26,8 @@ IMAGE_WIDTH = 5.3            # width of the lock-up image (with its clear space)
 MAX_TILT = math.radians(11.0) # the largest tilt of any face when disagree = 1
 TONE = 0.30                  # the site sets ELUSION in a greyer tone than Works; in the reflection the two are pulled close so the lock-up holds as one
 BAR = 5.0                    # emission of the bar of light inside the soft box
+GLOW = 5.0                   # the even glow under the copper, so no letter ever goes dark
+SIGN_LIGHT = 9000.0          # the strip of light that travels across the copper
 SIGN = 15.0                  # emission of the copper lock-up; what you see is a few per cent of it
 ROOM = 0.02                  # brightness of the room's glow at its brightest
 CHAMFER = 0.035              # width of the broken edge of a face
@@ -72,6 +74,15 @@ def cells(seed):
             c = poly.mean(axis=0)
             out.append((c, poly, rg.normal(0, 1, 2), rg.uniform(-1, 1)))
     return out
+
+
+def height_map():
+    """The lock-up's alpha, softened, as a height map: the letters stand a little proud with rounded edges."""
+    from PIL import Image, ImageFilter
+    path = os.path.join(OUT, "lockup-height.png")
+    if not os.path.exists(path) or os.path.getmtime(path) < os.path.getmtime(LOCKUP):
+        Image.open(LOCKUP).getchannel("A").filter(ImageFilter.GaussianBlur(9)).save(path)
+    return path
 
 
 def footprint():
@@ -128,7 +139,7 @@ def lags(cs):
     return [float(group(d) * STAGGER) for d in dist], named
 
 
-def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.0, flash=1.0, bar=0.62):
+def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.0, flash=1.0, bar=0.62, flash_sign=1.0, lamp=1.0):
     """disagree: a number (every face the same), or a function of a face's lag in frames.
     blur: None, or the same kind of thing for the next frame; then the faces are keyed across the
     frame and Cycles blurs their travel over a half-open shutter."""
@@ -210,27 +221,34 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
     virtual = co.matrix_world.to_3x3().to_4x4(); virtual.translation = centre     # facing the camera, upright in its view
     mirror = Matrix.Diagonal((1, 1, -1, 1))
     lo.matrix_world = mirror @ virtual
+    # the sign is real copper: brushed metal, raised a little so its edges catch, lit by its own strip of
+    # light that travels across it. What the glass shows is therefore a reflection of lit metal, with a
+    # hot streak and roll-off, never a flat fill. A low even glow underneath keeps every letter readable.
     lm = bpy.data.materials.new("copper-sign"); lm.use_nodes = True; n = lm.node_tree
-    for node in list(n.nodes):
-        n.nodes.remove(node)
-    out = n.nodes.new("ShaderNodeOutputMaterial"); mix = n.nodes.new("ShaderNodeMixShader"); tr = n.nodes.new("ShaderNodeBsdfTransparent")
-    em = n.nodes.new("ShaderNodeEmission"); it = n.nodes.new("ShaderNodeTexImage"); it.image = img; it.extension = "CLIP"
-    bw = n.nodes.new("ShaderNodeRGBToBW"); mul = n.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = SIGN * (1.0 + 0.12 * (flash - 1.0))
-    # copper with roll-off: the sign is lit from one side, so it runs from copper up to the brand's
-    # lighter copper in a soft band, and falls away either side of it
-    tcs = n.nodes.new("ShaderNodeTexCoord"); sxs = n.nodes.new("ShaderNodeSeparateXYZ"); cr = n.nodes.new("ShaderNodeValToRGB")
-    e = cr.color_ramp.elements; e[0].position = max(0.0, sweep - 0.3); e[0].color = lin(COPPER); e[1].position = min(1.0, sweep + 0.3); e[1].color = lin(COPPER)
-    hot = cr.color_ramp.elements.new(sweep); hot.color = lin(COPPER_HI); cr.color_ramp.interpolation = "B_SPLINE"
-    n.links.new(tcs.outputs["UV"], sxs.inputs["Vector"]); n.links.new(sxs.outputs["X"], cr.inputs["Fac"]); n.links.new(cr.outputs["Color"], em.inputs["Color"])
-    gain = n.nodes.new("ShaderNodeValToRGB"); g = gain.color_ramp.elements; g[0].position = max(0.0, sweep - 0.42); g[0].color = (0.85,) * 3 + (1,)
-    g[1].position = min(1.0, sweep + 0.42); g[1].color = (0.85,) * 3 + (1,); gh = gain.color_ramp.elements.new(sweep); gh.color = (1.3,) * 3 + (1,)
-    gain.color_ramp.interpolation = "B_SPLINE"; n.links.new(sxs.outputs["X"], gain.inputs["Fac"])
-    mul2 = n.nodes.new("ShaderNodeMath"); mul2.operation = "MULTIPLY"
-    pw = n.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = TONE
-    n.links.new(it.outputs["Color"], bw.inputs["Color"]); n.links.new(bw.outputs["Val"], pw.inputs[0]); n.links.new(pw.outputs[0], mul.inputs[0]); n.links.new(mul.outputs[0], mul2.inputs[0]); n.links.new(gain.outputs["Color"], mul2.inputs[1]); n.links.new(mul2.outputs[0], em.inputs["Strength"])
-    n.links.new(it.outputs["Alpha"], mix.inputs["Fac"]); n.links.new(tr.outputs[0], mix.inputs[1]); n.links.new(em.outputs[0], mix.inputs[2])
+    pb = n.nodes["Principled BSDF"]; out = n.nodes["Material Output"]
+    pb.inputs["Base Color"].default_value = lin(COPPER); pb.inputs["Metallic"].default_value = 1.0
+    pb.inputs["Roughness"].default_value = 0.24; pb.inputs["Anisotropic"].default_value = 0.75
+    it = n.nodes.new("ShaderNodeTexImage"); it.image = img; it.extension = "CLIP"
+    ht = n.nodes.new("ShaderNodeTexImage"); ht.image = bpy.data.images.load(height_map()); ht.extension = "CLIP"; ht.image.colorspace_settings.name = "Non-Color"
+    bp = n.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 1.0; bp.inputs["Distance"].default_value = 0.05
+    n.links.new(ht.outputs["Color"], bp.inputs["Height"]); n.links.new(bp.outputs["Normal"], pb.inputs["Normal"])
+    em = n.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = lin(COPPER); em.inputs["Strength"].default_value = GLOW
+    add = n.nodes.new("ShaderNodeAddShader"); mix = n.nodes.new("ShaderNodeMixShader"); tr = n.nodes.new("ShaderNodeBsdfTransparent")
+    n.links.new(pb.outputs[0], add.inputs[0]); n.links.new(em.outputs[0], add.inputs[1])
+    n.links.new(it.outputs["Alpha"], mix.inputs["Fac"]); n.links.new(tr.outputs[0], mix.inputs[1]); n.links.new(add.outputs[0], mix.inputs[2])
     n.links.new(mix.outputs[0], out.inputs["Surface"])
     me.materials.append(lm)
+    front = (lo.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized(); side = (lo.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
+    if front.z > 0:
+        front = -front                                  # the face the glass sees looks down at the slab
+    sl = bpy.data.lights.new("sign-light", "AREA"); sl.shape = "RECTANGLE"; sl.size = 2.6; sl.size_y = 5.0; sl.energy = SIGN_LIGHT * flash_sign
+    sl.color = lin(COPPER_HI)[:3]
+    so_ = bpy.data.objects.new("sign-light", sl); sc.collection.objects.link(so_)
+    target = lo.matrix_world.translation + side * (sweep - 0.5) * IMAGE_WIDTH
+    so_.location = target + front * 3.2 + side * 0.6
+    so_.rotation_euler = (target - so_.location).to_track_quat("-Z", "Y").to_euler()
+    only = bpy.data.collections.new("lit-by-sign-light"); only.objects.link(lo)       # light linking: this light falls on the copper only,
+    so_.light_linking.receiver_collection = only                                      # so the glass never shows the lamp itself
     # the one light: a long soft strip, low and to the left, that the fracture edges catch
     ld = bpy.data.lights.new("key", "AREA"); ld.shape = "RECTANGLE"; ld.size = 9.0; ld.size_y = 0.5; ld.energy = 2000.0 * flash
     ld.color = lin(COPPER_HI)[:3]
@@ -256,7 +274,7 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
     bar_lo = q.nodes.new("ShaderNodeMapRange"); bar_lo.interpolation_type = "SMOOTHERSTEP"; bar_hi = q.nodes.new("ShaderNodeMapRange"); bar_hi.interpolation_type = "SMOOTHERSTEP"
     bar_lo.inputs["From Min"].default_value = bar - 0.045; bar_lo.inputs["From Max"].default_value = bar - 0.012
     bar_hi.inputs["From Min"].default_value = bar + 0.045; bar_hi.inputs["From Max"].default_value = bar + 0.012
-    bm_ = q.nodes.new("ShaderNodeMath"); bm_.operation = "MULTIPLY"; bs = q.nodes.new("ShaderNodeMath"); bs.operation = "MULTIPLY_ADD"; bs.inputs[1].default_value = BAR * glow
+    bm_ = q.nodes.new("ShaderNodeMath"); bm_.operation = "MULTIPLY"; bs = q.nodes.new("ShaderNodeMath"); bs.operation = "MULTIPLY_ADD"; bs.inputs[1].default_value = BAR * glow * lamp
     q.links.new(qs.outputs["Y"], bar_lo.inputs["Value"]); q.links.new(qs.outputs["Y"], bar_hi.inputs["Value"])
     q.links.new(bar_lo.outputs["Result"], bm_.inputs[0]); q.links.new(bar_hi.outputs["Result"], bm_.inputs[1])
     q.links.new(bm_.outputs[0], bs.inputs[0]); q.links.new(qr.outputs["Result"], bs.inputs[2]); q.links.new(bs.outputs[0], qe.inputs["Strength"])
@@ -295,7 +313,7 @@ def at(f, cut="test"):
                 v = va + (vb - va) * E.seg(g, fa, fb, curve)
         return v
     track = lambda name: float(np.interp(f, [q[0] for q in c[name]], [q[1] for q in c[name]]))
-    return d, track("light"), track("sweep"), track("glow"), track("push"), track("flash"), track("bar")
+    return d, track("light"), track("sweep"), track("glow"), track("push"), track("flash"), track("bar"), track("lamp")
 
 
 def main():
@@ -316,9 +334,9 @@ def main():
             if f > hold:
                 shutil.copyfile(os.path.join(a.out, "f%04d.png" % hold), path)      # the hold is one frame, held
                 continue
-            d, lx, sw, gl, pu, fl, br = at(f, a.cut)
+            d, lx, sw, gl, pu, fl, br, lp = at(f, a.cut)
             still = f >= hold
-            sc, co, lo = build((lambda lag: 0.0) if still else d, a.seed, lx, sw, gl, blur=None if still else at(f + 1, a.cut)[0], push=pu, flash=fl, bar=br); setup(sc, a)
+            sc, co, lo = build((lambda lag: 0.0) if still else d, a.seed, lx, sw, gl, blur=None if still else at(f + 1, a.cut)[0], push=pu, flash=fl, bar=br, flash_sign=1.0 + 0.5 * (fl - 1.0), lamp=lp); setup(sc, a)
             if still:
                 sc.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True); print("frame %d hold" % f, flush=True)
                 continue
