@@ -33,9 +33,12 @@ def master(frames_dir, first, last, fps, out_mov):
                     "-vendor", "apl0", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", out_mov], check=True)
 
 
-def deliver(master_mov, wav, out_mp4, crf=14):
+def deliver(master_mov, wav, out_mp4, crf=14, key_at=None):
+    """key_at: seconds into the clip where a hold begins. A key frame there lets the encoder repeat the held
+    picture exactly instead of refining it over several frames, which reads as a faint shimmer."""
+    key = ["-force_key_frames", "%.5f" % key_at] if key_at is not None and key_at > 0 else []
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", master_mov, "-i", wav, "-map", "0:v:0", "-map", "1:a:0",
-                    "-c:v", "libx264", "-preset", "slow", "-tune", "animation", "-crf", str(crf), "-pix_fmt", "yuv420p", "-profile:v", "high",
+                    "-c:v", "libx264", "-preset", "slow", "-tune", "animation", "-crf", str(crf), "-pix_fmt", "yuv420p", "-profile:v", "high", *key,
                     "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
                     "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-shortest", out_mp4], check=True)
 
@@ -72,7 +75,7 @@ def main():
     mov = os.path.join(out, tag + ".master.mov")
     master(frames, first, last, T.FPS, mov)
     mp4 = os.path.join(out, "%s.%s.mp4" % (tag, a.mix))
-    deliver(mov, wavn, mp4)
+    deliver(mov, wavn, mp4, key_at=(T.HOLD[0] - first) / float(T.FPS) if first <= T.HOLD[0] <= last else None)
 
     rdir = os.path.join(out, "review")
     rep = review.review(mp4, rdir, tag, mix_wav=wavn, transients_wav=wav.replace(".wav", ".transients.wav"),
