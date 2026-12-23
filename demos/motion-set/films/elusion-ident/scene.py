@@ -104,7 +104,7 @@ def under_name(poly):
     return bool(inside(_GRID, np.asarray(poly)).any())
 
 
-def build(disagree, seed, light_x=-7.5, sweep=0.38):
+def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     # obsidian: black volcanic glass. Nearly all of what you see in it is reflection.
@@ -208,7 +208,7 @@ def build(disagree, seed, light_x=-7.5, sweep=0.38):
         q.nodes.remove(node)
     qo = q.nodes.new("ShaderNodeOutputMaterial"); qe = q.nodes.new("ShaderNodeEmission"); qt = q.nodes.new("ShaderNodeTexCoord")
     qs = q.nodes.new("ShaderNodeSeparateXYZ"); qr = q.nodes.new("ShaderNodeMapRange"); qr.interpolation_type = "SMOOTHERSTEP"
-    qr.inputs["From Min"].default_value = 1.0; qr.inputs["From Max"].default_value = 0.45; qr.inputs["To Min"].default_value = 0.0; qr.inputs["To Max"].default_value = SOFTBOX
+    qr.inputs["From Min"].default_value = 1.0; qr.inputs["From Max"].default_value = 0.45; qr.inputs["To Min"].default_value = 0.0; qr.inputs["To Max"].default_value = SOFTBOX * glow
     qe.inputs["Color"].default_value = lin(SLATE)
     q.links.new(qt.outputs["UV"], qs.inputs["Vector"]); q.links.new(qs.outputs["Y"], qr.inputs["Value"]); q.links.new(qr.outputs["Result"], qe.inputs["Strength"])
     q.links.new(qe.outputs[0], qo.inputs["Surface"]); sm.materials.append(sb)
@@ -229,25 +229,26 @@ def off_frame(sc, co, lo):
     return all(not (0 <= p.x <= 1 and 0 <= p.y <= 1 and p.z > 0) for p in pts), [(round(p.x, 3), round(p.y, 3)) for p in pts]
 
 
-def at(f):
-    """(disagree, light x) at frame f of the test, from timeline.py, on named curves only."""
+def at(f, cut="test"):
+    """(disagree, light x, sweep, glow) at frame f of a cut, from timeline.py, on named curves only."""
     sys.path.insert(0, HERE)
     import ease as E, timeline as T
-    k = T.TEST["keys"]
-    if f >= T.TEST["catch"]:
-        d = E.ring("agree", (f - T.TEST["catch"]) / T.FPS, 0.0, T.TEST["overshoot"])
+    c = T.CUTS[cut]; k = c["keys"]
+    if f >= c["catch"]:
+        d = E.ring("agree", (f - c["catch"]) / T.FPS, 0.0, c["overshoot"])
     else:
         d = k[0][1]
         for (fa, va, _), (fb, vb, curve) in zip(k, k[1:]):
             if fa <= f <= fb:
                 d = va + (vb - va) * E.seg(f, fa, fb, curve)
-    return d, float(np.interp(f, [q[0] for q in T.TEST["light"]], [q[1] for q in T.TEST["light"]]))
+    track = lambda name: float(np.interp(f, [q[0] for q in c[name]], [q[1] for q in c[name]]))
+    return d, track("light"), track("sweep"), track("glow")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True); ap.add_argument("--disagree", type=float, default=0.0)
-    ap.add_argument("--frames", default="")
+    ap.add_argument("--frames", default=""); ap.add_argument("--cut", default="test")
     ap.add_argument("--scale", type=int, default=100); ap.add_argument("--samples", type=int, default=96); ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
     if a.frames:
@@ -257,8 +258,8 @@ def main():
             path = os.path.join(a.out, "f%04d.png" % f)
             if os.path.exists(path):
                 continue
-            d, lx = at(f)
-            sc, co, lo = build(d, a.seed, lx); setup(sc, a)
+            d, lx, sw, gl = at(f, a.cut)
+            sc, co, lo = build(d, a.seed, lx, sw, gl); setup(sc, a)
             sc.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True)
             print("frame %d disagree %.4f" % (f, d), flush=True)
         return
