@@ -9,7 +9,7 @@ renderer, and falls back to WebGL2 where WebGPU is missing.
 | Step | Unreal + Blender MCP route | Here |
 | --- | --- | --- |
 | Model the assets | Claude drives Blender through the Blender MCP add-on | Claude writes `tools/build_kit.py`, run in headless Blender (`bpy`) |
-| Textures | Substance or Blender bakes | `tools/build_textures.py`: tileable PBR sets generated in Blender's Python |
+| Textures | Substance or Megascans | `tools/materials.json`: six scanned PBR materials from Poly Haven (CC0), fetched by `demos/_shared/tools/fetch_polyhaven.py` |
 | Assemble the level | Claude drives the Unreal editor through its MCP server | `src/city.js` lays the kit out from a seed and the facade JSON |
 | Light and render | Lumen, Niagara, post-process | WebGPU renderer, TSL materials, AO + SSR + bloom + TRAA |
 | Cameras | Sequencer | `src/flyover.js` (7 shots), `src/controls.js` (walk and fly) |
@@ -40,12 +40,13 @@ Buildings are assembled the way game engines build cities:
 
 ### Textures
 
-`tools/build_textures.py` writes six tileable 1024² sets (colour, ORM,
-normal): concrete panels with joints, pits and rain streaks; metal cladding
-with seams and rivets; asphalt with cracks, patches and oil; pavement slabs;
-rusting painted metal; roof membrane. They are converted to WebP in
-`assets/tex/`. The kit's faces carry box-projected UVs in metres, so the
-textures keep a real-world scale on any building.
+Six scanned materials from Poly Haven (colour, normal, and a packed
+occlusion, roughness and metal map): `dirty_concrete`, `metal_plate_02`
+(cladding), `concrete_floor_worn_001` (roofs), `rusty_metal_04`,
+`large_grey_tiles` (pavements) and `asphalt_02`. `assets/tex/scans.json`
+records the metres each scan covers, so they keep a real-world scale on any
+building. Facades also weather in the shader: dark rain runs that stay glossy
+and catch the neon, and a band of street grime at the foot of each wall.
 
 ### Rendering
 
@@ -77,11 +78,10 @@ uv pip install --python /tmp/blender-venv/bin/python bpy
 B=/tmp/blender-venv/bin/python
 $B -I demos/lumen-ward/tools/build_kit.py demos/lumen-ward/assets/lumen-ward-kit.glb
 $B -I demos/lumen-ward/tools/build_far.py demos/lumen-ward/assets/lumen-ward-far.glb
-$B -I demos/lumen-ward/tools/build_textures.py /tmp/lwtex
-for f in /tmp/lwtex/*.png; do ffmpeg -y -i $f -quality 90 demos/lumen-ward/assets/tex/$(basename $f .png).webp; done
+python3 demos/_shared/tools/fetch_polyhaven.py demos/lumen-ward/tools/materials.json
 ```
 
-All three scripts are deterministic.
+The two Blender scripts are deterministic; the materials are fixed scans.
 
 ## Controls
 

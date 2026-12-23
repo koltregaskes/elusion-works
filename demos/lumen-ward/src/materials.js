@@ -17,6 +17,9 @@ export async function loadTextures(base, onProgress) {
   const out = {};
   let done = 0;
   const total = TEX_SETS.length * 3;
+  // scans.json records each scanned material: the metres one repeat covers and,
+  // for kit meshes, the UV scale that shows it at true size
+  const scans = await fetch(`${base}/scans.json`).then((r) => r.json());
   await Promise.all(TEX_SETS.flatMap((name) => ['color', 'orm', 'normal'].map(async (kind) => {
     const t = await loader.loadAsync(`${base}/${name}_${kind}.webp`);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -26,16 +29,30 @@ export async function loadTextures(base, onProgress) {
     out[name][kind] = t;
     onProgress?.(++done / total);
   })));
+  for (const name of TEX_SETS) Object.assign(out[name], { metres: scans[name].metres, uvScale: scans[name].uvScale ?? 1 });
   return out;
 }
 
 // PBR from a texture set on the mesh's own UVs (box-projected in metres in Blender).
-export function texturedMaterial(set, { tint = 1, rough = 1, wet = 0.75, uvNode = null, normalScale = 1 } = {}) {
+// `streaks` is what years of rain leave on a wall: dark runs down the face that
+// stay wet and glossy, so they catch the neon, and a band of street grime at its foot.
+export function texturedMaterial(set, { tint = 1, rough = 1, wet = 0.75, uvNode = null, normalScale = 1, streaks = 0.7 } = {}) {
   const m = new THREE.MeshStandardNodeMaterial();
-  const u = uvNode || uv();
+  const u = uvNode || uv().mul(set.uvScale);
   const orm = texture(set.orm, u);
-  m.colorNode = texture(set.color, u).rgb.mul(tint);
-  m.roughnessNode = clamp(orm.g.mul(rough).mul(wet), 0.04, 1);
+  const along = positionWorld.x.add(positionWorld.z);
+  const run = mx_noise_float(vec3(along.mul(1.7), positionWorld.y.mul(0.06), along.mul(0.23))).mul(0.5).add(0.5);
+  const patch = mx_noise_float(positionWorld.mul(0.07)).mul(0.5).add(0.5);
+  const stain = smoothstep(0.5, 0.78, run.mul(0.75).add(patch.mul(0.35))).mul(streaks);
+  const foot = smoothstep(3.0, 0.0, positionWorld.y).mul(streaks).mul(0.6);
+  m.colorNode = texture(set.color, u).rgb.mul(tint).mul(mix(float(1), float(0.5), stain)).mul(mix(float(1), float(0.6), foot));
+  m.roughnessNode = clamp(orm.g.mul(rough).mul(wet).mul(mix(float(1), float(0.35), stain)), 0.04, 1);
+  // Street glow: the lower floors of a night city are lit by everything below
+  // them (lamps, signs, traffic), fading with height. Sodium orange in some
+  // districts, magenta in others.
+  const district = mx_noise_float(positionWorld.xz.mul(0.012)).mul(0.5).add(0.5);
+  const glowCol = mix(vec3(1.0, 0.5, 0.26), vec3(0.62, 0.26, 0.95), smoothstep(0.35, 0.65, district));
+  m.emissiveNode = m.colorNode.mul(glowCol).mul(exp(positionWorld.y.max(0).div(-24))).mul(0.22);
   m.metalnessNode = orm.b;
   m.aoNode = orm.r;
   m.normalNode = normalMap(texture(set.normal, u), vec2(normalScale));

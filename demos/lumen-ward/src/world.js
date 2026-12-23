@@ -57,11 +57,11 @@ export function makeEnv(renderer) {
 }
 
 export function addGround(scene, city, tex) {
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), wetGroundMaterial(tex.asphalt, 8, { puddles: 0.5 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), wetGroundMaterial(tex.asphalt, tex.asphalt.metres, { puddles: 0.5 }));
   scene.add(ground);
 
   // pavements: wet tiles, one instanced unit box per block
-  const pave = wetGroundMaterial(tex.pavement, 4, { puddles: 0.62 });
+  const pave = wetGroundMaterial(tex.pavement, tex.pavement.metres, { puddles: 0.62 });
   const pv = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), pave, city.sidewalks.length);
   const m = new THREE.Matrix4();
   city.sidewalks.forEach((s, i) => {

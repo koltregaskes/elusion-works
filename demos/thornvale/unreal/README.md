@@ -31,8 +31,8 @@ already uses, so the two versions stay the same town.
    `demos/thornvale/assets/thornvale-kit.glb` into it and choose *import as
    separate static meshes*. Tick **Build Nanite** for the houses, walls,
    towers, church and keep.
-4. **Textures.** Run `demos/thornvale/tools/build_textures.py` (see the
-   demo's ARCHITECTURE.md) to get the PNG texture sets, import them, and make
+4. **Textures.** Run `demos/_shared/tools/fetch_polyhaven.py demos/thornvale/tools/materials.json` (see the
+   demo's ARCHITECTURE.md) to get the WebP texture sets, import them, and make
    one material per set: colour into Base Colour, `_orm` red into Ambient
    Occlusion, green into Roughness, `_normal` into Normal. Assign them to the
    kit materials with the same names (Ashlar, Plaster, Timber, RoofClay, and

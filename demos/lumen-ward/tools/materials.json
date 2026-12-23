@@ -1,0 +1,11 @@
+{
+  "out": "../assets/tex",
+  "sets": {
+    "concrete": {"asset": "dirty_concrete", "res": "1k", "tile": 4.0},
+    "cladding": {"asset": "metal_plate_02", "res": "1k", "tile": 4.0},
+    "roof": {"asset": "concrete_floor_worn_001", "res": "1k", "tile": 4.0},
+    "rustmetal": {"asset": "rusty_metal_04", "res": "1k", "tile": 2.0},
+    "pavement": {"asset": "large_grey_tiles", "res": "1k", "tile": 4.0},
+    "asphalt": {"asset": "asphalt_02", "res": "1k"}
+  }
+}

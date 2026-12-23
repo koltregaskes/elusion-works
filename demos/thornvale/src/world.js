@@ -3,6 +3,7 @@ import * as THREE from '../../_shared/three-r187/build/three.webgpu.js';
 import {
   Fn, vec2, vec3, vec4, float, uniform, texture, uv, positionWorld, positionLocal, normalWorld, cameraPosition, instanceIndex,
   hash, mix, step, smoothstep, clamp, sin, cos, normalize, length, normalMap, abs, floor, fract, mx_noise_float, max, min, varying,
+  fog, exp, dot, pow, select,
 } from '../../_shared/three-r187/build/three.tsl.js';
 import { SkyMesh } from '../../_shared/three-r187/addons/objects/SkyMesh.js';
 import { CSMShadowNode } from '../../_shared/three-r187/addons/csm/CSMShadowNode.js';
@@ -47,8 +48,22 @@ export class Atmosphere {
     this.hemi = new THREE.HemisphereLight(0x9fb4d8, 0x5a4a38, 0.25);
     scene.add(this.hemi);
 
-    this.fog = new THREE.FogExp2(0xaabbcc, 0.00028);
-    scene.fog = this.fog;
+    // Height fog: thick in the valley, thin above the roofs, so distance reads as
+    // aerial perspective. Towards the sun it takes the sun's colour (in-scatter).
+    this.fog = { color: new THREE.Color(0xaabbcc), density: 0.0009 };
+    this.fogCol = uniform(new THREE.Color(0xaabbcc));
+    this.fogDensity = uniform(0.0009);
+    const FALL = 0.011; // density halves about every 63 m of height
+    const ray = positionWorld.sub(cameraPosition);
+    const dist = length(ray);
+    const dir = ray.div(dist.max(0.001));
+    const dy = select(abs(dir.y).lessThan(0.0005), float(0.0005), dir.y);
+    const camH = cameraPosition.y.sub(TOWN.base - 25).max(-40);
+    // analytic integral of exp(-height * FALL) along the view ray
+    const amount = this.fogDensity.div(FALL).mul(exp(camH.mul(-FALL))).mul(float(1).sub(exp(dist.mul(dy).mul(-FALL)))).div(dy);
+    const factor = clamp(float(1).sub(exp(amount.negate())), 0, 1);
+    const towardsSun = pow(max(dot(dir, env.sunDir), 0), 6);
+    scene.fogNode = fog(mix(this.fogCol, this.fogCol.add(env.sunCol.mul(0.05)), towardsSun), factor);
     this.hours = 16.5;
     this.weather = 'clear';
     this.rain = 0; // eased
@@ -88,7 +103,8 @@ export class Atmosphere {
     }
     const sunCol = new THREE.Color().setRGB(1.0, 0.92 - golden * 0.32, 0.82 - golden * 0.5);
     this.sun.color.copy(sunCol);
-    this.sun.intensity = 4.4 * day * W[1];
+    // a low sun is only a few times brighter than the sky it shares the scene with
+    this.sun.intensity = 3.1 * day * W[1];
     env.sunDir.value.copy(dir);
     env.sunCol.value.copy(sunCol).multiplyScalar(this.sun.intensity);
     this.sun.position.copy(dir).multiplyScalar(400);
@@ -97,16 +113,20 @@ export class Atmosphere {
     env.night.value = THREE.MathUtils.smoothstep(night, 0.35, 0.9);
     this.moon.intensity = 0.35 * night;
     this.moon.position.set(-dir.x, Math.abs(dir.y) + 0.6, -dir.z).multiplyScalar(400);
-    this.hemi.intensity = 0.12 + 0.25 * day * (1 - this.cloud * 0.4) + 0.08 * night;
+    this.hemi.intensity = 0.14 + 0.4 * day * (1 - this.cloud * 0.4) + 0.08 * night;
     this.hemi.color.setRGB(0.6 + 0.2 * day, 0.68 + 0.18 * day, 0.85);
-    const fogDay = new THREE.Color().setRGB(0.6, 0.68, 0.78).lerp(new THREE.Color().setRGB(0.86, 0.66, 0.46), golden * day);
+    const fogDay = new THREE.Color().setRGB(0.6, 0.68, 0.78).lerp(new THREE.Color().setRGB(0.8, 0.7, 0.6), golden * day);
     const fogNight = new THREE.Color().setRGB(0.025, 0.03, 0.05);
     this.fog.color.copy(fogNight).lerp(fogDay, day);
     if (this.weather === 'rain' || this.weather === 'mist') this.fog.color.lerp(new THREE.Color().setRGB(0.5, 0.53, 0.56).multiplyScalar(0.25 + 0.75 * day), 0.6);
-    this.fog.density = W[2];
+    this.fog.density = W[2] * 0.75;
+    this.fogCol.value.copy(this.fog.color);
+    this.fogDensity.value = this.fog.density;
     // overcast rain: the cloud-white sky would otherwise flood the image-based light and wet reflections
-    this.renderer.toneMappingExposure = (0.55 + night * 0.9) * (1 - 0.35 * this.rain);
-    this.scene.environmentIntensity = (0.25 + 0.4 * day) * (1 - 0.45 * this.rain);
+    // scanned albedos are darker than paint-bright guesses: expose for them, and
+    // let the sky fill the shade so shadowed walls keep their colour
+    this.renderer.toneMappingExposure = (0.7 + night * 0.85) * (1 - 0.3 * this.rain);
+    this.scene.environmentIntensity = (0.45 + 0.75 * day) * (1 - 0.4 * this.rain);
     this.wetTarget = this.rain;
     env.wet.value += (this.wetTarget - env.wet.value) * (force ? 1 : 0.003);
     env.wind.value = 0.7 + this.cloud * 0.8 + this.rain * 1.2;
@@ -132,14 +152,15 @@ export function terrainMaterial(tex, maskTex) {
     const u = p.div(scale);
     return { c: texture(set.color, u).rgb, o: texture(set.orm, u), n: texture(set.normal, u).rgb };
   };
-  const g = lay(tex.grass, 5.0);
+  const g = lay(tex.grass, tex.grass.metres);
   // break up the 5 m grass repeat with a second, rotated and larger sample under a noise mask
   const g2 = texture(tex.grass.color, vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8))).div(13.7)).rgb;
   g.c = mix(g.c, g2, smoothstep(0.3, 0.7, mx_noise_float(p.mul(0.045)).mul(0.5).add(0.5)).mul(0.65));
-  const d = lay(tex.dirt, 3.5);
-  const r = lay(tex.rock, 10.0);
-  const cb = lay(tex.cobbles, 2.4);
-  const fl = lay(tex.flagstone, 4.0);
+  const d = lay(tex.dirt, tex.dirt.metres);
+  const r = lay(tex.rock, tex.rock.metres * 2);
+  const cb = lay(tex.cobbles, tex.cobbles.metres);
+  const fl = lay(tex.flagstone, tex.flagstone.metres);
+  fl.c = fl.c.mul(0.74); // pale granite setts: hold them under the plaster in value
   const wDirt = clamp(M.b.add(smoothstep(0.55, 0.8, macro.mul(0.6).add(fine.mul(0.4))).mul(0.25)), 0, 1);
   const wRock = smoothstep(0.28, 0.5, slope);
   const wCob = M.r;
@@ -149,7 +170,9 @@ export function terrainMaterial(tex, maskTex) {
   L = mixL(L, r, wRock);
   L = mixL(L, cb, wCob);
   L = mixL(L, fl, wFlag);
-  const tint = mix(vec3(0.82, 0.9, 0.7), vec3(1.12, 1.0, 0.82), macro);
+  // the scan is the ground between the blades; seen from above a meadow is the
+  // colour of the grass standing on it
+  const tint = mix(vec3(0.42, 0.62, 0.24), vec3(0.72, 0.8, 0.36), macro);
   const grassy = float(1).sub(wDirt).mul(float(1).sub(wRock)).mul(float(1).sub(wCob)).mul(float(1).sub(wFlag));
   const wet = env.wet;
   m.colorNode = L.c.mul(mix(vec3(1), tint, grassy)).mul(mix(float(1), float(0.62), wet));
