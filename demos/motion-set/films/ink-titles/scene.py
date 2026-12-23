@@ -142,7 +142,14 @@ def draw_stars(page, cam, amount=1.0, f=0):
     n = int(len(D) * amount)
     for i in np.where(ok)[0]:
         if i < n and -5 < p2[i, 0] < W + 5 and -5 < p2[i, 1] < H + 5:
-            page.dot(p2[i, 0], p2[i, 1], R[i], CREAM)
+            if i % 6:                                         # a deliberate handful, not dust
+                continue
+            r = 1.5 + 1.3 * ink.rnd(791, i)
+            page.dot(p2[i, 0], p2[i, 1], r, CREAM)
+            if ink.rnd(792, i) < 0.4:                         # a few are drawn as a small cross of the pen
+                for dx, dy in ((1, 0), (0, 1)):
+                    L = 3.2 * r
+                    page.line(np.array([(p2[i, 0] - dx * L, p2[i, 1] - dy * L), (p2[i, 0] + dx * L, p2[i, 1] + dy * L)]), ink.MIN_W, CREAM, 7900 + i * 2 + dx, taper=(0.3, 0.3))
 
 
 def draw_clouds(page, cam, amount=1.0, k=1.0):
@@ -182,6 +189,23 @@ def draw_sea(page, cam, k=1.0, waves=True, st=None, x0=-10, x1=None, refl=None):
         rs = style(); rs.fog_max = 0.0
         for s_ in world.paint_order(solids(refl), cam):
             ink.draw_solid(page, cam, s_, rs, lines=False)
+    if refl:                                              # the reflections are broken by the swell into bands that thin with distance
+        hcam = max(float(cam.pos[1]), 1.0)
+        dist = [70.0 * 1.17 ** j for j in range(38)]
+        yy = [yh + cam.focal * hcam / d_ for d_ in dist]
+        for j in range(len(dist) - 1):
+            if yy[j] < ys[2] + 1 or yy[j + 1] > H + 20:
+                continue
+            th = max(ink.MIN_W, 0.40 * (yy[j] - yy[j + 1]))
+            xx = x0 - 200.0 * ink.rnd(6100 + j, 0)
+            i = 0
+            while xx < x1:
+                L = (90.0 + 520.0 * ink.rnd(6100 + j, 2 * i + 1)) * min(2.0, 0.35 + th / 6.0)
+                g = (14.0 + 70.0 * ink.rnd(6100 + j, 2 * i + 2)) * min(2.0, 0.35 + th / 6.0)
+                xa_, xb_ = max(xx, x0), min(xx + L, x1)
+                if xb_ - xa_ > 6:
+                    page.line(np.array([(xa_, yy[j]), (xb_, yy[j])]), th, SEA[0], 6100 + j * 131 + i, cyc=max(1.0, L / 70.0), taper=(0.25, 0.25), press=0.5)
+                xx += L + g; i += 1
     if waves:
         S = solids("waves")
         A = cam.to_cam(S[:, 0]); B = cam.to_cam(S[:, 1])
