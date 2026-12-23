@@ -208,3 +208,8 @@ kbd + kbd { margin-inline-start: 0; }
 /* The list fades out at its foot, so a row cut by the edge reads as more below, and the last row can scroll clear of the fade. */
 .pal-list { padding-block-end: 26px; mask-image: linear-gradient(oklch(0 0 0) calc(100% - 30px), transparent); -webkit-mask-image: linear-gradient(oklch(0 0 0) calc(100% - 30px), transparent); }
 .pal-keys { display: flex; align-items: center; gap: 5px; } .pal-keys span { margin-inline-end: 9px; } .pal-keys kbd { margin: 0; }
+/* Narrow screens: a place name wraps to a second line instead of being cut short. */
+@media (max-width: 760px) { .row:not(.is-out) .c-place { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.25; text-overflow: clip; } }
+.gap b { font-weight: 500; color: var(--fg-2); } .gap span { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
+.gap i { flex: none; } .gap { white-space: nowrap; }
+@media (max-width: 760px) { .gap { white-space: normal; line-height: 1.3; } .gap b { white-space: normal; text-overflow: clip; display: inline; } .gap span { min-inline-size: 0; } }

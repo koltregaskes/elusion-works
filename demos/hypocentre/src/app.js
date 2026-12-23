@@ -47,7 +47,7 @@ function calibrate() {
   const gl = scene.gl, t0 = performance.now(); scene.drawWorld(1, NaN); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const ms = performance.now() - t0;
   governor.calibrated = true; governor.fullMs = +ms.toFixed(1);
   let r = 0; while (r < LADDER.length - 1 && ms * LADDER[r] * LADDER[r] > 9) r++;
-  governor.rung = r; governor.strips = Math.min(16, Math.max(1, Math.ceil(ms / 8)));
+  governor.rung = r; governor.strips = Math.min(64, Math.max(1, Math.ceil(ms / 5))); // the full-size frame is built in strips of about 5 ms each, so a key press never waits behind a long one
 }
 let focusR = 1, lastInterval = 16.7, wasMoving = false, lastSig = NaN, settleTimer = 0;
 let cursor = -1, states = new Float32Array(0), lastT = 0, dirty = true, deskTex = null, deskTexSize = [0, 0];
@@ -173,7 +173,8 @@ function pull(i, { animate = true } = {}) {
   if (pinned.has(i)) return;
   const r = rows[i], b = r.getBoundingClientRect();
   const gap = el('div', 'gap'); if (HIC) gap.setAttribute('drawable', ''); gap.style.top = r.style.top; gap.style.setProperty('--d', r.style.getPropertyValue('--d')); gap.setAttribute('aria-hidden', 'true');
-  gap.append(el('i'), `at ${fmtDepth(store.depth[i])}${NBSP}km`);
+  // The place the row left says what went and where, so the gap explains itself.
+  { const say = el('span'); say.append(el('b', '', store.place[i]), ` is at ${fmtDepth(store.depth[i])}${NBSP}km`); gap.append(el('i'), say); }
   rowsEl.append(gap);
   const p = { i, el: r, gap, t: new Spring(0, { stiffness: 210, damping: 0.86 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false };
   r.classList.add('is-out');
