@@ -452,7 +452,7 @@ def leader_end(it):
 CAPTIONS = [
     # (first frame shown, last frame shown, line 1, line 2)
     (30, T.S["day"][0] - 14, "A globe, drawn from", "one day of public news data"),
-    (T.S["day"][0] - 6, T.S["places"][0] - 10, "Each circle is a place. It grows", "as events are reported there"),
+    (T.S["day"][0] - 6, T.S["places"][0] - 10, "Each circle counts one area. It grows", "as events are reported there"),
     (T.S["places"][0] - 2, T.S["links"][0] - 34, "The busiest places", "of the day"),
     (T.S["links"][0] - 26, T.UNROLL[0] - 40, "Each line joins two countries:", "the events between them"),
     (T.UNROLL[0] - 32, T.S["map"][0] - 8, "The globe opens flat,", "so nothing is hidden"),
@@ -700,8 +700,8 @@ def draw_frame(f, scale=1.0):
             yy = ly - {3000: 56, 1000: 30, 100: 4}[n]
             c.drawLine(lx + 30, ly - 2 * rr, lx + 78, yy - 6, paint(INK["sepia"], 0.7 * cl, 0.8))
             L.draw(c, log, "cleg:%d" % n, "small", fmt(n), 20, lx + 84, yy, INK["sepia_hi"], cl)
-        L.draw(c, log, "cleg:t", "small", "events at a place", 20, lx + 150, ly - 44, INK["sepia_hi"], cl)
-        L.draw(c, log, "cleg:t2", "small", "(circle area)", 20, lx + 150, ly - 20, INK["sepia_hi"], cl)
+        L.draw(c, log, "cleg:t", "small", "events in one square degree", 20, lx + 150, ly - 44, INK["sepia_hi"], cl)
+        L.draw(c, log, "cleg:t2", "small", "(circle area), named for its busiest place", 20, lx + 150, ly - 20, INK["sepia_hi"], cl)
 
     # link legend: one row per story line; the rows are where the bars will land
     for i, l in enumerate(LINKS):
@@ -744,7 +744,7 @@ def draw_frame(f, scale=1.0):
             L.draw(c, log, "value:" + l["id"], "figures", fmt(l["n"]), 24, CHART_X0 + l["n"] * CHART_PX + 12, row_y(i) + 8, INK["bone"], va)
         na = seg(f, T.S["chart"][0] - 10, T.S["chart"][0] + 10, "drift")
         L.draw(c, log, "note1", "small", "The %d busiest of %s pairs of countries:" % (len(LINKS), fmt(META["cross_border_pairs"])), 20, CHART_X0, 796, INK["sepia_hi"], na)
-        L.draw(c, log, "note2", "small", "%s of the day's %s events" % (fmt(META["top_links_events"]), fmt(META["cross_border"])), 20, CHART_X0, 822, INK["sepia_hi"], na)
+        L.draw(c, log, "note2", "small", "%s of the day\u2019s %s events" % (fmt(META["top_links_events"]), fmt(META["cross_border"])), 20, CHART_X0, 822, INK["sepia_hi"], na)
         L.draw(c, log, "note3", "small", "between two countries.", 20, CHART_X0, 848, INK["sepia_hi"], na)
         L.draw(c, log, "loc:t", "italic", "Where each bar lay on the map", 20, LOC_C[0], LOC_C[1] - LOC_R * np.sqrt(2) - 12, INK["sepia_hi"], na, align="centre")
         ta = seg(f, T.S["chart"][0] + 24, T.S["chart"][0] + 50, "even")
