@@ -1,0 +1,293 @@
+{
+ "tag": "gate2-clip",
+ "mix": "A",
+ "loudness": {
+  "integrated_lufs": -14.0,
+  "true_peak_dbtp": -2.7,
+  "lra_lu": 20.0
+ },
+ "set_harness": {
+  "file": "gate2-clip.A.mp4",
+  "floor": {
+   "min_width": 1920,
+   "min_height": 1080,
+   "black_mean": 0.004,
+   "flicker_global": 0.015,
+   "pop_block": 0.045,
+   "pop_blocks_allowed": 0,
+   "firefly_delta": 0.3,
+   "fireflies_allowed": 0,
+   "lufs_target": -14.0,
+   "lufs_tolerance": 0.5,
+   "true_peak_max": -1.0,
+   "silence_db": -60.0,
+   "silence_seconds": 0.25,
+   "sync_frames": 1.0
+  },
+  "picture": {
+   "width": 1920,
+   "height": 1080,
+   "fps": 24.0,
+   "constant_frame_rate": true,
+   "pix_fmt": "yuv420p",
+   "codec": "h264",
+   "frames": 72,
+   "duration_s": 3.0,
+   "black_frames": [],
+   "identical_neighbour_frames": [],
+   "flicker_global_max": 0.009947458127669567,
+   "flicker_global_frame": 40,
+   "pop_blocks": 410,
+   "pop_block_max_d2": 0.2089211344718933,
+   "pop_worst_frame": 20,
+   "pop_frames": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "firefly_frames": [
+    [
+     20,
+     1
+    ],
+    [
+     21,
+     2
+    ],
+    [
+     22,
+     1
+    ],
+    [
+     23,
+     1
+    ],
+    [
+     24,
+     2
+    ],
+    [
+     25,
+     3
+    ],
+    [
+     26,
+     8
+    ],
+    [
+     27,
+     7
+    ],
+    [
+     28,
+     6
+    ],
+    [
+     29,
+     7
+    ],
+    [
+     30,
+     7
+    ],
+    [
+     31,
+     7
+    ],
+    [
+     32,
+     7
+    ],
+    [
+     33,
+     5
+    ],
+    [
+     34,
+     8
+    ],
+    [
+     35,
+     5
+    ],
+    [
+     36,
+     4
+    ],
+    [
+     37,
+     5
+    ],
+    [
+     38,
+     10
+    ],
+    [
+     39,
+     2
+    ]
+   ],
+   "fireflies": 193,
+   "mean_luma_min": 0.2153562307357788,
+   "mean_luma_max": 0.23348204791545868
+  },
+  "audio": {
+   "present": true,
+   "silences": [],
+   "integrated_lufs": -14.0,
+   "true_peak_dbtp": -2.7,
+   "lra_lu": 0.0
+  },
+  "sync": {
+   "hard_cues": 5,
+   "cue_onsets": [
+    {
+     "frame": 200,
+     "kind": "step",
+     "error_frames": 0.004
+    },
+    {
+     "frame": 210,
+     "kind": "step",
+     "error_frames": 0.006
+    },
+    {
+     "frame": 220,
+     "kind": "step",
+     "error_frames": 0.005
+    },
+    {
+     "frame": 230,
+     "kind": "step",
+     "error_frames": 0.005
+    },
+    {
+     "frame": 240,
+     "kind": "nib",
+     "error_frames": 0.005
+    }
+   ],
+   "worst_cue_error_frames": 0.006,
+   "delivery_audio_offset_frames": 0.0
+  },
+  "verdicts": {
+   "resolution": true,
+   "constant_frame_rate": true,
+   "no_black_frames": true,
+   "no_frozen_frames": true,
+   "no_global_flicker": true,
+   "no_pops": false,
+   "no_fireflies": false,
+   "audio_present": true,
+   "loudness": true,
+   "true_peak": true,
+   "no_silence": true,
+   "sync_cues": true,
+   "sync_delivery": true
+  },
+  "all_measured_checks_pass": false,
+  "sheets": [
+   "gate2-clip-contact.jpg",
+   "gate2-clip-crop200-0-f012.jpg",
+   "gate2-clip-crop200-0-f036.jpg",
+   "gate2-clip-crop200-0-f060.jpg",
+   "gate2-clip-crop200-1-f012.jpg",
+   "gate2-clip-crop200-1-f036.jpg",
+   "gate2-clip-crop200-1-f060.jpg",
+   "gate2-clip-crop200-2-f012.jpg",
+   "gate2-clip-crop200-2-f036.jpg",
+   "gate2-clip-crop200-2-f060.jpg",
+   "gate2-clip-backtoback-f020.jpg"
+  ],
+  "note": "Numbers only. Whether it looks or sounds good is not decided here."
+ },
+ "ink": {
+  "floor": {
+   "min_line_px": 1.5,
+   "twos_unique_per_second": 12,
+   "ones_unique_per_second": 24,
+   "flat_exact_fraction": 0.6,
+   "residual_ratio": 4.0,
+   "hold_max_delta_delivery": 0.00784313725490196
+  },
+  "measured": {
+   "frames_with_pen_stats": 72,
+   "min_line_width_px": 1.5,
+   "back_to_back_frames_measured": 70,
+   "back_to_back_pops": [],
+   "identical_frames_outside_hold": [],
+   "hold_frames_in_range": 0,
+   "flat_exact_fraction_min": 0.6559549120624646,
+   "dither_like_fraction_max": 0.20031060106287277,
+   "type_still": {
+    "card2": {
+     "frames": 22,
+     "identical": true
+    }
+   },
+   "cadence": {
+    "corridor": {
+     "pen_layer_unique": 12,
+     "camera_layer_unique": 24
+    },
+    "outside": {
+     "pen_layer_unique": 12,
+     "camera_layer_unique": 24
+    },
+    "world": {
+     "pen_layer_unique": 12,
+     "camera_layer_unique": 24
+    }
+   }
+  },
+  "verdicts": {
+   "min_line_weight": true,
+   "no_line_pops": true,
+   "no_frozen_frames_outside_hold": true,
+   "flats_are_flat": true,
+   "type_is_still": true,
+   "pen_on_twos": true,
+   "camera_on_ones": true
+  }
+ },
+ "verdicts": {
+  "resolution": true,
+  "constant_frame_rate": true,
+  "no_black_frames": true,
+  "no_global_flicker": true,
+  "no_pops": false,
+  "no_fireflies": false,
+  "audio_present": true,
+  "loudness": true,
+  "true_peak": true,
+  "no_silence": true,
+  "sync_cues": true,
+  "sync_delivery": true,
+  "min_line_weight": true,
+  "no_line_pops": true,
+  "no_frozen_frames_outside_hold": true,
+  "flats_are_flat": true,
+  "type_is_still": true,
+  "pen_on_twos": true,
+  "camera_on_ones": true,
+  "no_frozen_frames_set_harness_raw": true
+ },
+ "all_pass": false
+}

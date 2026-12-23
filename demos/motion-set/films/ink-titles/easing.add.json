@@ -1,0 +1,13 @@
+{
+  "_note": "Curves this film needs that the set library does not have yet. Same format as lib/easing.json; candidates to move into the library.",
+  "bezier": {
+    "pull-back":   [0.62, 0.0, 0.22, 1.0],
+    "ink-run":     [0.55, 0.0, 0.10, 1.0],
+    "recoil":      [0.30, 0.0, 0.60, 1.0],
+    "long-pull":   [0.40, 0.00, 0.55, 1.0]
+  },
+  "spring": {
+    "nib":   {"stiffness": 700.0, "damping": 26.0},
+    "slab":  {"stiffness": 300.0, "damping": 20.0}
+  }
+}
