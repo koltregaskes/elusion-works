@@ -25,7 +25,7 @@ IMAGE_WIDTH = 5.3            # width of the lock-up image (with its clear space)
 MAX_TILT = math.radians(7.0) # the largest tilt of any face when disagree = 1
 SIGN = 15.0                  # emission of the copper lock-up; what you see is a few per cent of it
 ROOM = 0.10                  # brightness of the room's glow at its brightest
-GAP = 0.010                  # half-width of a fracture line
+GAP = 0.004                  # half-width of a fracture line
 CELLS = 26
 
 
@@ -52,7 +52,7 @@ def cells(seed):
     return out
 
 
-def build(disagree, seed):
+def build(disagree, seed, light_x=-7.5):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     # obsidian: black volcanic glass. Nearly all of what you see in it is reflection.
@@ -65,7 +65,7 @@ def build(disagree, seed):
     tex = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); wave = nt.nodes.new("ShaderNodeTexWave")
     mp.inputs["Rotation"].default_value = (0, 0, 0.5); wave.inputs["Scale"].default_value = 1.6; wave.inputs["Distortion"].default_value = 5.0
     wave.inputs["Detail"].default_value = 3.0
-    ramp = nt.nodes.new("ShaderNodeMapRange"); ramp.inputs["To Min"].default_value = 0.010; ramp.inputs["To Max"].default_value = 0.022
+    ramp = nt.nodes.new("ShaderNodeMapRange"); ramp.inputs["To Min"].default_value = 0.002; ramp.inputs["To Max"].default_value = 0.007
     nt.links.new(tex.outputs["Object"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], wave.inputs["Vector"])
     nt.links.new(wave.outputs["Fac"], ramp.inputs["Value"]); nt.links.new(ramp.outputs["Result"], bsdf.inputs["Roughness"])
     for c, poly, tilt, lift in cells(seed):
@@ -79,7 +79,7 @@ def build(disagree, seed):
         bm.to_mesh(me); bm.free()
         ob = bpy.data.objects.new("face", me); sc.collection.objects.link(ob)
         ob.data.materials.append(mat)
-        bev = ob.modifiers.new("edge", "BEVEL"); bev.width = 0.012; bev.segments = 3; bev.limit_method = "ANGLE"
+        bev = ob.modifiers.new("edge", "BEVEL"); bev.width = 0.022; bev.segments = 4; bev.limit_method = "ANGLE"
         ob.location = (c[0], c[1], 0.02 * lift * disagree)
         ob.rotation_euler = (MAX_TILT * 0.5 * tilt[0] * disagree, MAX_TILT * 0.5 * tilt[1] * disagree, 0.0)
         for p in me.polygons:
@@ -121,7 +121,7 @@ def build(disagree, seed):
     ld = bpy.data.lights.new("key", "AREA"); ld.shape = "RECTANGLE"; ld.size = 9.0; ld.size_y = 0.5; ld.energy = 900.0
     ld.color = lin(COPPER_HI)[:3]
     lt = bpy.data.objects.new("key", ld); sc.collection.objects.link(lt)
-    lt.location = (-7.5, 3.0, 1.1); lt.rotation_euler = (Vector((0, 0.5, 0)) - Vector(lt.location)).to_track_quat("-Z", "Y").to_euler()
+    lt.location = (light_x, 5.5, 0.9); lt.rotation_euler = (Vector((0, 0.5, 0)) - Vector(lt.location)).to_track_quat("-Z", "Y").to_euler()
     world = bpy.data.worlds.new("w"); world.use_nodes = True; sc.world = world
     # the room: dark, with a faint slate glow low on one side, so a tilted face has something to show
     wn = world.node_tree; bg = wn.nodes["Background"]; tc = wn.nodes.new("ShaderNodeTexCoord"); sx = wn.nodes.new("ShaderNodeSeparateXYZ")
@@ -139,24 +139,56 @@ def off_frame(sc, co, lo):
     return all(not (0 <= p.x <= 1 and 0 <= p.y <= 1 and p.z > 0) for p in pts), [(round(p.x, 3), round(p.y, 3)) for p in pts]
 
 
+def at(f):
+    """(disagree, light x) at frame f of the test, from timeline.py, on named curves only."""
+    sys.path.insert(0, HERE)
+    import ease as E, timeline as T
+    k = T.TEST["keys"]
+    if f >= T.TEST["catch"]:
+        d = E.ring("agree", (f - T.TEST["catch"]) / T.FPS, 0.0, T.TEST["overshoot"])
+    else:
+        d = k[0][1]
+        for (fa, va, _), (fb, vb, curve) in zip(k, k[1:]):
+            if fa <= f <= fb:
+                d = va + (vb - va) * E.seg(f, fa, fb, curve)
+    return d, float(np.interp(f, [q[0] for q in T.TEST["light"]], [q[1] for q in T.TEST["light"]]))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True); ap.add_argument("--disagree", type=float, default=0.0)
+    ap.add_argument("--frames", default="")
     ap.add_argument("--scale", type=int, default=100); ap.add_argument("--samples", type=int, default=96); ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
+    if a.frames:
+        # a run of frames into a folder; frames already there are kept, so a stopped render resumes
+        first, last = [int(v) for v in a.frames.split("-")]; os.makedirs(a.out, exist_ok=True)
+        for f in range(first, last + 1):
+            path = os.path.join(a.out, "f%04d.png" % f)
+            if os.path.exists(path):
+                continue
+            d, lx = at(f)
+            sc, co, lo = build(d, a.seed, lx); setup(sc, a)
+            sc.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True)
+            print("frame %d disagree %.4f" % (f, d), flush=True)
+        return
     sc, co, lo = build(a.disagree, a.seed)
     ok, where = off_frame(sc, co, lo)
     if not ok:
         raise SystemExit("the real lock-up is in shot: %s" % where)
+    setup(sc, a)
+    sc.render.filepath = os.path.abspath(a.out)
+    bpy.ops.render.render(write_still=True)
+    print("lock-up corners in camera view (outside 0..1 is off frame):", where)
+
+
+def setup(sc, a):
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = a.samples
     sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6; sc.cycles.seed = a.seed
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1920, 1080, a.scale
     sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_depth = "16"
     sc.view_settings.view_transform = "Standard"; sc.view_settings.look = "None"
     sc.render.threads_mode = "AUTO"
-    sc.render.filepath = os.path.abspath(a.out)
-    bpy.ops.render.render(write_still=True)
-    print("lock-up corners in camera view (outside 0..1 is off frame):", where)
 
 
 if __name__ == "__main__":
