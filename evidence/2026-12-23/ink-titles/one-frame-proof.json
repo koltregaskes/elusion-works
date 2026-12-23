@@ -1,0 +1,103 @@
+{
+ "floor": {
+  "rad": 5,
+  "tol": 6,
+  "margin": 24,
+  "search": 56,
+  "pad": 10,
+  "min_area": 6,
+  "blob_min_side": 3,
+  "blob_min_area": 14,
+  "any_min_area": 40
+ },
+ "frames": [
+  200,
+  271
+ ],
+ "clean_frames_measured": 67,
+ "clean_reports": {},
+ "injected_into_frame": 229,
+ "injected": {
+  "line_deleted": [
+   1692,
+   626,
+   9,
+   47
+  ],
+  "flat_recoloured": [
+   1423,
+   495,
+   109,
+   41
+  ],
+  "speck": [
+   640,
+   120,
+   4,
+   4
+  ]
+ },
+ "reported": [
+  [
+   640,
+   120,
+   4,
+   4,
+   16,
+   "added"
+  ],
+  [
+   1465,
+   509,
+   54,
+   7,
+   243,
+   "added"
+  ],
+  [
+   1467,
+   520,
+   23,
+   8,
+   138,
+   "added"
+  ],
+  [
+   1426,
+   529,
+   6,
+   10,
+   25,
+   "added"
+  ],
+  [
+   1430,
+   501,
+   91,
+   30,
+   1961,
+   "missing"
+  ],
+  [
+   1695,
+   630,
+   5,
+   36,
+   138,
+   "missing"
+  ]
+ ],
+ "caught": {
+  "line_deleted": true,
+  "flat_recoloured": true,
+  "speck": true
+ },
+ "reports_elsewhere_on_injected_frame": [],
+ "verdicts": {
+  "silent_on_clean": true,
+  "catches_line_deleted": true,
+  "catches_flat_recoloured": true,
+  "catches_speck": true
+ },
+ "all_pass": true
+}
