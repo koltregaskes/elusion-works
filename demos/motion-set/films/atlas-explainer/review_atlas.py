@@ -56,8 +56,7 @@ def colour_checks():
     pal = json.load(open(os.path.join(HERE, "palette.json")))["links"]
     order = [l["id"] for l in T.FIXTURE["links"]]          # the order the chart shows them in
     out = dict(order=order, pairs=[])
-    # neighbours: adjacent chart rows, the three lines that share the enlarged inset, the two near-parallel lines on the map
-    pairs = list(zip(order[:-1], order[1:])) + [p for p in NEIGHBOURS if p[0] in pal and p[1] in pal]
+    pairs = [(a, b) for i, a in enumerate(order) for b in order[i + 1:]]       # every pair of the eight, not only neighbours
     for a, b in pairs:
         row = dict(pair="%s | %s" % (a, b))
         la, lb = _lin(pal[a]), _lin(pal[b])

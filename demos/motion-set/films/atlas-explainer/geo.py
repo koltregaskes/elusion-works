@@ -52,6 +52,16 @@ def coast():
     return _cache["coast"]
 
 
+def borders():
+    """Land boundaries between countries, generalised (Natural Earth 1:110m), as lon/lat lines."""
+    out = []
+    for f in _load("ne_110m_admin_0_boundary_lines_land"):
+        g = f["geometry"]
+        for l in ([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]):
+            out.append(np.array(l, float))
+    return out
+
+
 def _mask():
     p = os.path.join(CACHE, "land_%d.npy" % TW)
     if os.path.exists(p):

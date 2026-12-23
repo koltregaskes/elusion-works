@@ -491,7 +491,8 @@
    "ne_50m_land.geojson",
    "ne_50m_lakes.geojson",
    "ne_110m_admin_0_countries.geojson",
-   "ne_110m_populated_places.geojson"
+   "ne_110m_populated_places.geojson",
+   "ne_110m_admin_0_boundary_lines_land.geojson"
   ]
  }
 }

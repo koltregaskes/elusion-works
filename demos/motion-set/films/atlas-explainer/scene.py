@@ -249,6 +249,19 @@ def coast_arr():
     return _coast_arr
 
 
+_border_arr = None
+
+
+def border_arr():
+    global _border_arr
+    if _border_arr is None:
+        parts = []
+        for l in geo.borders():
+            parts += [l, np.full((1, 2), np.nan)]
+        _border_arr = np.concatenate(parts)
+    return _border_arr
+
+
 def draw_map_lines(c, view, strength=1.0, detail=True):
     o = view.outline()
     c.save(); c.clipPath(path_of([o], True), doAntiAlias=True)
@@ -259,6 +272,9 @@ def draw_map_lines(c, view, strength=1.0, detail=True):
     c.drawPath(g, paint(INK["sepia"], 0.30 * strength, 0.8))
     eq = [l for kind, val, ll in GRAT if kind == "p" and val == 0 for l in view.lines(ll[:, 0], ll[:, 1])]
     c.drawPath(path_of(eq), paint(INK["sepia"], 0.32 * strength, 0.8))
+    if detail:            # quiet, generalised boundaries: the film is about pairs of countries
+        ba = border_arr()
+        c.drawPath(path_of(view.lines(ba[:, 0], ba[:, 1])), paint(INK["coast"], 0.34 * strength, 0.8))
     ca = coast_arr()
     c.drawPath(path_of(view.lines(ca[:, 0], ca[:, 1])), paint(INK["coast"], 0.9 * strength, 1.15 if detail else 0.9))
     c.restore()
@@ -499,6 +515,8 @@ def draw_frame(f, scale=1.0):
             for l in IV.lines(ll[:, 0], ll[:, 1]):
                 poly(g, l)
         c.drawPath(g, paint(INK["sepia"], 0.26, 0.8))
+        ba = border_arr()
+        c.drawPath(path_of(IV.lines(ba[:, 0], ba[:, 1])), paint(INK["coast"], 0.45, 0.9))
         c.drawPath(path_of(IV.lines(ca[:, 0], ca[:, 1])), paint(INK["bone"], 0.9, 1.15))
         c.restore()
         c.drawRect(R_, paint(INK["bone"], 0.8, 1.4))
@@ -571,8 +589,8 @@ def draw_frame(f, scale=1.0):
         n = len(pts)
         cut = max(2, int(round(link_on[i] * (n - 1))) + 1)
         seen = pts[:cut]
-        if in_fold and f > T.fold_start(i):       # lifted: a rule of the ground's colour keeps the line clear of the map beneath
-            c.drawPath(path_of([seen]), paint(INK["halo"], 0.9, wd + 5, skia.Paint.kButt_Cap))
+        # a casing of the ground's colour under every line keeps it clear of the map and of the lines it crosses
+        c.drawPath(path_of([seen]), paint(INK["halo"], 0.85, wd + (5 if in_fold and f > T.fold_start(i) else 3), skia.Paint.kButt_Cap))
         c.drawPath(path_of([seen]), paint(col, 1.0, wd, skia.Paint.kButt_Cap))
         tracks.append(dict(id=l["id"], colour=PAL["links"][l["id"]], drawn=round(float(link_on[i]), 4), w=round(float(wd), 2),
                            pts=[[round(float(v), 2) for v in pts[j]] for j in np.linspace(0, n - 1, 33).round().astype(int)]))
@@ -732,7 +750,7 @@ def draw_frame(f, scale=1.0):
     fo = seg(f, 40, 70, "drift")
     L.draw(c, log, "credit1", "small", "Data: The GDELT Project, gdeltproject.org. Events are read by machine from news reports:", 20, COL_X, 986, INK["sepia_hi"], fo)
     L.draw(c, log, "credit2", "small", "a measure of coverage, not verified; one event can be counted more than once. Country codes are", 20, COL_X, 1009, INK["sepia_hi"], fo)
-    L.draw(c, log, "credit3", "small", "the source\u2019s; names, marker points and coastlines: Natural Earth. A line is a count, not a route.", 20, COL_X, 1032, INK["sepia_hi"], fo)
+    L.draw(c, log, "credit3", "small", "the source\u2019s; names, points, coasts and boundaries: Natural Earth. A line is a count, not a route.", 20, COL_X, 1032, INK["sepia_hi"], fo)
 
     base = img
     if ins_a > 0:      # the inset's own ground goes under its lines
