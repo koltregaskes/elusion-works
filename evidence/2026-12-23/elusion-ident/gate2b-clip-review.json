@@ -1,0 +1,301 @@
+{
+ "file": "gate2b-clip.mp4",
+ "frames": [
+  590,
+  779
+ ],
+ "floor": {
+  "set": {
+   "min_width": 1920,
+   "min_height": 1080,
+   "black_mean": 0.004,
+   "flicker_global": 0.015,
+   "pop_block": 0.045,
+   "pop_blocks_allowed": 0,
+   "firefly_delta": 0.3,
+   "fireflies_allowed": 0,
+   "lufs_target": -14.0,
+   "lufs_tolerance": 0.5,
+   "true_peak_max": -1.0,
+   "silence_db": -60.0,
+   "silence_seconds": 0.25,
+   "sync_frames": 1.0
+  },
+  "ident": {
+   "hold_seconds": 1.5,
+   "creep": 0.004,
+   "sample_px": 3.0,
+   "read_px_per_frame": 3.0,
+   "margin_px": 1.0,
+   "lockup_tol": 0.012,
+   "phone_min": 0.35
+  }
+ },
+ "picture": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 60.0,
+  "constant_frame_rate": true,
+  "pix_fmt": "yuv420p",
+  "codec": "h264",
+  "frames": 190,
+  "duration_s": 3.1666666666666665,
+  "black_frames": [],
+  "identical_neighbour_frames": [],
+  "flicker_global_max": 0.05390728890991413,
+  "flicker_global_frame": 130,
+  "pop_blocks": 1898,
+  "pop_block_max_d2": 0.569176197052002,
+  "pop_worst_frame": 27,
+  "pop_frames": [
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35
+  ],
+  "firefly_frames": [],
+  "fireflies": 0,
+  "mean_luma_min": 0.05506684258580208,
+  "mean_luma_max": 0.1356075555086136
+ },
+ "audio": {
+  "present": true,
+  "silences": [],
+  "integrated_lufs": -14.0,
+  "true_peak_dbtp": -1.7,
+  "lra_lu": 20.0
+ },
+ "sync": {
+  "hard_cues": 4,
+  "cue_onsets": [
+   {
+    "frame": 600,
+    "kind": "tick",
+    "error_frames": 0.049
+   },
+   {
+    "frame": 630,
+    "kind": "note",
+    "error_frames": 0.011
+   },
+   {
+    "frame": 660,
+    "kind": "note",
+    "error_frames": 0.545
+   },
+   {
+    "frame": 690,
+    "kind": "note",
+    "error_frames": 0.22
+   }
+  ],
+  "worst_cue_error_frames": 0.545,
+  "delivery_audio_offset_frames": 0.0
+ },
+ "ident": {
+  "every_cue": {
+   "cues": [
+    {
+     "frame": 600,
+     "kind": "tick",
+     "error_frames": 0.012
+    },
+    {
+     "frame": 630,
+     "kind": "note",
+     "error_frames": 0.005
+    },
+    {
+     "frame": 660,
+     "kind": "note",
+     "error_frames": 0.006
+    },
+    {
+     "frame": 690,
+     "kind": "note",
+     "error_frames": 0.005
+    },
+    {
+     "frame": 696,
+     "kind": "land",
+     "error_frames": 0.004
+    },
+    {
+     "frame": 698,
+     "kind": "land",
+     "error_frames": 0.002
+    },
+    {
+     "frame": 700,
+     "kind": "land",
+     "error_frames": 0.004
+    },
+    {
+     "frame": 702,
+     "kind": "land",
+     "error_frames": 0.004
+    },
+    {
+     "frame": 704,
+     "kind": "land",
+     "error_frames": 0.003
+    },
+    {
+     "frame": 706,
+     "kind": "land",
+     "error_frames": 0.002
+    },
+    {
+     "frame": 708,
+     "kind": "land",
+     "error_frames": 0.002
+    },
+    {
+     "frame": 710,
+     "kind": "land",
+     "error_frames": 0.002
+    },
+    {
+     "frame": 712,
+     "kind": "land",
+     "error_frames": 0.002
+    },
+    {
+     "frame": 714,
+     "kind": "land",
+     "error_frames": 0.002
+    },
+    {
+     "frame": 716,
+     "kind": "land",
+     "error_frames": 0.002
+    },
+    {
+     "frame": 718,
+     "kind": "land",
+     "error_frames": 0.002
+    },
+    {
+     "frame": 720,
+     "kind": "catch",
+     "error_frames": 0.005
+    },
+    {
+     "frame": 720,
+     "kind": "note",
+     "error_frames": 0.006
+    }
+   ],
+   "worst_error_frames": 0.012,
+   "stem_residual": 4.6565962717737275e-10
+  },
+  "motion_aware": {
+   "flicker_between_accents_max": 0.014643869684693072,
+   "flicker_frames_measured": 184,
+   "accent_frames": [
+    719,
+    720,
+    721,
+    722
+   ],
+   "still_blocks_measured": 244644,
+   "pops_in_still_areas": 0,
+   "pop_frames": []
+  },
+  "read_max_px_per_frame": 0.5059553723631325,
+  "read_max_samples": 1,
+  "frozen_outside_hold": [],
+  "widest_sample_spacing_px": 2.9998807175007745,
+  "gate": [
+   151.64044624930057,
+   423.52,
+   1768.3595537506994,
+   656.48
+  ],
+  "ink": [
+   216.12044624930058,
+   488.0,
+   1703.8795537506994,
+   592.0
+  ],
+  "margins": {
+   "left": 64.48000000000002,
+   "right": 64.48000000000002,
+   "top": 64.48000000000002,
+   "bottom": 64.48000000000002,
+   "screen_left": 151.64044624930057,
+   "screen_right": 151.64044624930057
+  },
+  "curves_used": [
+   "bezier:brake",
+   "bezier:coast",
+   "bezier:creep",
+   "bezier:even",
+   "bezier:launch",
+   "bezier:press",
+   "bezier:settle-out",
+   "spring:gate",
+   "spring:hunt",
+   "spring:lunge",
+   "spring:poise",
+   "spring:saccade",
+   "spring:seat",
+   "spring:stop",
+   "spring:sulk"
+  ]
+ },
+ "verdicts": {
+  "resolution": true,
+  "constant_frame_rate": true,
+  "no_black_frames": true,
+  "no_frozen_frames": true,
+  "no_global_flicker": false,
+  "no_pops": false,
+  "no_fireflies": true,
+  "audio_present": true,
+  "loudness": true,
+  "true_peak": true,
+  "no_silence": true,
+  "sync_cues": true,
+  "sync_delivery": true,
+  "sync_every_cue": true,
+  "no_flicker_between_accents": true,
+  "no_pops_in_still_areas": true,
+  "read_type_slow": true,
+  "sample_spacing": true,
+  "title_safe": true,
+  "margins_equal": true,
+  "named_curves": true
+ },
+ "all_measured_checks_pass": false,
+ "sheets": [
+  "gate2b-clip-contact.jpg",
+  "gate2b-clip-crop200-0-f031.jpg",
+  "gate2b-clip-crop200-0-f095.jpg",
+  "gate2b-clip-crop200-0-f158.jpg",
+  "gate2b-clip-crop200-1-f031.jpg",
+  "gate2b-clip-crop200-1-f095.jpg",
+  "gate2b-clip-crop200-1-f158.jpg",
+  "gate2b-clip-crop200-2-f031.jpg",
+  "gate2b-clip-crop200-2-f095.jpg",
+  "gate2b-clip-crop200-2-f158.jpg",
+  "gate2b-clip-backtoback-f027.jpg"
+ ],
+ "note": "Numbers only. Whether it looks or sounds good is not decided here."
+}
