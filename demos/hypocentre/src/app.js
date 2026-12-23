@@ -115,8 +115,11 @@ function measure() {
   const L = view.layout.desk;
   desk.style.width = L.w + 'px'; desk.style.height = L.h + 'px';
   // The list shows whole rows only: its height is the largest whole number of rows that fits, so no row is sliced by the footer.
-  { const sk = $('skeleton'), head = grid.querySelector('.cols'), rowH = parseFloat(getComputedStyle(desk).getPropertyValue('--row')) || 30;
-    const fit = Math.max(rowH, Math.floor((grid.clientHeight - head.offsetHeight) / rowH) * rowH) + 'px'; scroller.style.blockSize = fit; sk.style.blockSize = fit; }
+  // On a narrow screen, where few rows fit, the space left over is shared out among them, so no dead strip lies under the list.
+  { const sk = $('skeleton'), head = grid.querySelector('.cols'), root = document.documentElement; root.style.removeProperty('--row');
+    const base = parseFloat(getComputedStyle(desk).getPropertyValue('--row')) || 30, room = grid.clientHeight - head.offsetHeight, n = Math.max(1, Math.floor(room / base));
+    const rowH = n <= 12 ? Math.min(Math.floor(room / n), Math.round(base * 1.3)) : base; if (rowH !== base) root.style.setProperty('--row', rowH + 'px');
+    const fit = n * rowH + 'px'; scroller.style.blockSize = fit; sk.style.blockSize = fit; }
   if (!HIC) { desk.style.left = L.x + 'px'; desk.style.top = L.y + 'px'; }
   invalidate();
 }
@@ -542,8 +545,14 @@ if (HIC) {
   rowsEl.addEventListener('pointerleave', () => { if (hover !== -1) { hover = -1; invalidate(); } });
   desk.addEventListener('focusin', invalidate); desk.addEventListener('focusout', invalidate);
 }
-rowsEl.addEventListener('click', e => { const r = e.target.closest('.row'); if (r) setCursor(+r.dataset.i, { scroll: false }); });
-rowsEl.addEventListener('dblclick', e => { const r = e.target.closest('.row'); if (r) { const i = +r.dataset.i; pinned.has(i) ? recall(i) : pull(i); } });
+// Pointer: a click selects. With a mouse, a double click sends the row to its depth or brings its card back. By touch,
+// where a double tap is hard to find, a tap on the row or card that is already selected does the same.
+let lastTouch = 0, heldAtPress = -1; // which row was selected when the finger went down: focus moves the selection before the click arrives
+document.addEventListener('pointerdown', () => { heldAtPress = cursor; }, true);
+document.addEventListener('click', e => { const r = e.target.closest?.('.row'); if (!r || r.dataset.i == null) return; const i = +r.dataset.i;
+  if (e.pointerType === 'touch') { lastTouch = performance.now(); if (i === heldAtPress) { pinned.has(i) ? recall(i) : pull(i); return; } }
+  setCursor(i, { scroll: false }); });
+document.addEventListener('dblclick', e => { const r = e.target.closest?.('.row'); if (!r || r.dataset.i == null || performance.now() - lastTouch < 700) return; const i = +r.dataset.i; pinned.has(i) ? recall(i) : pull(i); });
 rowsEl.addEventListener('focusin', e => { const r = e.target.closest?.('.row'); if (r && +r.dataset.i !== cursor) setCursor(+r.dataset.i, { focus: false }); });
 
 // Turning the globe: the surface follows the pointer; any drag cancels a rotation in flight.

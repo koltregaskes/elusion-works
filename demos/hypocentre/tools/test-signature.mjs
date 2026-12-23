@@ -286,6 +286,20 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
   await page.evaluate(() => window.__node.focus()); await page.keyboard.press('Escape'); await settle(page);
   const without = await page.screenshot({ clip });
   check('the card was really painted where it was hit-tested', Buffer.compare(withCard, without) !== 0);
+  if (v.touch) {
+    // Touch: a tap selects, a tap on the selected row sends it, a tap on its card brings it back. Real taps, no script calls.
+    await page.evaluate(() => { const h = window.hypocentre; for (const k of [...h.pinned.keys()]) h.recall(k); document.getElementById('scroller').scrollTop = 0; h.view.zoom.target = 0; h.setCursor(3, { scroll: false }); }); await settle(page);
+    const mid = async k => page.evaluate(k => { const r = window.hypocentre.rows[k].getBoundingClientRect(); return { x: r.left + r.width * 0.6, y: r.top + r.height / 2 }; }, k);
+    const st = async k => page.evaluate(k => { const h = window.hypocentre; return { sel: h.rows[k].getAttribute('aria-selected') === 'true', out: h.pinned.has(k) }; }, k);
+    let m = await mid(1); await page.touchscreen.tap(m.x, m.y); await settle(page); const t1 = await st(1);
+    await page.waitForTimeout(450); m = await mid(1); await page.touchscreen.tap(m.x, m.y); await settle(page); const t2 = await st(1);
+    await page.waitForTimeout(450); m = await mid(1); await page.touchscreen.tap(m.x, m.y); await settle(page); const t3 = await st(1);
+    check('touch: one tap selects, a second sends the row to its depth, a tap on its card brings it back', t1.sel && !t1.out && t2.out && !t3.out, JSON.stringify({ t1, t2, t3 }));
+    check('touch: the footer says how', await page.evaluate(() => { const e = document.querySelector('.hint-touch'); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0; }));
+    check('narrow screen: the rows fill the list, no dead strip under them', await page.evaluate(() => { const g = document.querySelector('.grid'), s = document.getElementById('scroller'); return g.getBoundingClientRect().bottom - s.getBoundingClientRect().bottom < 8; }));
+  }
+  { const lg = await page.evaluate(() => { const bar = document.querySelector('.ramp i').getBoundingClientRect(); return [...document.querySelectorAll('.ramp span')].map(e => { const r = e.getBoundingClientRect(), at = +getComputedStyle(e).getPropertyValue('--at'), km = parseFloat(e.textContent); return { km, want: Math.sqrt(km / 700) * 100, at, inside: r.left >= bar.left - 1 && r.right <= bar.right + 1 }; }); });
+    check('legend: each depth figure stands where the colour scale reaches that depth', lg.length === 4 && lg.every(t => Math.abs(t.at - t.want) < 0.2 && t.inside), JSON.stringify(lg)); }
   check('no console or page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   await ctx.close();
 }

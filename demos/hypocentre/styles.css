@@ -109,7 +109,7 @@ kbd + kbd { margin-inline-start: 0; }
 
 @media (max-width: 760px) {
   :root { --row: 44px; }
-  .frame { grid-template-columns: 1fr; grid-template-rows: 46% 1fr; padding: 8px; gap: 8px; }
+  .frame { grid-template-columns: 1fr; grid-template-rows: 40% 1fr; padding: 8px; gap: 8px; }
   .slot-globe { grid-row: 1; } .slot-desk { grid-row: 2; }
   .grid { --cols: 62px 38px 74px minmax(0, 1fr); }
   .cols, .row { padding-inline: 12px; column-gap: 10px; }
@@ -223,3 +223,11 @@ kbd + kbd { margin-inline-start: 0; }
 .row.is-out .c-time { color: var(--fg-2); }
 .lab.stack { padding: 2px 4px; background: oklch(0.15 0.025 40 / 0.7); }
 @media (max-width: 760px) { .lab { font-size: 9.5px; padding: 2px 5px; letter-spacing: 0.03em; } .lab.tick { font-size: 9.5px; padding: 1px 4px; } .lab small { display: none; } }
+/* Depth legend: three named classes, with the figures set where the colour reaches them on the bar. */
+.ramp { display: block; position: relative; inline-size: 216px; block-size: 37px; font: 400 10px/1 var(--mono); flex: none; }
+.ramp b { position: absolute; inset-block-start: 0; inset-inline-start: calc(var(--a) * 1%); inline-size: calc((var(--b) - var(--a)) * 1%); text-align: center; font: 400 10px/1 var(--sans); color: var(--fg-3); }
+.ramp i { position: absolute; inset: 14px 0 auto 0; block-size: 5px; border-radius: 3px; background: linear-gradient(90deg, transparent calc(31.6% - 1px), var(--panel-solid) calc(31.6% - 1px), var(--panel-solid) calc(31.6% + 1px), transparent calc(31.6% + 1px), transparent calc(65.5% - 1px), var(--panel-solid) calc(65.5% - 1px), var(--panel-solid) calc(65.5% + 1px), transparent calc(65.5% + 1px)), var(--ramp); }
+.ramp span { position: absolute; inset-block-start: 26px; inset-inline-start: calc(var(--at) * 1%); translate: -50% 0; font-variant-numeric: tabular-nums; }
+.ramp span:first-of-type { translate: 0 0; } .ramp span:last-child { translate: -100% 0; text-align: end; white-space: nowrap; }
+.hint-touch { display: none; margin: 0; flex: 1 0 100%; color: var(--fg-2); font: 400 12px/1.35 var(--sans); }
+@media (max-width: 760px) { .ramp { inline-size: 100%; } .hint-touch { display: block; } }
