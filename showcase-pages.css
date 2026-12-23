@@ -123,7 +123,7 @@ img {
   background: rgba(9, 11, 15, 0.96);
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   transform: translateY(-160%);
@@ -198,7 +198,7 @@ img {
 
 .brand-copy span {
   color: var(--soft);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
 }
 
 .brand-copy strong {
@@ -224,7 +224,7 @@ img {
   flex: none;
   white-space: nowrap;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-family: var(--font-mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -280,7 +280,7 @@ img {
 .note-label {
   margin: 0;
   color: var(--soft);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
 }
 
 .hero-title,
@@ -340,7 +340,7 @@ img {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.035);
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
 }
 
 .text-link,
@@ -349,7 +349,7 @@ img {
 .footer-link {
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
@@ -552,7 +552,7 @@ img {
   margin-top: 0.6rem;
   color: var(--soft);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -619,7 +619,7 @@ img {
 
 .section-index {
   color: var(--accent);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .section-title {
@@ -763,7 +763,7 @@ img {
   margin: 0 0 0.5rem;
   color: var(--soft);
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -780,7 +780,7 @@ img {
   content: attr(data-day);
   color: var(--soft);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -813,7 +813,7 @@ img {
 .footer-title {
   margin: 0 0 0.35rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -849,7 +849,7 @@ img {
   margin: 0;
   color: var(--soft);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
