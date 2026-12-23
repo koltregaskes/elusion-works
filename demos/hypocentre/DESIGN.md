@@ -1,0 +1,103 @@
+# Hypocentre
+
+A seismologist's desk. A dense, keyboard-first table of earthquakes sits beside a cutaway Earth. Send a row to its
+depth and that same table row, still a live HTML element, travels to the event's true position inside the planet,
+where rock in front of it hides it. It can still be clicked, focused, tabbed to and found with the browser's
+find-in-page.
+
+Status: work in progress on a branch. Nothing here is live. The page currently runs on a marked fixture, not on
+live data (see Data).
+
+## What is being claimed, and how it is checked
+
+| Claim | Check |
+| --- | --- |
+| The card in the scene is the table row itself, not a copy | `tools/test-signature.mjs`: tags the row element, sends it to depth, and finds the same tagged element under the card by hit test |
+| It is drawn by WebGL, not floated above it | Same test: the element is inside the `<canvas>` and carries `drawable`; the pixels at the card change when it is recalled; disabling the WebGL draw makes that check fail |
+| It takes a real click, focus and the keyboard | Same test: a real mouse click focuses it; Escape returns it to its row |
+| Browser find reaches it | Same test, through `window.find`, which uses the browser's find machinery. Ctrl+F itself cannot be driven in a headless browser |
+| Without HTML-in-Canvas every function still works | The same assertions run again with `?hic=0`, where the row is an ordinary element placed over the scene |
+| The card is at the event's true depth | Same test: the card's leader ends within 1.5 px of the projected hypocentre at 1x and 2x pixel density, and that point lies at radius 1 - depth / 6371 |
+
+Run everything from the repository root:
+
+```
+node demos/hypocentre/tools/test-signature.mjs      # 78 checks: 2 modes x 3 viewports
+node demos/hypocentre/tools/capture.mjs             # stills and H.264 recordings at 1440 and 390 wide, both modes
+```
+
+## How it is made
+
+- **HTML-in-Canvas.** The canvas is declared `content="drawable"`; the table is a child of the canvas with the
+  `drawable` attribute. On each `paint` event the changed elements are copied into textures with
+  `gl.texElementSubImage2D` and drawn as quads. `canvas.updateElementGeometry` tells the browser where each
+  element ended up, so hit testing, focus rings, selection and find-in-page follow the drawing.
+- **Sending a row to depth.** The row gains its own `drawable` attribute. The browser then leaves it out of the
+  table's picture, a placeholder keeps its slot, and the row is drawn on its own quad at the hypocentre.
+  It never leaves the table in the DOM, so order, roving tabindex and screen reader structure do not change.
+- **Fallback.** Where the feature is missing (or with `?hic=0`) the table is an ordinary fixed panel and a row
+  sent to depth is `position: fixed` and moved with a transform. One function decides occlusion in both modes
+  (`src/solid.js`, the same rule in GLSL and in JavaScript). In the fallback a card behind rock dims as a whole;
+  with HTML-in-Canvas it is hidden pixel by pixel.
+- **The Earth.** No 3D library. One fullscreen fragment shader ray-casts a unit sphere with a quadrant removed and
+  shades surface, section faces and layer boundaries. Coasts and plate boundaries are instanced great-circle
+  segments. Events are instanced discs: a ring on the surface at the epicentre, a stalk straight down, and a
+  filled dot at depth.
+- **Selecting an event turns the Earth** so the event lies on the section face, cut across the nearest
+  subduction trench where there is one, so a dipping slab reads as a line of deepening events.
+- **Frame budget.** While the camera moves, the world is drawn into a smaller buffer chosen by a governor that
+  watches frame intervals; when the view is still it is redrawn at full size. HTML is always drawn at full
+  size. A fast GPU never leaves full size.
+
+## Seismology the view tries to respect
+
+- Depth is plotted to scale: a hypocentre at 636 km sits a tenth of the way to the centre.
+- Depths of exactly 5, 10, 33 or 35 km are usually values a network assigned when depth could not be resolved,
+  not measurements. They are marked as fixed.
+- In the open quadrant, only events within about 150 km of a cut face are drawn at full strength, the usual
+  rule for a cross-section swath; the rest step back.
+- Layer boundaries are at 660, 2,891 and 5,150 km.
+
+## Reference board
+
+None of these could be opened from the build environment (its network does not reach them), so the lessons below
+are from prior knowledge of the public products, not from study during this work. That is a gap to close with a
+side-by-side review on a real machine.
+
+| Exemplar | Lesson taken | How it is measured here |
+| --- | --- | --- |
+| Linear (issue list) | A dense list driven entirely from the keyboard, where every action answers on the next frame and nothing animates on a key press | Interaction-to-next-paint on arrow, Enter and Escape; keyboard actions are not animated (a pulled row appears at depth at once when sent by key) |
+| earth.nullschool.net | One globe, one dataset, no chrome: the data is the picture, and the picture stays legible while it moves | Frame interval while turning the globe; a paused frame must still read as a finished image |
+| Flightradar24 | A table and a map that are one thing: choosing in either moves the other, with thousands of live marks | Cursor in the table and mark on the globe change in the same frame; planned scale test at 100,000 events |
+| Figma (canvas) | Everything on one GPU surface, yet text stays sharp and selection, focus and shortcuts behave like the platform | Text drawn from live HTML at device resolution; hit test, focus and find checks in `tools/test-signature.mjs` |
+| Felt | Cartography with restraint: a quiet base map so the thematic layer carries the colour | The base map uses a narrow blue and umber range; the depth ramp is the only saturated scale on the surface |
+
+## The floor (targets that must be measured, not asserted)
+
+| Target | State on this branch |
+| --- | --- |
+| Same node, hit-testable, focusable, found by find; proved by a test | Met: 78 of 78 checks |
+| Fallback offers every function, proved by the same test | Met for the functions that exist so far |
+| No frame longer than 50 ms while turning or zooming; INP at most 50 ms at 4x CPU throttle | Not met on the software renderer used here: median 33 ms, 95th percentile 50 ms, with a longer first frame. Not yet measured on real hardware. INP not yet measured |
+| Keyboard-complete with a command palette | Partly: table navigation, send, recall, cut and zoom. No palette yet |
+| Empty, sparse, dense, loading, error and offline states; the URL is the state | Not started |
+| 1440 and 390 wide, touch targets at least 44 px, reduced motion, contrast | Layout done at both widths; rows are 44 px on narrow screens; the rest not yet verified |
+| First load under 500 KB compressed excluding data; LCP, CLS; no third-party requests | Code and fonts are about 100 KB compressed. The base map is a further 802 KB and needs a smaller encoding. No third-party requests. LCP and CLS not yet measured |
+| Craft rules enforced by lints | Not started |
+| Capture harness for both widths | Done: `tools/capture.mjs` |
+
+## Data
+
+- Schema: the USGS GeoJSON summary feed, field for field.
+- The page loads `data/fixture/all_day.geojson`, a synthetic catalogue made by `tools/make-fixture.mjs`.
+  It is labelled as a fixture in its metadata and on screen. It is not real seismicity.
+- The site's content security policy forbids third-party requests from the browser, so live data will arrive
+  the way other demos in this repository get theirs: a scheduled job that snapshots the feed into the
+  repository. That job is not written yet.
+
+## Files
+
+- `index.html`, `styles.css`, `src/` : the page. No build step, no dependencies.
+- `tools/bake-map.mjs` : builds `data/earth.png` and `data/lines.bin` from the sources in `LEDGER.md`.
+- `tools/make-fixture.mjs` : builds the fixture catalogue. Deterministic for a given seed.
+- `tools/capture.mjs`, `tools/test-signature.mjs`, `tools/lib/browser.mjs` : evidence and tests.

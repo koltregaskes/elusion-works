@@ -18,7 +18,7 @@ const RAMP_GLSL = `vec3 depthRamp(float km) {
 
 const COMMON = `#version 300 es
 precision highp float;
-uniform mat4 uVP, uInvVP; uniform mat3 uRot; uniform vec3 uEye; uniform vec2 uRes; uniform float uCut, uPx, uPxRatio;
+uniform mat4 uVP, uInvVP; uniform mat3 uRot; uniform vec3 uEye; uniform vec2 uRes; uniform float uCut, uPx, uPxRatio, uDot;
 `;
 
 const EARTH_VS = `#version 300 es
@@ -154,7 +154,7 @@ void main() {
   // In the open quadrant, events within about 150 km of a cut face read as part of that section; the rest step back.
   vNear = vGhost > 0.5 ? max(1.0 - smoothstep(0.016, 0.034, w.z), 1.0 - smoothstep(0.016, 0.034, w.x)) : 1.0;
   if (aState > 0.5) vNear = 1.0;
-  float size = (1.5 + pow(1.42, max(aMag, 0.0))) * uPxRatio * (aState > 0.5 ? 1.3 : 1.0);
+  float size = (1.5 + pow(1.42, max(aMag, 0.0))) * uPxRatio * uDot * (aState > 0.5 ? 1.3 : 1.0);
   if (uMode == 0) size *= mix(0.6, 1.0, vNear);
   if (uMode == 1) size += 1.0 * uPxRatio;
   size += 1.5;
@@ -224,7 +224,8 @@ void main() {
     // plate hides it. The side face does not count: a card may lie across the fold between the two cut faces.
     vec3 rd = normalize(f.xyz / f.w - uEye);
     int kind; float a, b; float t = hitSolid(uEye, rd, kind, a, b), tCard = (uPlaneZ - uEye.z) / rd.z;
-    if (t >= 0.0 && kind != 3 && t < tCard - 1e-4) c *= 0.0;
+    // Hidden parts stay as a faint ghost so a card behind rock reads as behind it, not as cut off.
+    if (t >= 0.0 && kind != 3 && t < tCard - 1e-4) c *= 0.16;
   }
   o = c;
 }`;
@@ -303,7 +304,7 @@ export function createScene(canvas) {
 
   // view: { cx, cy, radius } in CSS px for where the globe sits at zoom 0; zoom is in octaves; focus is a world point.
   function setCamera({ w, h, dpr, q, zoom, focus, view, cut }) {
-    cam.w = w; cam.h = h; cam.dpr = dpr; cam.cut = cut ? 1 : 0; cam.zoom = zoom;
+    cam.w = w; cam.h = h; cam.dpr = dpr; cam.cut = cut ? 1 : 0; cam.zoom = zoom; cam.radius = view.radius;
     const frac = view.radius / h, d0 = 1 / Math.sin(Math.atan(2 * frac * Math.tan(FOV / 2)));
     const dist = d0 * Math.pow(2, -zoom); cam.dist = dist;
     cam.eye = [focus[0] + CAM_DIR[0] * dist, focus[1] + CAM_DIR[1] * dist, focus[2] + CAM_DIR[2] * dist];
@@ -349,6 +350,7 @@ export function createScene(canvas) {
     gl.uniformMatrix3fv(pr.u.uRot, false, cam.rot); gl.uniform3fv(pr.u.uEye, cam.eye);
     gl.uniform2f(pr.u.uRes, rw, rh); gl.uniform1f(pr.u.uCut, cam.cut); gl.uniform1f(pr.u.uPx, cam.px / rs);
     if (pr.u.uPxRatio) gl.uniform1f(pr.u.uPxRatio, cam.dpr * rs);
+    if (pr.u.uDot) gl.uniform1f(pr.u.uDot, Math.min(1, Math.max(0.62, cam.radius / 400)) * (1 + 0.18 * cam.zoom));
   }
 
   return {

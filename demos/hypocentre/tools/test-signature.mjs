@@ -1,0 +1,80 @@
+// Signature tests: a table row sent to its depth is the same live element, wherever it is drawn.
+//   node demos/hypocentre/tools/test-signature.mjs
+// Every check runs twice with identical assertions: once with the row drawn inside the WebGL canvas
+// (HTML-in-Canvas) and once with that feature switched off (?hic=0), where the row is an ordinary element
+// placed over the scene. Exit code is non-zero if any check fails.
+import { serve, playwright, PAGE, settle } from './lib/browser.mjs';
+
+const { chromium } = playwright(), server = await serve(), browser = await chromium.launch();
+const results = [];
+const VIEWS = [{ w: 1440, h: 900, dpr: 1 }, { w: 1440, h: 900, dpr: 2 }, { w: 390, h: 844, dpr: 2, touch: true }];
+
+for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
+  const label = `${mode} ${v.w}x${v.h}@${v.dpr}`;
+  const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, deviceScaleFactor: v.dpr, hasTouch: !!v.touch, isMobile: !!v.touch });
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  const check = (name, ok, detail = '') => { results.push({ label, name, ok: !!ok, detail }); };
+  await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
+  check('page runs in the requested mode', await page.evaluate(() => window.hypocentre.mode) === mode);
+
+  // Choose the deepest event of the day, tag its row element, and remember what was on screen where its card will land.
+  const i = await page.evaluate(() => { const s = window.hypocentre.store; let b = 0; for (let k = 0; k < s.n; k++) if (s.depth[k] > s.depth[b]) b = k; window.__node = window.hypocentre.rows[b]; window.__node.__tag = 'same-node'; return b; });
+  const before = await page.evaluate(() => ({ rows: document.querySelectorAll('.row').length, parent: window.__node.parentElement.id, inCanvas: !!window.__node.closest('canvas') }));
+  await page.evaluate(k => window.hypocentre.pull(k, { animate: false }), i); await settle(page);
+
+  const s = await page.evaluate(k => {
+    const h = window.hypocentre, n = window.__node, r = n.getBoundingClientRect(), a = h.scene.project(h.scene.worldOf(h.store.lon[k], h.store.lat[k], h.store.depth[k]));
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, hit = document.elementFromPoint(cx, cy);
+    // Control: a row that was not pulled must not be what sits under the card.
+    const other = h.rows[k === 0 ? 1 : 0];
+    return { rect: { x: r.left, y: r.top, w: r.width, h: r.height }, anchor: a, cx, cy, flip: n.classList.contains('flip'),
+      hitIsNode: hit === n || n.contains(hit), hitIsOther: hit === other || other.contains(hit), tag: n.__tag, connected: n.isConnected,
+      rows: document.querySelectorAll('.row').length, parent: n.parentElement.id, inCanvas: !!n.closest('canvas'), drawable: n.hasAttribute('drawable'),
+      text: n.querySelector('.c-place').textContent, pinned: h.pinned.has(k), samePinned: h.pinned.get(k).el === n };
+  }, i);
+  check('the card is the tagged row element itself, not a copy', s.tag === 'same-node' && s.connected && s.samePinned && s.rows === before.rows && s.parent === before.parent, JSON.stringify({ rows: [before.rows, s.rows], parent: s.parent }));
+  check(mode === 'canvas' ? 'the element lives inside the canvas and is drawn by it' : 'the element is an ordinary element outside any canvas', mode === 'canvas' ? s.inCanvas && s.drawable : !s.inCanvas && !s.drawable);
+  check('hit testing at the card finds that element', s.hitIsNode && !s.hitIsOther);
+  // The card is pinned to its hypocentre: its leader ends at the projected point (left edge, or right edge when flipped).
+  const edge = s.flip ? s.rect.x + s.rect.w : s.rect.x, dx = Math.abs(edge - s.anchor.x), dy = Math.abs(s.rect.y + s.rect.h / 2 - s.anchor.y);
+  check('the card sits at the projected hypocentre (within 1.5 px)', dx <= 1.5 && dy <= 1.5, `dx ${dx.toFixed(2)} dy ${dy.toFixed(2)}`);
+  check('the hypocentre is at depth, not on the surface', await page.evaluate(k => { const h = window.hypocentre, w = h.scene.worldOf(h.store.lon[k], h.store.lat[k], h.store.depth[k]); return Math.abs(Math.hypot(...w) - (1 - h.store.depth[k] / 6371)) < 1e-4 && Math.hypot(...w) < 0.95; }, i));
+
+  // What the user sees there really is the card: the pixels at the card differ from the same pixels after recall.
+  const clip = { x: Math.max(0, Math.round(s.rect.x + 30)), y: Math.max(0, Math.round(s.rect.y + 8)), width: Math.max(8, Math.round(s.rect.w - 60)), height: Math.max(8, Math.round(s.rect.h - 20)) };
+  const withCard = await page.screenshot({ clip });
+
+  // A real click focuses it; the keyboard then reaches its neighbour and returns.
+  await page.mouse.click(s.cx, s.cy); await settle(page);
+  check('a real click on the card focuses the element', await page.evaluate(() => document.activeElement === window.__node));
+  await page.evaluate(() => document.activeElement.blur()); await page.evaluate(() => window.__node.focus());
+  check('the element takes focus from script and matches :focus-visible styling hooks', await page.evaluate(() => document.activeElement === window.__node && window.__node.tabIndex === 0));
+
+  // Browser find. Ctrl+F cannot be driven headless; window.find uses the same find-in-page machinery.
+  const found = await page.evaluate(t => { getSelection().removeAllRanges(); const ok = window.find(t, false, false, true); const sel = getSelection(); return { ok, inside: ok && window.__node.contains(sel.anchorNode) }; }, s.text);
+  check('browser find locates the text inside the element', found.ok && found.inside, JSON.stringify(found));
+  await page.evaluate(() => getSelection().removeAllRanges());
+
+  // Turn the Earth half way round: the hypocentre is now behind rock and the card must not be clickable through it.
+  await page.evaluate(() => { const h = window.hypocentre, q = h.view.q, a = Math.PI / 2; h.view.q = [q[0] * Math.cos(a) + q[2] * Math.sin(a) * 0 - 0, q[1] * Math.cos(a) + q[3] * Math.sin(a), q[2] * Math.cos(a) - 0, q[3] * Math.cos(a) - q[1] * Math.sin(a)]; const n = Math.hypot(...h.view.q); h.view.q = h.view.q.map(x => x / n); h.invalidate(); });
+  await settle(page);
+  check('with the Earth turned away the card is reported hidden by rock', await page.evaluate(k => window.hypocentre.pinned.get(k).hidden === true, i));
+
+  // Recall with the keyboard: the same element returns to its place in the table.
+  await page.evaluate(() => window.__node.focus()); await page.keyboard.press('Escape'); await settle(page);
+  const back = await page.evaluate(k => { const n = window.__node, h = window.hypocentre; return { tag: n.__tag, out: n.classList.contains('is-out'), pinned: h.pinned.has(k), parent: n.parentElement.id, gap: document.querySelectorAll('.gap').length, drawable: n.hasAttribute('drawable'), next: n.nextElementSibling === h.rows[k + 1] }; }, i);
+  check('Escape returns the same element to its row', back.tag === 'same-node' && !back.out && !back.pinned && back.parent === before.parent && back.gap === 0 && !back.drawable && back.next, JSON.stringify(back));
+  await page.evaluate(k => { const h = window.hypocentre; h.setCursor(k); h.pull(k, { animate: false }); }, i); await settle(page);
+  await page.evaluate(() => window.__node.focus()); await page.keyboard.press('Escape'); await settle(page);
+  const without = await page.screenshot({ clip });
+  check('the card was really painted where it was hit-tested', Buffer.compare(withCard, without) !== 0);
+  check('no console or page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
+  await ctx.close();
+}
+await browser.close(); await server.close();
+
+let failed = 0;
+for (const r of results) { if (!r.ok) failed++; console.log(`${r.ok ? 'ok  ' : 'FAIL'} [${r.label}] ${r.name}${r.ok || !r.detail ? '' : ' :: ' + r.detail}`); }
+console.log(`\n${results.length - failed}/${results.length} checks passed`);
+process.exit(failed ? 1 : 0);

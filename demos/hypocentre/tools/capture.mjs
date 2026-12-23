@@ -19,7 +19,11 @@ for (const v of VIEWS) for (const mode of modes) {
   const page = await ctx.newPage(), errors = [];
   page.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall/.test(m.text()))) errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e.message)));
-  const shot = async name => { await settle(page); await page.screenshot({ path: join(out, `${tag}-${name}.png`) }); };
+  // Stills are PNG unless that would pass the size limit for evidence files; then the same frame is kept as a JPEG.
+  const shot = async name => {
+    await settle(page); const png = join(out, `${tag}-${name}.png`); await page.screenshot({ path: png });
+    if (statSync(png).size > 560e3) { await page.screenshot({ path: png.replace(/png$/, 'jpg'), type: 'jpeg', quality: 86 }); rmSync(png); }
+  };
   const t0 = Date.now();
   await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : ''));
   await settle(page);
@@ -40,7 +44,6 @@ for (const v of VIEWS) for (const mode of modes) {
   // Turn the globe so the first card passes behind rock.
   const g = await page.evaluate(() => window.hypocentre.view.layout.globe);
   const x0 = g.cx - g.radius * 0.55, y0 = g.cy + g.radius * 0.1;
-  if (v.touch) await page.evaluate(() => { const h = window.hypocentre, m = 0.5; /* touch drag is exercised in the tests; here we rotate for the still */ h.view.q = [h.view.q[0] * Math.cos(m / 2) + 0, h.view.q[1], h.view.q[2], h.view.q[3]]; });
   await page.mouse.move(x0, y0); await page.mouse.down();
   for (let i = 1; i <= 24; i++) { await page.mouse.move(x0 - i * (g.radius / 90), y0 + i * 0.6); await page.waitForTimeout(16); }
   await page.mouse.up(); await page.waitForTimeout(300);

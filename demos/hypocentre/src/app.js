@@ -37,7 +37,7 @@ function govern(interval, moving) {
   else governor.good = 0;
   return LADDER[governor.rung];
 }
-let lastInterval = 16.7, wasMoving = false, lastSig = NaN, settleTimer = 0;
+let focusR = 1, lastInterval = 16.7, wasMoving = false, lastSig = NaN, settleTimer = 0;
 let cursor = -1, states = new Float32Array(0), lastT = 0, dirty = true, deskTex = null, deskTexSize = [0, 0];
 
 const SECTION_ANGLE = 20 * RAD;
@@ -203,7 +203,11 @@ function step(now) {
   if (!view.zoom.settled) { view.zoom.step(dt); moving = true; }
   for (const p of pinned.values()) if (!p.t.settled) { p.t.step(dt); moving = true; }
   const z = view.zoom.x, s = Math.min(1, Math.max(0, z / 1.6)), k = s * s * (3 - 2 * s) * 0.93;
-  scene.setCamera({ w: view.w, h: view.h, dpr: view.dpr, q: view.q, zoom: z, focus: [TARGET[0] * k, TARGET[1] * k, TARGET[2] * k], view: view.layout.globe, cut: view.cut });
+  // Zooming closes in on the selected hypocentre itself, so the focus sits at its depth along the section target.
+  const want = 1 - Math.max(0, cursor >= 0 ? store.depth[cursor] : 0) / EARTH_KM;
+  if (Math.abs(want - focusR) > 1e-5) { focusR += (want - focusR) * (1 - Math.exp(-dt * 13)); if (z > 0.01) moving = true; } else focusR = want;
+  const f = k * focusR;
+  scene.setCamera({ w: view.w, h: view.h, dpr: view.dpr, q: view.q, zoom: z, focus: [TARGET[0] * f, TARGET[1] * f, TARGET[2] * f], view: view.layout.globe, cut: view.cut });
   return moving;
 }
 function cardRect(p) {
@@ -251,12 +255,15 @@ function paint(changed) {
   for (const p of pinned.values()) {
     p.w = p.el.offsetWidth; p.h = p.el.offsetHeight;
     const r = cardRect(p), world = scene.worldOf(store.lon[p.i], store.lat[p.i], store.depth[p.i]);
-    p.hidden = r.t > 0.98 && occluded(scene.cam.eye, world, view.cut);
+    // A card whose hypocentre has left the globe's part of the screen (zoomed past it, or under the table) is put away
+    // until it returns; a card whose hypocentre is behind rock is hidden by that rock.
+    const a = scene.project(world), away = r.t > 0.98 && (a.x < -8 || a.x > view.w + 8 || a.y < -8 || a.y > view.h + 8 || (a.x > L.x && a.x < L.x + L.w && a.y > L.y && a.y < L.y + L.h));
+    p.hidden = away || (r.t > 0.98 && occluded(scene.cam.eye, world, view.cut));
     if (HIC) {
-      if (p.tex) scene.drawHtml(p.tex, r, { planeZ: r.t > 0.98 && view.cut ? world[2] : null });
-      canvas.updateElementGeometry(p.el, { canvasTransform: new DOMMatrix().translate(r.x, r.y) });
+      if (p.tex && !away) scene.drawHtml(p.tex, r, { planeZ: r.t > 0.98 && view.cut ? world[2] : null });
+      canvas.updateElementGeometry(p.el, { canvasTransform: new DOMMatrix().translate(away ? -4000 : r.x, away ? -4000 : r.y) });
     } else {
-      p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = p.hidden ? '0' : '1'; p.el.style.pointerEvents = p.hidden ? 'none' : '';
+      p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = away ? '0' : p.hidden ? '0.16' : '1'; p.el.style.pointerEvents = p.hidden ? 'none' : '';
     }
   }
   for (const l of labels) {
@@ -290,12 +297,16 @@ addEventListener('keydown', e => {
   else if (e.key === '+' || e.key === '=') { view.zoom.target = Math.min(4.5, view.zoom.target + 0.5); invalidate(); }
   else if (e.key === '-' || e.key === '_') { view.zoom.target = Math.max(0, view.zoom.target - 0.5); invalidate(); }
 });
+// A double click sends a row to its depth; it should not also select the word under the pointer.
+rowsEl.addEventListener('mousedown', e => { if (e.detail > 1) e.preventDefault(); });
 rowsEl.addEventListener('click', e => { const r = e.target.closest('.row'); if (r) setCursor(+r.dataset.i, { scroll: false }); });
 rowsEl.addEventListener('dblclick', e => { const r = e.target.closest('.row'); if (r) { const i = +r.dataset.i; pinned.has(i) ? recall(i) : pull(i); } });
 rowsEl.addEventListener('focusin', e => { const r = e.target.closest?.('.row'); if (r && +r.dataset.i !== cursor) setCursor(+r.dataset.i, { focus: false }); });
 
 // Turning the globe: the surface follows the pointer; any drag cancels a rotation in flight.
 let drag = null;
+// Pressing on the globe must not start a text selection in the table that lives inside the same canvas.
+canvas.addEventListener('mousedown', e => { if (e.target === canvas) e.preventDefault(); });
 canvas.addEventListener('pointerdown', e => { if (e.target !== canvas) return; canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, moved: 0 }; view.qTarget = null; });
 canvas.addEventListener('pointermove', e => {
   if (!drag) return;

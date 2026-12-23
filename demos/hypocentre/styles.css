@@ -6,7 +6,7 @@
 :root {
   color-scheme: dark;
   --bg: oklch(0.13 0.015 265);
-  --panel: oklch(0.17 0.018 265 / 0.86);
+  --panel: oklch(0.17 0.018 265 / 0.93);
   --panel-solid: oklch(0.17 0.018 265);
   --raise: oklch(0.22 0.022 265);
   --line: oklch(0.32 0.025 265 / 0.7);
