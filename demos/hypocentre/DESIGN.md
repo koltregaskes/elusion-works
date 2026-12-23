@@ -37,6 +37,7 @@ node demos/hypocentre/tools/capture.mjs             # stills and H.264 recording
 node demos/hypocentre/tools/measure-load.mjs        # download size, LCP and CLS on a throttled phone profile
 node demos/hypocentre/tools/measure-inp.mjs         # interaction latency at 4x and 1x CPU, split into script and paint
 node demos/hypocentre/tools/measure-renderer-floor.mjs  # what an empty WebGL frame costs per key press on this machine
+node demos/hypocentre/tools/capture-keyboard.mjs        # keyboard-only recorded journey; each stage asserted, no pointer
 node demos/hypocentre/tools/measure-frames.mjs      # frame times while turning and zooming
 node demos/hypocentre/tools/measure-contrast.mjs    # text contrast over the lightest background behind the panel
 ```
