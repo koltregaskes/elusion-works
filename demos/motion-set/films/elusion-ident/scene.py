@@ -59,7 +59,9 @@ def render_frame(args):
     acc = None
     for i in range(n):
         t = src if n == 1 else src - SHUTTER / 2 + SHUTTER * (i + 0.5) / n
-        img = L.render(C.state(t), ss=q["ss"])
+        # a frame averaged from many instants is already supersampled along its motion, and Skia's edges are
+        # analytic; the extra 2x grid is kept for frames that are still or nearly so, where it is what you see
+        img = L.render(C.state(t), ss=q["ss"] if n <= 3 else 1)
         acc = img if acc is None else acc + img
     acc /= n
     write_png16(path, L.encode(acc, frame_seed=src))

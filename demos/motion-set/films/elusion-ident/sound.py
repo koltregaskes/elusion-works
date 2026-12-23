@@ -148,38 +148,58 @@ def slip(f, seed):
     return S.stereo(x * 0.07, 0.3, 0.6)
 
 
+def place(m, c, sig):
+    """Put one timeline cue into the mix. An unknown kind is an error, never silence."""
+    notes = SIGNATURES[sig]["notes"]; voice = VOICE[sig]
+    t = c["frame"] * F; k = c["kind"]
+    if k == "room":
+        m.add("bed", room(T.DURATION * F + 4.0), 0.0)
+    elif k == "gate":
+        m.add("hits", gate_on(), t)
+    elif k == "pass":
+        m.add("fx", whoosh(c["length"], c["direction"], c["frame"]), t)
+    elif k == "lunge":
+        m.add("fx", lunge(c["frame"]), t)
+    elif k == "tick":
+        m.add("hits", S.stereo(tick(c["frame"], 1.25, 0.8), 0.2, 0.2), t)
+    elif k == "note":
+        g = 0.55 if c.get("soft") else (1.5 if c["n"] == 3 else 1.0)
+        x = voice(hz(notes[c["n"]]), seed=c["frame"], gain=g, **({"dur": 4.6} if c["n"] == 3 else {}))
+        m.add("hits", S.stereo(x, (-0.35, -0.1, 0.15, 0.0)[c["n"]], 0.5), t)
+    elif k == "slip":
+        m.add("fx", slip(hz(notes[c["n"]]), c["frame"]), t)
+    elif k == "riser":
+        m.add("fx", riser(c["length"]), t)
+    elif k == "land":
+        m.add("hits", land(c["i"]), t)
+    elif k == "catch":
+        m.add("hits", catch(sig), t)
+    else:
+        raise ValueError("no patch for cue kind %r" % k)
+
+
+def isolated(c, sig="A"):
+    """The hits bus with only this one cue in it (whole film length), for the per-cue sync check."""
+    m = S.Mix(T.DURATION * F + 5.0)
+    place(m, c, sig)
+    return m.bus("hits")
+
+
+def _alone(c):
+    """True when no other hard cue falls inside the set sync check's listening window around this one,
+    so that check can hear it by itself. Cues that share a frame count as one."""
+    return not any(o["kind"] in HARD and o["frame"] != c["frame"] and -7 <= o["frame"] - c["frame"] <= 4 for o in T.CUES)
+
+
 def build(first=0, last=T.DURATION - 1, sig="A"):
     dur = T.DURATION * F
     m = S.Mix(dur + 5.0)
-    notes = SIGNATURES[sig]["notes"]; voice = VOICE[sig]
     placed = []
     for c in T.CUES:
-        t = c["frame"] * F; k = c["kind"]
-        if k == "room":
-            m.add("bed", room(dur + 4.0), 0.0)
-        elif k == "gate":
-            m.add("hits", gate_on(), t)
-        elif k == "pass":
-            m.add("fx", whoosh(c["length"], c["direction"], c["frame"]), t)
-        elif k == "lunge":
-            m.add("fx", lunge(c["frame"]), t)
-        elif k == "tick":
-            m.add("hits", S.stereo(tick(c["frame"], 1.25, 0.8), 0.2, 0.2), t)
-        elif k == "note":
-            g = 0.55 if c.get("soft") else (1.5 if c["n"] == 3 else 1.0)
-            x = voice(hz(notes[c["n"]]), seed=c["frame"], gain=g, **({"dur": 4.6} if c["n"] == 3 else {}))
-            m.add("hits", S.stereo(x, (-0.35, -0.1, 0.15, 0.0)[c["n"]], 0.5), t)
-        elif k == "slip":
-            m.add("fx", slip(hz(notes[c["n"]]), c["frame"]), t)
-        elif k == "riser":
-            m.add("fx", riser(c["length"]), t)
-        elif k == "land":
-            m.add("hits", land(c["i"]), t)
-        elif k == "catch":
-            m.add("hits", catch(sig), t)
-        else:
-            raise ValueError("no patch for cue kind %r" % k)       # an unplaced cue is an error, never silence
-        placed.append(dict(c, seconds=round(t, 6), hard=k in HARD))
+        place(m, c, sig)
+        k = c["kind"]
+        # hard: checked by the set's sync test in the summed stem. onset: checked one by one in review_ident.
+        placed.append(dict(c, seconds=round(c["frame"] * F, 6), hard=k in HARD and _alone(c), onset=k in HARD))
     hits = m.bus("hits"); fx = m.bus("fx"); bed = m.bus("bed")
     env = np.abs(hits).max(axis=1); kk = int(0.10 * SR)
     env = np.convolve(env, np.ones(kk) / kk, mode="same")

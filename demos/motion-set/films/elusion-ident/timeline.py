@@ -69,6 +69,8 @@ RUN_IN_DECEL = 0.80         # pixels a frame, per frame, shed on the way in
 FIRST_LANDS = CATCH - 12 * STAGGER      # the far end of the word (the S) reaches the gate's edge
 STILL_FROM = 780            # from here to the end every frame is the identical lock-up
 HOLDS = [(STILL_FROM, DURATION - 1)]
+ACCENTS = [dict(frame=CATCH, frames=2, what="the flash of light as the gate snaps shut on the downbeat")]
+READ = [(CATCH + 8, DURATION - 1)]     # from here the lock-up is there to be read: slow and unblurred
 
 # ---------------------------------------------------------------- what the frame is trying to do
 # (first frame, spring, target, (width, height)).  Targets:
