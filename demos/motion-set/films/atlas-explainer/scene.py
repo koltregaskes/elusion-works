@@ -120,26 +120,9 @@ def rest_view():
 
 def main_view(f):
     a, b = T.UNROLL
-    if f < T.PUSH[0]:
+    if f < a:
         t = seg(f, T.S["plate"][0], T.S["places"][0] + 20, "drift")
         return proj.View(-78.0 + (REST["lon0"] + 78.0) * t, 12.0 + (REST["lat0"] - 12.0) * t, 1.0, 1.0, GLOBE_R, *GLOBE_C)
-    if f < T.PULL[0]:
-        # the push in: one move. The globe turns to face the region, grows (by equal ratios, so the growth looks
-        # even) and relaxes from orthographic to the enlarged map's own projection; the region's centre travels
-        # in a straight line from where it lay on the globe to the middle of the window.
-        k = seg(f, T.PUSH[0], T.PUSH[1], "carry")
-        if k >= 1.0:
-            return NEARV
-        rv = rest_view()
-        lon0, lat0 = E.lerp(REST["lon0"], INSET["lon0"], k), E.lerp(REST["lat0"], INSET["lat0"], k)
-        R = GLOBE_R * (NEARV.R / GLOBE_R) ** k
-        c0 = np.array([INSET["lon0"]]), np.array([INSET["lat0"]])
-        px, py, _ = rv.pt(*c0)
-        tx, ty = E.lerp(float(px[0]), NEARV.cx, k), E.lerp(float(py[0]), NEARV.cy, k)
-        ox, oy, _ = proj.View(lon0, lat0, 1.0, 1.0 - 0.5 * k, R, 0.0, 0.0).pt(*c0)
-        return proj.View(lon0, lat0, 1.0, 1.0 - 0.5 * k, R, tx - float(ox[0]), ty - float(oy[0]))
-    if f < a:
-        return rest_view()
     tau = seg(f, a, b, "unfurl")
     sh = seg(f, T.SHRINK[0], T.SHRINK[1], "carry")
     R = E.lerp(E.lerp(GLOBE_R, HAMMER_R, tau), LOC_R, sh)
@@ -151,18 +134,39 @@ def main_view(f):
 INSET_OUT = (T.FOLD[0] + 112, T.FOLD[0] + 142)       # the inset leaves once its three lines have lifted
 
 
+def region_edge():
+    """The edge of the enlarged map's area as longitude and latitude, 24 points a side from its top left."""
+    cs = [(INSET["x"] + xx * INSET["w"], INSET["y"] + yy * INSET["h"]) for xx, yy in ((0, 0), (1, 0), (1, 1), (0, 1), (0, 0))]
+    e = np.concatenate([np.linspace(cs[k], cs[k + 1], 24) for k in range(4)])
+    lam, phi, ok = proj.inverse((e[:, 0] - IV.cx) / IV.R, -(e[:, 1] - IV.cy) / IV.R, IV.s, IV.kappa)
+    lo, la = proj.unrotate(lam, phi, IV.lon0, IV.lat0)
+    return e, lo, la
+
+
+def box_rect():
+    """The marked area on the globe at rest, as the rectangle that bounds it: where the plate opens from."""
+    e, lo, la = region_edge()
+    x, y, _ = rest_view().pt(lo, la)
+    return dict(x=float(x.min()), y=float(y.min()), w=float(x.max() - x.min()), h=float(y.max() - y.min()))
+
+
 def window_at(f):
-    """The enlarged map as its own framed plate. From the pull back on, the close view shrinks about a fixed
-    point to the inset's place and stays there. Returns (rect, view, magnification) or None."""
-    if f < T.PULL[0] or f >= INSET_OUT[1]:
+    """The enlarged map as its own framed plate. It opens out of the marked box (the frame grows; the map inside
+    is already in place and does not move), rests, then shrinks about a fixed point to the inset's place and
+    stays there until its lines have lifted. Returns (rect, view, magnification) or None."""
+    if f < T.OPEN[0] or f >= INSET_OUT[1]:
         return None
+    if f < T.PULL[0]:
+        k = seg(f, T.OPEN[0], T.OPEN[1], "carry")
+        b = box_rect()
+        return dict((q, E.lerp(b[q], WIN[q], k)) for q in "xywh"), NEARV, NEAR_MAG
     k = seg(f, T.PULL[0], T.PULL[1], "carry")
-    m = NEAR_MAG ** (1.0 - k)
+    m = E.lerp(NEAR_MAG, 1.0, k)                 # by equal steps, so every point travels at an even pace
     u = (NEAR_MAG - m) / (NEAR_MAG - 1.0)
     w, h = INSET["w"] * m, INSET["h"] * m
     cx = E.lerp(WIN["x"] + WIN["w"] / 2, INSET["x"] + INSET["w"] / 2, u); cy = E.lerp(WIN["y"] + WIN["h"] / 2, INSET["y"] + INSET["h"] / 2, u)
     rect = dict(x=cx - w / 2, y=cy - h / 2, w=w, h=h)
-    return rect, frame_view(dict(rect, lon0=0)), m
+    return rect, frame_view(rect), m
 
 
 def ltrb(r):
@@ -376,17 +380,6 @@ def draw_map_lines(c, view, strength=1.0, detail=True, coast=1.0, clip=None, edg
     c.restore()
 
 
-def window_frame(o, r):
-    """How strongly the window's own frame shows: 0 while the globe's disc lies inside it, 1 once the disc
-    has grown past its corners."""
-    cx, cy = o[:, 0].mean(), o[:, 1].mean()
-    rad = float(np.hypot(o[:, 0] - cx, o[:, 1] - cy).min())
-    l, t, rr, b = r
-    near = min(cx - l, rr - cx, cy - t, b - cy)
-    far = max(np.hypot(cx - l, cy - t), np.hypot(rr - cx, cy - t), np.hypot(cx - l, b - cy), np.hypot(rr - cx, b - cy))
-    return float(np.clip((rad - near) / max(far - near, 1e-9), 0.0, 1.0))
-
-
 _base = {}
 
 
@@ -407,8 +400,6 @@ def base_layer(view, scale, f, clip=None):
         if g1 > 0:
             s, c = surface(scale)
             draw_map_lines(c, view, g1, True, g2, clip)
-            if clip is not None:
-                c.drawRect(skia.Rect.MakeLTRB(*clip), paint(INK["bone"], 0.8 * window_frame(view.outline(), clip), 1.4))
             img = over(img, grab(s))
         _base[k] = img
     return _base[k]
@@ -552,7 +543,7 @@ WATER_MAP = [("Atlantic Ocean", -22.0, -34.0, -2.0), ("Indian Ocean", -32.0, 58.
 def country_states(f):
     """Country names on the main map: (alpha, the frame whose view they were placed for), on the globe at rest
     until the push in, and on the flat map until the fold."""
-    return ((fade(f, T.LINK0 - 4, T.PUSH[0] - 6, 14, 12), T.LINK0), (fade(f, T.UNROLL[1] + 4, T.FOLD[0] - 4, 14, 10), T.UNROLL[1]))
+    return ((fade(f, T.LINK0 - 4, T.OPEN[0] - 6, 14, 12), T.LINK0), (fade(f, T.UNROLL[1] + 4, T.FOLD[0] - 4, 14, 10), T.UNROLL[1]))
 
 
 def line_boxes(pts, hw, step=5.0):
@@ -658,8 +649,8 @@ CAPTIONS = [
     (T.S["day"][0] - 6, T.S["places"][0] - 10, "Each circle counts one area. It grows", "as events are reported there"),
     (T.S["places"][0] - 2, T.LINK0 - 34, "The busiest places", "of the day"),
     (T.LINK0 - 26, T.CTX0 + 12, "Each line joins two countries:", "the events between them"),
-    (T.CTX0 + 20, T.PUSH[1] - 4, "Three more busy pairs are close", "neighbours: too close to see here"),
-    (T.PUSH[1] + 4, T.PULL[1] - 30, "The same day, about %s times" % WORDS_TO_TEN[TIMES], "larger: each of the three is a line"),
+    (T.CTX0 + 20, T.OPEN[1] - 4, "Three more busy pairs are close", "neighbours: too close to see here"),
+    (T.OPEN[1] + 4, T.PULL[1] - 30, "The marked area, about %s times" % WORDS_TO_TEN[TIMES], "larger: each of the three is a line"),
     (T.PULL[1] - 22, T.S["map"][0] - 8, "The globe opens flat,", "so nothing is hidden"),
     (T.S["map"][0], T.FOLD[0] - 36, "One day of news", "on one equal-area map"),
     (T.FOLD[0] - 28, T.MEASURE[0] - 34, "Each line is lifted off the map,", "keeping its length and its width"),
@@ -670,9 +661,8 @@ PANEL = (CHART_X0, AXIS_Y + 8.0, CHART_X0 + TICKS[-1] * CHART_PX + 70.0, ROW_Y0 
 
 def draw_frame(f, scale=1.0):
     view = main_view(f)
-    near = T.PUSH[0] <= f < T.PULL[0]
     win = window_at(f)
-    img = base_layer(view, scale, f, ltrb(WIN) if near else None)
+    img = base_layer(view, scale, f)
     s, c = surface(scale)
     log, tracks = [], []
     fa, fb = T.FOLD
@@ -686,17 +676,14 @@ def draw_frame(f, scale=1.0):
     outline = path_of([view.outline()], True)
     ins_a = (1.0 - seg(f, INSET_OUT[0], INSET_OUT[1], "drift")) if win else 0.0
     settled = seg(f, T.PULL[1], T.PULL[1] + 12, "drift")           # the inset's own lettering waits until it is at rest
-    na = fade(f, T.PUSH[1] + 2, T.PULL[0] - 2, 12, 10)             # the close view's lettering
-    # the enlarged map that a close pair's line is measured on: the window while it shrinks, the inset after
-    iv_src = None if f < T.PULL[0] else (win[1] if (win and f < T.PULL[1]) else IV)
+    na = fade(f, T.OPEN[1] + 2, T.PULL[0] - 2, 12, 10)             # the enlarged plate's lettering
+    # the enlarged map that a close pair's line is measured on: the plate while it is large or shrinking, the inset after
+    iv_src = None if f < T.OPEN[0] else (win[1] if (win and f < T.PULL[1]) else IV)
 
     def map_clip():
-        """What the main map's marks are seen through: the window during the close view; afterwards
-        everything except the enlarged map's own frame, which lies over the main map."""
+        """The main map's marks are never drawn inside the enlarged map's frame, which lies over the main map."""
         c.save()
-        if near:
-            c.clipRect(skia.Rect.MakeLTRB(*ltrb(WIN)), doAntiAlias=True)
-        elif win:
+        if win:
             c.clipRect(skia.Rect.MakeLTRB(*ltrb(win[0])), skia.ClipOp.kDifference, True)
 
     # ---- context lines (grey): the next busiest links
@@ -731,14 +718,17 @@ def draw_frame(f, scale=1.0):
                 ring.setAlphaf(float(a * 0.95 * ka)); ring.setStrokeWidth(1.0 + 0.4 * min(1.0, max(0.0, (rr - 8.0) / 4.0)))
                 c.drawCircle(float(x[j]), float(y[j]), rr, ring)
 
-    # ---- where the enlarged map lies on the main map: marked from the moment the close view pulls back
-    if f >= T.PULL[0]:
-        cs = [(INSET["x"] + xx * INSET["w"], INSET["y"] + yy * INSET["h"]) for xx, yy in ((0, 0), (1, 0), (1, 1), (0, 1), (0, 0))]
-        edge_ = np.concatenate([np.linspace(cs[k], cs[k + 1], 24) for k in range(4)])
-        lam, phi, ok = proj.inverse((edge_[:, 0] - IV.cx) / IV.R, -(edge_[:, 1] - IV.cy) / IV.R, IV.s, IV.kappa)
-        lo, la = proj.unrotate(lam, phi, IV.lon0, IV.lat0)
+    # ---- where the enlarged map lies on the main map: marked before the plate opens, and kept to the end
+    bx_a = seg(f, T.BOX[0], T.BOX[1], "glide")
+    if bx_a > 0:
+        edge_, lo, la = region_edge()
         map_clip(); c.clipPath(outline, doAntiAlias=True)
-        c.drawPath(path_of(view.lines(lo, la)), paint(INK["brass"], 0.95, 1.6))
+        pb = paint(INK["brass"], 0.95, 1.6)
+        bl = view.lines(lo, la)
+        if bx_a < 1 and len(bl) == 1:          # drawn on, once round
+            per = float(np.hypot(*np.diff(bl[0], axis=0).T).sum())
+            pb.setPathEffect(skia.DashPathEffect.Make([per * bx_a, per], 0.0))
+        c.drawPath(path_of(bl), pb)
         c.restore()
         if win and settled > 0:        # leaders from the marked area to the enlarged map, as on a printed plate
             ex, ey, em = view.pt(lo, la)
@@ -845,7 +835,7 @@ def draw_frame(f, scale=1.0):
         n = len(pts)
         cut = max(2, int(round(link_on[i] * (n - 1))) + 1)
         seen = pts[:cut]
-        on_map = not lifted and (near or (win is not None and not IN_INSET[i]))
+        on_map = not lifted and win is not None and not IN_INSET[i]
         if on_map:
             map_clip()
         # a casing of the ground's colour under every line keeps it clear of the map and of the lines it crosses
@@ -856,10 +846,9 @@ def draw_frame(f, scale=1.0):
         idx = np.linspace(0, n - 1, 33).round().astype(int)
         tr = dict(id=l["id"], colour=PAL["links"][l["id"]], drawn=round(float(link_on[i]), 4), w=round(float(wd), 2),
                   pts=[[round(float(v), 2) for v in pts[j]] for j in idx])
-        if on_map:        # which tracked points can be seen: on the frame, inside the window, not under the enlarged map
-            wr = ltrb(WIN) if near else ltrb(win[0])
-            ins = [(wr[0] <= pts[j][0] <= wr[2] and wr[1] <= pts[j][1] <= wr[3]) for j in idx]
-            tr["vis"] = [bool(v) if near else (not v) for v in ins]
+        if on_map:        # which tracked points can be seen: those not under the enlarged map's frame
+            wr = ltrb(win[0])
+            tr["vis"] = [not (wr[0] <= pts[j][0] <= wr[2] and wr[1] <= pts[j][1] <= wr[3]) for j in idx]
         tracks.append(tr)
 
     # ---- lettering on the map
@@ -918,7 +907,7 @@ def draw_frame(f, scale=1.0):
                     x0 = x[0] + dx - (w1 + 9 + w2 if al == "right" else (w1 + 9 + w2) / 2 if al == "centre" else 0)
                     L.draw(c, log, "inset:" + cd, "caps", C[cd]["name"], 20, x0, y[0] + dy, INK["bone"], ia, halo=INK["halo"])
                     L.draw(c, log, "inset:p:" + cd, "italic", C[cd]["place"], 20, x0 + w1 + 9, y[0] + dy, INK["sepia_hi"], ia, halo=INK["halo"])
-    wa = max(fade(f, 50, T.PUSH[0] - 8, 30, 14), fade(f, T.UNROLL[1] + 6, fa - 2, 16, 10))
+    wa = max(fade(f, 50, T.OPEN[0] - 8, 30, 14), fade(f, T.UNROLL[1] + 6, fa - 2, 16, 10))
     if wa > 0:
         for name, lat, lo0, lo1 in (WATER if view.s == 1 else WATER_MAP):
             lo = np.linspace(lo0, lo1, 60)
@@ -928,7 +917,7 @@ def draw_frame(f, scale=1.0):
                 L.draw_on_arc(c, log, "water:%s:%d" % (name, lo0), "water", name, 24 * (view.R / GLOBE_R) ** 0.35, pts, INK["water"], 0.8 * wa)
     pn = view.name()
     if pn and not in_fold:
-        a = fade(f, 60, T.PUSH[0] - 4, 20, 10) if view.s == 1 else fade(f, T.UNROLL[1] + 2, fa - 2, 12, 10)
+        a = fade(f, 60, T.OPEN[0] - 4, 20, 10) if view.s == 1 else fade(f, T.UNROLL[1] + 2, fa - 2, 12, 10)
         txt = pn + ", centred %d\u00b0E %d\u00b0N" % (round(view.lon0), round(view.lat0))
         if abs(view.lon0 - REST["lon0"]) < 1e-9 or view.s != 1:
             L.draw(c, log, "projection", "italic", txt, 20, W - 72, 86, INK["sepia_hi"], a, align="right")
@@ -1062,17 +1051,19 @@ INSET_LABEL = {"ISR": (0, -50, "stack"), "PSE": (0, 30, "stack"), "IRQ": (10, 30
 
 
 def window_ground(win, scale):
-    """Sea and land of the enlarged map for its current frame: painted afresh while the frame shrinks, kept once
-    it is at rest. It shows no edge of the world, so its ground is whole."""
+    """Sea and land of the enlarged map for its current frame. Kept while the map inside does not change (the
+    plate at full size, where only the frame grows, and the inset at rest); painted afresh while it shrinks.
+    It shows no edge of the world, so its ground is whole."""
     rect, iv, mag = win
-    k = ("win", scale) if mag == 1.0 else None
-    if k and k in _static:
-        return _static[k]
-    col, a, o = map_ground(iv, scale, ltrb(rect))
-    res = (col, a, o)
-    if k:
-        _static[k] = res
-    return res
+    if mag not in (1.0, NEAR_MAG):
+        return map_ground(iv, scale, ltrb(rect))
+    k = ("win", scale, mag)
+    if k not in _static:
+        _static[k] = map_ground(iv, scale, ltrb(WIN if mag == NEAR_MAG else INSET))
+    col, a, (x0, y0) = _static[k]
+    l, t, r, b = [int(round(v * scale)) for v in ltrb(rect)]
+    l, t = max(l, x0), max(t, y0); r, b = min(r, x0 + a.shape[1]), min(b, y0 + a.shape[0])
+    return col[t - y0:b - y0, l - x0:r - x0], a[t - y0:b - y0, l - x0:r - x0], (l, t)
 
 
 def write_png16(path, img):
