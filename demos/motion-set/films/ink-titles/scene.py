@@ -612,25 +612,27 @@ def draw_page(page, bg, f, xf):
 
 
 def lamp_closeup(page, bg, R, s):
-    """The third panel: the lamp, close. Flat shapes and a few lines."""
+    """The third panel is a story panel: the walker close, from behind his shoulder, stopped at the
+    edge with the lamp raised against the evening. Large dark shapes, one lit thing."""
     x0, y0, x1, y1 = R
     w = x1 - x0; h = y1 - y0
     xi0, yi0, xi1, yi1 = [int(round(v)) for v in R]
     bg[max(0, yi0):max(0, min(H, yi1)), max(0, xi0):max(0, min(W, xi1))] = ink.rgb("#231a55").astype(np.float32)
-    cx, cy = x0 + 0.56 * w, y0 + 0.52 * h
-    page.disc(cx, cy, 0.46 * w, ink.rgb("#522372"))
-    page.disc(cx, cy, 0.30 * w, ink.rgb("#a5307f"))
-    page.disc(cx, cy, 0.17 * w, ink.rgb("#ff8f3a"))
-    page.disc(cx, cy, 0.085 * w, figure.LAMP)
-    lw = max(ink.MIN_W, 0.016 * w)
-    page.line(np.array([(cx, cy - 0.085 * w), (cx, y0 + 0.16 * h)]), lw, SPOT, 31, boil=0)
-    page.line(np.array([(x0 + 0.1 * w, y1), (x0 + 0.34 * w, y0 + 0.1 * h), (cx - 0.02 * w, y0 + 0.13 * h), (cx + 0.02 * w, y0 + 0.165 * h)]), lw * 2.2, SPOT, 32, boil=0, cyc=3)
-    t = np.linspace(0, 2 * math.pi, 60)
-    page.line(np.stack([cx + 0.085 * w * np.cos(t), cy + 0.085 * w * np.sin(t)], 1), lw, SPOT, 33, closed=True, boil=0, cyc=6)
-    for i in range(9):                                # short rays, drawn
-        a = 0.5 + i * 2 * math.pi / 9
-        page.line(np.array([(cx + 0.115 * w * math.cos(a), cy + 0.115 * w * math.sin(a)), (cx + (0.15 + 0.03 * (i % 2)) * w * math.cos(a), cy + (0.15 + 0.03 * (i % 2)) * w * math.sin(a))]),
-                  lw, SPOT, 40 + i, boil=0)
+    def band(ya, yb, col, wob, key):                    # flat bands of sky with a wandering upper edge
+        xs = np.linspace(x0 - 4, x1 + 4, 9)
+        top = [(x, y0 + ya * h + wob * h * math.sin(1.7 * i + key)) for i, x in enumerate(xs)]
+        page.fill(top + [(x1 + 4, y0 + yb * h), (x0 - 4, y0 + yb * h)], ink.rgb(col), seal=0)
+    band(0.34, 1.0, "#4a2070", 0.012, 1.0)
+    band(0.52, 1.0, "#8c2a62", 0.010, 2.0)
+    band(0.63, 1.0, "#f0703c", 0.006, 3.0)
+    band(0.68, 1.0, "#151a4a", 0.0, 4.0)                # the sea
+    lw = max(ink.MIN_W, 0.012 * w)
+    page.line(np.array([(x0, y0 + 0.68 * h), (x1, y0 + 0.68 * h)]), lw, SPOT, 30, boil=0, cyc=3)
+    # the ledge he stands on, a black wedge across the bottom, and one post at the left edge
+    page.fill([(x0 - 4, y0 + 0.86 * h), (x1 + 4, y0 + 0.92 * h), (x1 + 4, y1 + 4), (x0 - 4, y1 + 4)], SPOT, seal=0)
+    page.fill([(x0 - 4, y0 - 4), (x0 + 0.17 * w, y0 - 4), (x0 + 0.13 * w, y0 + 0.88 * h), (x0 - 4, y0 + 0.87 * h)], ink.rgb("#2c1d56"), seal=0)
+    page.line(np.array([(x0 + 0.17 * w, y0), (x0 + 0.13 * w, y0 + 0.88 * h)]), lw * 1.8, SPOT, 31, boil=0, cyc=3)
+    figure.walker(page, x0 + 0.60 * w, y0 + 0.905 * h, 0.62 * h, 0, facing=1, lamp_halo=None)
 
 
 TITLE_BOX = (1010.0, 110.0)
