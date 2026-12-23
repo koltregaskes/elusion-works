@@ -18,6 +18,20 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
   await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
   check('page runs in the requested mode', await page.evaluate(() => window.hypocentre.mode) === mode);
 
+  // Straight after load, before anything else has touched the table: scroll by a part of a row and count text bands.
+  if (!v.touch) {
+    const x0 = await page.evaluate(() => window.hypocentre.view.layout.desk.x + 40);
+    const y0 = await page.evaluate(x => { for (let y = 0; y < innerHeight; y++) { const e = document.elementFromPoint(x, y); if (e && e.closest('.row')) return y; } return -1; }, x0);
+    const cur = { x: x0, top: y0 + 60 }, rowH = 30;
+    await page.evaluate(() => { document.getElementById('scroller').scrollTop = 463; }); await settle(page);
+    // No row may be drawn twice (once as its own texture and once left behind in the table's texture): down the time
+    // column there must be one band of text per row height, not two.
+    const colShot = await page.screenshot({ clip: { x: cur.x - 26, y: cur.top - rowH * 2, width: 40, height: rowH * 8 } });
+    const bands = await page.evaluate(async d => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const p = g.getImageData(0, 0, c.width, c.height).data; let n = 0, inText = false, gap = 9; for (let y = 0; y < c.height; y++) { let lit = 0; for (let x = 0; x < c.width; x++) { const k = (y * c.width + x) * 4; if (p[k] + p[k + 1] + p[k + 2] > 330) lit++; } if (lit > 2) { if (!inText && gap > 2 * c.height / (i.naturalHeight || c.height) + 2) n++; inText = true; gap = 0; } else { inText = false; gap++; } } return n; }, colShot.toString('base64'));
+    check('each row is drawn once (no second copy left in the table texture)', bands >= 7 && bands <= 9, `${bands} text bands in 8 row heights`);
+    await page.evaluate(() => { document.getElementById('scroller').scrollTop = 0; }); await settle(page);
+  }
+
   // Arrow keys: the cursor row is visibly highlighted and focused, and in canvas mode moving it does not re-rasterise
   // the table (that cost 48 ms a key at 4x throttle before the highlight had its own layer).
   if (!v.touch) {

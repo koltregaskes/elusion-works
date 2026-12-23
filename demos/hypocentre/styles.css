@@ -139,3 +139,6 @@ kbd + kbd { margin-inline-start: 0; }
 .bar-cursor.is-focused { box-shadow: 0 0 0 1.5px var(--focus) inset; }
 [data-mode="canvas"] .scroller { scrollbar-width: none; }
 .thumb { position: absolute; inset: 0 auto auto 0; inline-size: 4px; block-size: 40px; border-radius: 2px; background: oklch(0.55 0.02 265 / 0.55); pointer-events: none; }
+/* Canvas mode: a row that is not drawable (beyond the margin around the list viewport) must not paint into the table's
+   own texture. It stays in the document, focusable and findable. */
+[data-mode="canvas"] #rows .row:not([drawable]) { opacity: 0; }
