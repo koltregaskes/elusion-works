@@ -138,6 +138,8 @@ void main() {
   float half_ = (vKind < 0.5 ? 1.15 : vKind < 1.5 ? 2.0 : 1.4) * uPxRatio * 0.5;
   float a = 1.0 - smoothstep(half_ - 0.5, half_ + 0.5, abs(vAcross) * 0.5);
   vec3 c; float alpha;
+  // A section is solid: no map line is drawn across the removed wedge, so nothing reads as lying inside the mantle.
+  if (vGhost > 0.5) discard;
   if (vKind < 0.5) { c = mix(vec3(0.016, 0.022, 0.030), vec3(0.56, 0.84, 0.92), vGhost); alpha = mix(0.80, 0.085, vGhost); }
   else if (vKind < 1.5) { c = vec3(1.00, 0.30, 0.56); alpha = mix(0.95, 0.42, vGhost); }
   else if (vKind < 2.5) { c = vec3(1.00, 0.70, 0.30); alpha = mix(0.80, 0.26, vGhost); }
@@ -188,7 +190,9 @@ void main() {
     float w = (vState > 0.5 ? 1.6 : 1.0) * uPxRatio;
     float ringA = (1.0 - smoothstep(edge - aa, edge, d)) * smoothstep(edge - w - aa, edge - w, d);
     float fillA = (1.0 - smoothstep(edge - aa, edge, d)) * 0.22;
-    alpha = max(ringA * mix(0.30, 1.0, vWeight), fillA * mix(0.5, 1.0, vWeight)) * mix(0.95, 0.16, vGhost);
+    // Over the removed wedge only the epicentre of a selected or pinned event is drawn (its stalk explains it).
+    if (vGhost > 0.5 && vState < 0.5) discard;
+    alpha = max(ringA * mix(0.30, 1.0, vWeight), fillA * mix(0.5, 1.0, vWeight)) * mix(0.95, 0.55, vGhost);
     o = vec4(mix(col, vec3(1.0), vState > 0.5 ? 0.5 : 0.1) * alpha, alpha);
   }
 }`;

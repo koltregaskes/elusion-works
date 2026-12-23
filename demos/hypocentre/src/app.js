@@ -387,7 +387,7 @@ function showScale() {
   const on = view.stretch.target > 0.5;
   scaleNote.setAttribute('aria-pressed', String(on));
   scaleNote.querySelector('b').textContent = on ? 'Depth stretched 3\u00d7' : 'True depth scale';
-  scaleNote.querySelector('span').textContent = on ? 'in the outer 700\u00a0km, where earthquakes are' : 'the outer 700\u00a0km is a thin rind';
+  scaleNote.querySelector('span').textContent = on ? 'Outer 700\u00a0km drawn 3\u00d7 deeper. That is where earthquakes happen.' : 'The outer 700\u00a0km is a thin rind at this scale.';
 }
 function toggleScale() { view.stretch.target = view.stretch.target > 0.5 ? 0 : 1; showScale(); invalidate(); }
 scaleNote.addEventListener('click', toggleScale); showScale();
