@@ -23,7 +23,7 @@ def horizon_y(cam):
     return ink.H / 2 + cam.shift[1] + cam.focal * math.tan(pitch)
 
 
-def gradient(cam, amount=1.0, base=None, stops=STOPS, yh=None, focal=None):
+def gradient(cam, amount=1.0, base=None, stops=STOPS, yh=None, focal=None, scale=1.0):
     """Sky image (H, W, 3) float32. amount blends from the flat base colour (0) to the full sky (1)."""
     H, W = ink.H, ink.W
     yh = horizon_y(cam) if yh is None else yh
@@ -41,8 +41,9 @@ def gradient(cam, amount=1.0, base=None, stops=STOPS, yh=None, focal=None):
     if base is not None and amount < 1.0:
         cols = [base + (c - base) * amount for c in cols]
     img = np.empty((H, W, 3), np.float64); img[:] = cols[0]
-    for b, edge in enumerate(BANDS):
-        amp = 0.04 + 0.012 * edge                                 # higher edges wander more, in degrees
+    for b, edge in enumerate(BANDS):                              # scale < 1: the same bands, pressed down towards the horizon,
+        amp = (0.04 + 0.012 * edge) * scale                       # so a sky can rise out of a line with its colours whole
+        edge = edge * scale
         wob = amp * (ink.vnoise(az * 9.0 + 3.1 * b, 4100 + b) + 0.5 * ink.vnoise(az * 31.0 + 1.7 * b, 4200 + b))
         t = np.clip((elev[:, None] - (edge + wob[None, :])) / dpp[:, None] + 0.5, 0.0, 1.0)[..., None]
         img = img * (1.0 - t) + np.asarray(cols[b + 1])[None, None, :] * t

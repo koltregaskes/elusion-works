@@ -417,8 +417,7 @@ def shot_world(page, bg, f):
     kf = seg(ff, T.FLOOD[0], T.FLOOD[1], "glide")
     if ff >= T.FLOOD[0]:
         k = max(kf, 1e-3)
-        stops = [(e_ * k, c) for e_, c in sky.STOPS]
-        bg[:] = sky.gradient(cw, stops=stops)
+        bg[:] = sky.gradient(cw, scale=k)             # the sky rises out of the line band by band; no colour ever fades
     else:
         bg[:] = NIGHT.astype(np.float32)
     if ff >= T.FLOOD[0]:
