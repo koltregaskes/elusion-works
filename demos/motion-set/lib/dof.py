@@ -51,25 +51,29 @@ def lens_blur(rgb, z, focus, fstop, lens_m, sensor_m, max_radius=110.0):
     cover = (~far).astype(np.float32)
     centres = bin_centres(float(np.abs(r).max()) + 0.01)
     mag = np.abs(r)
+    # soft binning: every pixel is shared between the two nearest blur sizes, so a surface that runs
+    # through many sizes changes smoothly instead of in steps
     idx = np.clip(np.searchsorted(centres, mag, side="right") - 1, 0, len(centres) - 1)
     nxt = np.clip(idx + 1, 0, len(centres) - 1)
-    choose_next = (mag - centres[idx]) > (centres[nxt] - mag)
-    idx = np.where(choose_next, nxt, idx)
+    span = np.maximum(centres[nxt] - centres[idx], 1e-6)
+    frac = np.clip((mag - centres[idx]) / span, 0, 1).astype(np.float32)
+    frac[nxt == idx] = 0.0
     # paint far to near: behind focus from the most blurred layer to the sharp one, then in front of focus outward
     order = [(-1, i) for i in range(len(centres) - 1, 0, -1)] + [(0, 0)] + [(1, i) for i in range(1, len(centres))]
     acc = np.zeros((h, w, 3), np.float32); acc_a = np.zeros((h, w), np.float32); sum_a = np.zeros((h, w), np.float32)
     pre = rgb.astype(np.float32) * cover[..., None]
     for side, i in order:
+        sgn = (r > 0) if side < 0 else (r < 0) if side > 0 else np.ones_like(far)
+        lo = (idx == i) & (sgn | (i == 0))
+        hi = (nxt == i) & (idx != i) & (sgn if side != 0 else np.zeros_like(far))
         if side == 0:
-            m = (idx == 0)
-        elif side < 0:
-            m = (idx == i) & (r > 0)
-        else:
-            m = (idx == i) & (r < 0)
-        m &= ~far
+            # the sharp layer also receives the fading share of pixels just either side of focus
+            lo = (idx == 0)
+        a = np.where(lo, 1.0 - frac, 0.0) + np.where(hi, frac, 0.0)
+        a = (a * (~far)).astype(np.float32)
+        m = a > 0
         if not m.any():
             continue
-        a = m.astype(np.float32)
         c = pre * a[..., None]
         # the lens is not perfectly corrected for colour: red focuses a touch wide, blue a touch tight,
         # which gives soft discs a faint warm edge behind focus, as on real glass
