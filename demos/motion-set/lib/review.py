@@ -163,15 +163,23 @@ def sheets(path, outdir, tag, crops=((0.5, 0.5),), worst=None):
     return made
 
 
-def verdicts(pic, aud, syn, is_clip=False):
+def verdicts(pic, aud, syn, is_clip=False, one_frame=None):
+    """one_frame: for a drawn film, (frames measured, faults found) from that film's own proven
+    one-frame fault scan. It then stands in for the two render-noise checks, which are tuned for
+    path-tracing noise and fire on a hard drawn line under a moving camera. Rendered films pass
+    nothing and are judged by the render-noise checks exactly as before."""
     F = FLOOR; v = {}
     v["resolution"] = pic["width"] >= F["min_width"] and pic["height"] >= F["min_height"]
     v["constant_frame_rate"] = bool(pic["constant_frame_rate"])
     v["no_black_frames"] = not pic["black_frames"]
     v["no_frozen_frames"] = not pic["identical_neighbour_frames"]
     v["no_global_flicker"] = pic.get("flicker_global_max", 1.0) <= F["flicker_global"]
-    v["no_pops"] = pic.get("pop_blocks", 1) <= F["pop_blocks_allowed"]
-    v["no_fireflies"] = pic["fireflies"] <= F["fireflies_allowed"]
+    if one_frame is None:
+        v["no_pops"] = pic.get("pop_blocks", 1) <= F["pop_blocks_allowed"]
+        v["no_fireflies"] = pic["fireflies"] <= F["fireflies_allowed"]
+    else:
+        measured, faults = one_frame
+        v["no_one_frame_faults"] = int(measured) > 0 and len(faults) == 0      # nothing measured is a fail
     v["audio_present"] = bool(aud.get("present"))
     if aud.get("present"):
         v["loudness"] = abs(aud["integrated_lufs"] - F["lufs_target"]) <= F["lufs_tolerance"]
@@ -185,13 +193,14 @@ def verdicts(pic, aud, syn, is_clip=False):
     return v
 
 
-def review(delivery, outdir, tag, mix_wav=None, transients_wav=None, cues_json=None, fps=24, crops=((0.5, 0.5),), allowed_black=()):
+def review(delivery, outdir, tag, mix_wav=None, transients_wav=None, cues_json=None, fps=24, crops=((0.5, 0.5),), allowed_black=(), one_frame=None):
     pic = picture_checks(delivery, allowed_black)
     aud = audio_checks(delivery)
     syn = sync_checks(delivery, mix_wav, transients_wav, cues_json, fps) if mix_wav else None
     imgs = sheets(delivery, outdir, tag, crops, worst=pic.get("pop_worst_frame"))
-    v = verdicts(pic, aud, syn)
-    rep = dict(file=os.path.basename(delivery), floor=FLOOR, picture=pic, audio=aud, sync=syn, verdicts=v,
+    v = verdicts(pic, aud, syn, one_frame=one_frame)
+    rep = dict(file=os.path.basename(delivery), floor=FLOOR, drawn_film=one_frame is not None,
+               one_frame=None if one_frame is None else dict(frames_measured=int(one_frame[0]), faults=list(one_frame[1])[:30]), picture=pic, audio=aud, sync=syn, verdicts=v,
                all_measured_checks_pass=all(v.values()), sheets=[os.path.basename(i) for i in imgs],
                note="Numbers only. Whether it looks or sounds good is not decided here.")
     json.dump(rep, open(os.path.join(outdir, tag + "-review.json"), "w"), indent=1)
