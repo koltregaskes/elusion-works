@@ -79,7 +79,44 @@
     o.handle.style.background = rgba(mix(255, 63, hov), mix(255, 224, hov), mix(255, 138, hov), mix(0.30, 1, hov));
   }
 
+
+  /* the Daily Brief wall panel */
+  const panel = document.getElementById('panel'), BR = C.brief_room;
+  panel.innerHTML = '<div class="pp"></div><div class="kick"><i></i><span>' + BR.kicker + '</span><span class="sep">/</span><span>' + BR.date + '</span></div><h1></h1><div class="rule" style="top:236px"></div>';
+  const ph1 = panel.querySelector('h1'), pitems = [];
+  BR.items.forEach((it, k) => {
+    const d = el('div', 'item'); d.style.top = (276 + k * 196) + 'px';
+    d.innerHTML = '<div class="n">' + it.n + '</div><div class="h"></div><div class="b"></div>';
+    panel.append(d); const r = el('div', 'rule'); r.style.cssText = `top:${276 + k * 196 + 168}px;right:520px`; panel.append(r);
+    pitems.push({ d, r, n: d.querySelector('.n'), h: d.querySelector('.h'), b: d.querySelector('.b'), it });
+  });
+  const side = el('div', 'side');
+  const stats = [['side_a', 'side_a_v'], ['side_b', 'side_b_v'], ['side_c', 'side_c_v']].map(([k, v]) => { const s = el('div', 'stat', '<div class="v">' + BR[v] + '</div><div class="k">' + BR[k] + '</div>'); s.style.marginBottom = '20px'; side.append(s); return s; });
+  panel.append(side);
+  const pfoot = el('div', 'foot', BR.foot); panel.append(pfoot);
+  /* whole glyphs only: the first n characters are shown, the rest keep their space but are not drawn */
+  function typed(node, text, p, caret) {
+    const n = Math.max(0, Math.min(text.length, Math.round(p * text.length)));
+    const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    node.innerHTML = esc(text.slice(0, n)) + (caret ? '<i class="caret"></i>' : '') + '<span class="gh">' + esc(text.slice(n)) + '</span>';
+  }
+  function renderPanel(P) {
+    P = P || {};
+    const one = v => v == null ? 1 : v;
+    typed(ph1, BR.title, one(P.title), P.caret === 'title');
+    pitems.forEach((o, k) => {
+      const s = (P.items && P.items[k]) || {};
+      o.n.style.opacity = one(s.n).toFixed(4); o.r.style.opacity = one(s.n).toFixed(4);
+      typed(o.h, o.it.head, one(s.head), P.caret === 'h' + k);
+      typed(o.b, o.it.body, one(s.body), P.caret === 'b' + k);
+    });
+    stats.forEach((s, k) => { const a = one(P.stats && P.stats[k]); s.style.opacity = a.toFixed(4); s.style.transform = `translateY(${((1 - a) * 16).toFixed(3)}px)`; });
+    pfoot.style.opacity = one(P.foot).toFixed(4);
+  }
+
   window.render = function (s) {
+    if (s.layer === 'panel') { stage.style.display = 'none'; over.style.display = 'none'; panel.style.display = 'block'; document.documentElement.style.background = '#14171a'; renderPanel(s.panel); return; }
+    panel.style.display = 'none';
     const layer = s.layer || 'all';
     const wall = s.wall || { s: 1, tx: 0, ty: 0 };
     stage.style.transform = `translate(${wall.tx}px,${wall.ty}px) scale(${wall.s})`;
