@@ -570,10 +570,7 @@ def draw_frame(f, scale=1.0):
         a = fade(f, 60, T.UNROLL[0] - 4, 20, 10) if view.s == 1 else fade(f, T.UNROLL[1] + 2, fa - 2, 12, 10)
         txt = pn + ", centred %d\u00b0E %d\u00b0N" % (round(view.lon0), round(view.lat0))
         if abs(view.lon0 - REST["lon0"]) < 1e-9 or view.s != 1:
-            if view.s == 1:
-                L.draw(c, log, "projection", "italic", txt, 20, INSET["x"] - 16, 1034, INK["sepia_hi"], a, align="right")
-            else:
-                L.draw(c, log, "projection", "italic", txt, 20, view.cx, yb, INK["sepia_hi"], a, align="centre")
+            L.draw(c, log, "projection", "italic", txt, 20, W - 72, 86, INK["sepia_hi"], a, align="right")
 
     # ---- the plate's neatline: a fine rule inside a firmer one
     nl = seg(f, 4, 44, "glide")
@@ -696,7 +693,8 @@ INSET_LABEL = {"ISR": (-12, -14, "centre"), "PSE": (6, 26, "left"), "IRQ": (0, 2
 def inset_ground(scale):
     k = ("inset", scale)
     if k not in _static:
-        _static[k] = map_ground(IV, scale, (INSET["x"], INSET["y"], INSET["x"] + INSET["w"], INSET["y"] + INSET["h"]))
+        col, a, o = map_ground(IV, scale, (INSET["x"], INSET["y"], INSET["x"] + INSET["w"], INSET["y"] + INSET["h"]))
+        _static[k] = (col, np.ones_like(a), o)          # the inset shows no edge of the world: its ground is whole
     return _static[k]
 
 
