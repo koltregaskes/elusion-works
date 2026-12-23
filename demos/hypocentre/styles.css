@@ -206,5 +206,5 @@ kbd + kbd { margin-inline-start: 0; }
 @media (pointer: coarse), (max-width: 760px) { .pal-close { display: inline-block; } .pal-keys { visibility: hidden; } }
 .pal-back { background: oklch(0.08 0.02 265 / 0.74); }
 /* The list fades out at its foot, so a row cut by the edge reads as more below, and the last row can scroll clear of the fade. */
-.pal-list { padding-block-end: 26px; mask-image: linear-gradient(#000 calc(100% - 30px), transparent); -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+.pal-list { padding-block-end: 26px; mask-image: linear-gradient(oklch(0 0 0) calc(100% - 30px), transparent); -webkit-mask-image: linear-gradient(oklch(0 0 0) calc(100% - 30px), transparent); }
 .pal-keys { display: flex; align-items: center; gap: 5px; } .pal-keys span { margin-inline-end: 9px; } .pal-keys kbd { margin: 0; }

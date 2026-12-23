@@ -31,7 +31,7 @@ and putting the live table row itself at that depth is something a page could no
 Run everything from the repository root:
 
 ```
-node demos/hypocentre/tools/test-signature.mjs      # 182 checks: 2 modes x 3 viewports
+node demos/hypocentre/tools/test-signature.mjs      # 188 checks: 2 modes x 3 viewports
 node demos/hypocentre/tools/lint-craft.mjs          # 21 static craft rules
 node demos/hypocentre/tools/capture.mjs             # stills and H.264 recordings at 1440 and 390 wide, both modes
 node demos/hypocentre/tools/measure-load.mjs        # download size, LCP and CLS on a throttled phone profile
@@ -139,7 +139,7 @@ side-by-side review on a real machine.
 
 | Target | State on this branch |
 | --- | --- |
-| Same node, hit-testable, focusable, found by find; proved by a test | Met: 182 of 182 checks |
+| Same node, hit-testable, focusable, found by find; proved by a test | Met: 188 of 188 checks |
 | Fallback offers every function, proved by the same test | Met: every check runs in both modes |
 | No frame longer than 50 ms while turning or zooming; INP at most 50 ms at 4x CPU throttle | Not met on the software renderer used here, and not checked on real hardware. Time to next paint, worst case: 152 to 280 ms at 4x CPU, 96 to 184 ms at 1x. The page's own script in those interactions: 24 to 54 ms at 4x, 5 to 13 ms at 1x; a paint callback runs for 2 to 6 ms. The rest is the software renderer producing the frame (48 to 87 ms between frames at a third of full resolution). Frames while moving: median 33 to 50 ms, worst 67 to 83 ms |
 | Keyboard-complete with a command palette | Met: table navigation, send, recall, cut, scale, zoom, turning the Earth (Shift with an arrow) and a palette on Ctrl K or / |

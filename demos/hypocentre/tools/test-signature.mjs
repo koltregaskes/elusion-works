@@ -1,5 +1,6 @@
 // Signature tests: a table row sent to its depth is the same live element, wherever it is drawn.
 //   node demos/hypocentre/tools/test-signature.mjs
+//   ONLY='canvas 1440x900@1' node demos/hypocentre/tools/test-signature.mjs   (one mode and viewport)
 // Every check runs twice with identical assertions: once with the row drawn inside the WebGL canvas
 // (HTML-in-Canvas) and once with that feature switched off (?hic=0), where the row is an ordinary element
 // placed over the scene. Exit code is non-zero if any check fails.
@@ -11,6 +12,7 @@ const VIEWS = [{ w: 1440, h: 900, dpr: 1 }, { w: 1440, h: 900, dpr: 2 }, { w: 39
 
 for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
   const label = `${mode} ${v.w}x${v.h}@${v.dpr}`;
+  if (process.env.ONLY && !label.includes(process.env.ONLY)) continue; // ONLY='canvas 1440x900@1' runs one mode and viewport while working on a check
   const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, deviceScaleFactor: v.dpr, hasTouch: !!v.touch, isMobile: !!v.touch });
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -92,6 +94,37 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     const o2 = await p4.evaluate(() => ({ state: document.documentElement.dataset.state, rows: window.hypocentre.rows.length }));
     check('offline is named as such, and the list loads by itself when the connection returns', o1.state === 'offline' && /offline/.test(o1.title) && o2.state === 'ready' && o2.rows > 100, JSON.stringify({ o1, o2 }));
     await c4.close();
+  }
+
+  // Section labels. Each shown label must lie wholly inside the layer it names, on the lit face, and clear of the table,
+  // of every card (one that shows faintly through rock included) and of every other label. Checked from the page's own
+  // boxes and a ray cast per corner, in four views.
+  {
+    const audit = () => page.evaluate(() => { const h = window.hypocentre, sc = h.scene, bad = []; let shown = 0;
+      const rad = (x, y) => { const { ro, rd } = sc.ray(x, y), t = -ro[2] / rd[2]; return Math.hypot(ro[0] + rd[0] * t, ro[1] + rd[1] * t); };
+      const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const fold = sc.project([0, 0, 0]).x, desk = document.getElementById('desk').getBoundingClientRect();
+      const cards = [...h.pinned.values()].filter(p => !p.away).map(p => p.el.getBoundingClientRect()), boxes = [];
+      for (const l of h.labels) { if (!l.shown || l.el.hidden) continue; shown++; const r = l.el.getBoundingClientRect(), name = l.el.textContent.slice(0, 14);
+        const lo = sc.radius(l.band[1]), hi = sc.radius(l.band[0]);
+        for (const [x, y] of [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]]) { const q = rad(x, y); if ((l.band[1] < 6371 && q < lo) || q > hi) { bad.push(`${name}: a corner is outside its layer`); break; } }
+        if (r.left < fold) bad.push(`${name}: left of the fold`);
+        if (hit(r, desk)) bad.push(`${name}: over the table`);
+        if (cards.some(c => hit(r, c))) bad.push(`${name}: over a card`);
+        if (boxes.some(b => hit(r, b))) bad.push(`${name}: over another label`);
+        boxes.push(r); }
+      return { shown, bad }; });
+    const views = [], faults = [];
+    const look = async name => { await settle(page); const a = await audit(); views.push(`${name} ${a.shown}`); for (const b of a.bad) faults.push(`${name}: ${b}`); return a; };
+    const first = await look('at rest');
+    const deepest = await page.evaluate(() => { const h = window.hypocentre; let k = 0; for (let i = 1; i < h.store.n; i++) if (h.store.depth[i] > h.store.depth[k]) k = i; h.pull(k); return k; });
+    await look('one card');
+    await page.evaluate(() => { const h = window.hypocentre; let k = -1; for (let i = 0; i < h.store.n; i++) if (!h.pinned.has(i) && h.store.depth[i] > 90 && (k < 0 || h.store.mag[i] > h.store.mag[k])) k = i; if (k >= 0) h.pull(k); });
+    await look('two cards');
+    await page.keyboard.press('Shift+ArrowLeft'); await look('turned');
+    await page.keyboard.press('='); await page.keyboard.press('='); await look('zoomed');
+    check('every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels', faults.length === 0 && (v.w < 600 || first.shown >= 5), `${views.join(', ')}; ${faults.slice(0, 6).join('; ')}`);
+    await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
   }
 
   // A mark is whole or absent. One surface ring is shown alone, then hidden; the pixels that changed are the ring. Each

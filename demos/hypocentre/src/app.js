@@ -435,7 +435,7 @@ function paint(changed) {
     // A card whose hypocentre has left the globe's part of the screen (zoomed past it, or under the table) is put away
     // until it returns; a card whose hypocentre is behind rock is hidden by that rock.
     const a = scene.project(world), away = r.t > 0.98 && (a.x < -8 || a.x > view.w + 8 || a.y < -8 || a.y > view.h + 8 || (a.x > L.x && a.x < L.x + L.w && a.y > L.y && a.y < L.y + L.h));
-    p.hidden = away || (r.t > 0.98 && occluded(scene.cam.eye, world, view.cut));
+    p.away = away; p.hidden = away || (r.t > 0.98 && occluded(scene.cam.eye, world, view.cut));
     if (HIC) {
       const tex = tiles[p.i] && tiles[p.i].tex;
       if (tex && !away) scene.drawHtml(tex, r, { planeZ: p.hidden && view.cut ? world[2] : null }); // whole while its hypocentre is in view; rock hides it only once the hypocentre itself is behind rock
@@ -445,7 +445,8 @@ function paint(changed) {
     }
   }
   // Labels: in rank order, a label is shown only if it clears every label already placed, every card and the table.
-  const placed = [L]; for (const p of pinned.values()) if (p.rect && !p.hidden) placed.push(p.rect);
+  // A card behind rock still shows faintly through it, so labels keep clear of that one too.
+  const placed = [L]; for (const p of pinned.values()) if (p.rect && !p.away) placed.push(p.rect);
   for (const l of labels) {
     const fits = q => q.w > 0 && q.x > 0 && q.y > 0 && q.x + q.w < view.w && q.y + q.h < view.h && inBand(l, q) && !placed.some(o => overlap(q, o));
     // A label keeps the bearing it has while that still fits, so it does not hop about as the view moves.
@@ -622,5 +623,5 @@ async function loadFeed() {
 stateEl.querySelector('button').addEventListener('click', loadFeed);
 addEventListener('online', () => { if (document.documentElement.dataset.state === 'offline') loadFeed(); });
 // A small surface for tests and the capture harness; not used by the page itself.
-window.hypocentre = { perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || warming || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+window.hypocentre = { perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || warming || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });
