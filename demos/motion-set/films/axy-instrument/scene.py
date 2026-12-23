@@ -115,9 +115,9 @@ def knurl_ring(name, z0, z1, r0, height, around, parent=None, top=0.22):
             # no two teeth are alike: height, crown size and crown position all vary a little,
             # the way a rolled knurl tears and burrs the metal
             tp = top * rnd.uniform(0.55, 1.25)
-            hh = height * rnd.uniform(0.90, 1.0)
+            hh = height * rnd.uniform(0.84, 1.0)
             ji = rnd.uniform(-0.07, 0.07); jj = rnd.uniform(-0.07, 0.07)
-            tilt = [rnd.uniform(-0.035, 0.035) for _ in range(4)]
+            tilt = [rnd.uniform(-0.05, 0.05) for _ in range(4)]
             mids = []
             for ring, (scale, drop) in enumerate(((min(0.92, tp * 2.1), 0.085), (tp, 0.0))):
                 for q, (ci, cj) in enumerate(cs):
@@ -150,6 +150,31 @@ def glass_element(name, zc, radius, r1, r2, edge, parent=None, segs=128, n=28):
         rr = radius * k / n
         prof.append((zc - edge / 2 - sag2 + (r2 - math.sqrt(r2 * r2 - rr * rr)), rr))
     return lathe(name, prof, segs=segs, parent=parent, sharp_deg=50.0)
+
+
+def lens_element(name, zf, radius, R1, R2, ct, mats, parent=None, segs=128, n=28):
+    """One glass element. zf is the front vertex (mm), ct the centre thickness. R1 and R2 are the
+    radii of curvature of the front and back surfaces: positive bulges outward, negative is hollow.
+    mats: front coating, back coating, blackened ground edge."""
+    def sag(R, rr):
+        return (abs(R) - math.sqrt(R * R - rr * rr)) * (1.0 if R > 0 else -1.0)
+    front = lambda rr: zf - sag(R1, rr)
+    back = lambda rr: zf - ct + sag(R2, rr)
+    if front(radius) - back(radius) < 0.4:
+        raise ValueError("%s: edge thickness %.2f mm" % (name, front(radius) - back(radius)))
+    prof = [(front(radius * k / n), radius * k / n) for k in range(n + 1)]
+    prof += [(back(radius * k / n), radius * k / n) for k in range(n, -1, -1)]
+    ob = lathe(name, prof, segs=segs, parent=parent, sharp_deg=50.0)
+    for m in mats:
+        ob.data.materials.append(m)
+    for poly in ob.data.polygons:
+        c = poly.center
+        rr, z = math.hypot(c.x, c.y) / MM, c.z / MM
+        if rr > radius * (1.0 - 0.25 / n):
+            poly.material_index = 2
+        else:
+            poly.material_index = 0 if abs(z - front(min(rr, radius))) < abs(z - back(min(rr, radius))) else 1
+    return ob
 
 
 def text_mesh(body, size_mm, spacing=1.0, align="CENTER"):
@@ -332,7 +357,23 @@ def metal(name, color, rough=0.2, aniso=0.55, turn=1.0, smudge=0.12, scratch=1.0
         rr = N(nt, "ShaderNodeMapRange"); rr.inputs["To Min"].default_value = 0.30; rr.inputs["To Max"].default_value = -0.07
         L.new(gc.outputs[0], rr.inputs["Value"])
         ra = N(nt, "ShaderNodeMath", operation="ADD", use_clamp=True); L.new(add2.outputs[0], ra.inputs[0]); L.new(rr.outputs[0], ra.inputs[1])
-        L.new(ra.outputs[0], b.inputs["Roughness"])
+        # rolled metal is torn, not cut: fine pitting and burr over every facet, and no two teeth
+        # carry the same polish
+        bev = N(nt, "ShaderNodeBevel"); bev.samples = 4; bev.inputs["Radius"].default_value = 0.00004
+        L.new(bev.outputs["Normal"], bump.inputs["Normal"])      # every cut edge is slightly rolled over
+        pit = N(nt, "ShaderNodeTexNoise"); pit.inputs["Scale"].default_value = 11000.0
+        pit.inputs["Detail"].default_value = 5.0; pit.inputs["Roughness"].default_value = 0.7
+        L.new(obj, pit.inputs["Vector"])
+        pb = N(nt, "ShaderNodeBump"); pb.inputs["Strength"].default_value = 0.5; pb.inputs["Distance"].default_value = 0.00002
+        L.new(pit.outputs["Fac"], pb.inputs["Height"]); L.new(bump.outputs[0], pb.inputs["Normal"])
+        L.new(pb.outputs[0], b.inputs["Normal"])
+        cell = N(nt, "ShaderNodeTexVoronoi"); cell.inputs["Scale"].default_value = 1500.0
+        L.new(obj, cell.inputs["Vector"])
+        cr = N(nt, "ShaderNodeMapRange"); cr.inputs["To Min"].default_value = -0.06; cr.inputs["To Max"].default_value = 0.10
+        sepc = N(nt, "ShaderNodeSeparateColor"); L.new(cell.outputs["Color"], sepc.inputs[0])
+        L.new(sepc.outputs[0], cr.inputs["Value"])
+        ra2 = N(nt, "ShaderNodeMath", operation="ADD", use_clamp=True); L.new(ra.outputs[0], ra2.inputs[0]); L.new(cr.outputs[0], ra2.inputs[1])
+        L.new(ra2.outputs[0], b.inputs["Roughness"])
     return m
 
 
@@ -348,10 +389,10 @@ def enamel(name, color, seed=0.0):
     mp = N(nt, "ShaderNodeMapping"); mp.inputs["Location"].default_value = (seed, 0, seed * 0.3)
     L.new(obj, mp.inputs[0])
     # orange peel on the coat normal
-    op = N(nt, "ShaderNodeTexNoise"); op.inputs["Scale"].default_value = 1500.0
+    op = N(nt, "ShaderNodeTexNoise"); op.inputs["Scale"].default_value = 3200.0
     op.inputs["Detail"].default_value = 1.0
     L.new(mp.outputs[0], op.inputs["Vector"])
-    bump = N(nt, "ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.035
+    bump = N(nt, "ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.05
     bump.inputs["Distance"].default_value = 0.00004
     L.new(op.outputs["Fac"], bump.inputs["Height"]); L.new(bump.outputs[0], b.inputs["Coat Normal"])
     # wipe marks and smudges in the coat roughness
@@ -362,9 +403,9 @@ def enamel(name, color, seed=0.0):
     sm = N(nt, "ShaderNodeTexNoise"); sm.inputs["Scale"].default_value = 80.0; sm.inputs["Detail"].default_value = 5.0
     L.new(mp.outputs[0], sm.inputs["Vector"])
     smr = N(nt, "ShaderNodeMapRange"); smr.inputs["From Min"].default_value = 0.5; smr.inputs["From Max"].default_value = 0.75
-    smr.inputs["To Max"].default_value = 0.16
+    smr.inputs["To Max"].default_value = 0.11
     L.new(sm.outputs["Fac"], smr.inputs["Value"])
-    wr = N(nt, "ShaderNodeMapRange"); wr.inputs["To Min"].default_value = 0.035; wr.inputs["To Max"].default_value = 0.11
+    wr = N(nt, "ShaderNodeMapRange"); wr.inputs["To Min"].default_value = 0.018; wr.inputs["To Max"].default_value = 0.055
     L.new(wn.outputs["Fac"], wr.inputs["Value"])
     add = N(nt, "ShaderNodeMath", operation="ADD"); L.new(wr.outputs[0], add.inputs[0]); L.new(smr.outputs[0], add.inputs[1])
     L.new(add.outputs[0], b.inputs["Coat Roughness"])
@@ -374,18 +415,32 @@ def enamel(name, color, seed=0.0):
     mix = N(nt, "ShaderNodeMix", data_type="RGBA")
     mix.inputs[6].default_value = (color[0] * 0.8, color[1] * 0.7, color[2] * 0.7, 1)
     mix.inputs[7].default_value = (color[0] * 1.18, color[1] * 1.1, color[2] * 1.1, 1)
-    L.new(pv.outputs["Fac"], mix.inputs[0]); L.new(mix.outputs[2], b.inputs["Base Color"])
+    L.new(pv.outputs["Fac"], mix.inputs[0])
+    # edge wear: where the form is sharp the enamel has rubbed through to the brass underneath
+    geo = N(nt, "ShaderNodeNewGeometry")
+    en = N(nt, "ShaderNodeTexNoise"); en.inputs["Scale"].default_value = 900.0; en.inputs["Detail"].default_value = 6.0
+    L.new(mp.outputs[0], en.inputs["Vector"])
+    pr = N(nt, "ShaderNodeMapRange"); pr.inputs["From Min"].default_value = 0.53; pr.inputs["From Max"].default_value = 0.60
+    L.new(geo.outputs["Pointiness"], pr.inputs["Value"])
+    er = N(nt, "ShaderNodeMapRange"); er.inputs["From Min"].default_value = 0.42; er.inputs["From Max"].default_value = 0.62
+    L.new(en.outputs["Fac"], er.inputs["Value"])
+    wearm = N(nt, "ShaderNodeMath", operation="MULTIPLY"); L.new(pr.outputs[0], wearm.inputs[0]); L.new(er.outputs[0], wearm.inputs[1])
+    wmix = N(nt, "ShaderNodeMix", data_type="RGBA"); wmix.inputs[7].default_value = (0.80, 0.53, 0.20, 1)
+    L.new(wearm.outputs[0], wmix.inputs[0]); L.new(mix.outputs[2], wmix.inputs[6]); L.new(wmix.outputs[2], b.inputs["Base Color"])
+    L.new(wearm.outputs[0], b.inputs["Metallic"])
+    inv = N(nt, "ShaderNodeMath", operation="SUBTRACT"); inv.inputs[0].default_value = 1.0; L.new(wearm.outputs[0], inv.inputs[1])
+    L.new(inv.outputs[0], b.inputs["Coat Weight"])
     return m
 
 
-def glass(name):
+def glass(name, film=310.0, ior=1.62, film_ior=1.38):
     m, nt, b, out = new_mat(name)
     L = nt.links
     b.inputs["Base Color"].default_value = (1, 1, 1, 1)
     b.inputs["Transmission Weight"].default_value = 1.0
-    b.inputs["IOR"].default_value = 1.62
-    b.inputs["Thin Film Thickness"].default_value = 310.0     # nanometres: a coating that returns magenta and green
-    b.inputs["Thin Film IOR"].default_value = 1.38
+    b.inputs["IOR"].default_value = ior
+    b.inputs["Thin Film Thickness"].default_value = film     # nanometres: a coating that returns magenta and green
+    b.inputs["Thin Film IOR"].default_value = film_ior
     # roughness: clean glass with faint wipe haze
     tc = N(nt, "ShaderNodeTexCoord")
     sm = N(nt, "ShaderNodeTexNoise"); sm.inputs["Scale"].default_value = 60.0; sm.inputs["Detail"].default_value = 5.0
@@ -411,7 +466,7 @@ def paint(name, color, rough=0.5):
     return m
 
 
-def softbox_mat(name, strength, color=(1, 1, 1), edge=0.35, grid=0.0, round_=False):
+def softbox_mat(name, strength, color=(1, 1, 1), edge=0.35, grid=0.0, round_=False, core=1.0):
     """Emissive panel with a hot centre and feathered edges, like diffusion over a strip bank."""
     m, nt, b, out = new_mat(name)
     nt.nodes.remove(b)
@@ -437,6 +492,14 @@ def softbox_mat(name, strength, color=(1, 1, 1), edge=0.35, grid=0.0, round_=Fal
     else:
         fx = feather(sep.outputs["X"], edge); fy = feather(sep.outputs["Y"], min(0.5, edge * 0.5))
         mul = N(nt, "ShaderNodeMath", operation="MULTIPLY"); L.new(fx, mul.inputs[0]); L.new(fy, mul.inputs[1])
+        if core < 1.0:
+            # diffusion is never even: a hot centre falling away to `core` of its level at the frame
+            gx = feather(sep.outputs["X"], 0.5); gy = feather(sep.outputs["Y"], 0.5)
+            g = N(nt, "ShaderNodeMath", operation="MULTIPLY"); L.new(gx, g.inputs[0]); L.new(gy, g.inputs[1])
+            gm = N(nt, "ShaderNodeMath", operation="MULTIPLY_ADD"); L.new(g.outputs[0], gm.inputs[0])
+            gm.inputs[1].default_value = 1.0 - core; gm.inputs[2].default_value = core
+            m2 = N(nt, "ShaderNodeMath", operation="MULTIPLY"); L.new(mul.outputs[0], m2.inputs[0]); L.new(gm.outputs[0], m2.inputs[1])
+            mul = m2
     pw = N(nt, "ShaderNodeMath", operation="MULTIPLY"); L.new(mul.outputs[0], pw.inputs[0]); pw.inputs[1].default_value = strength
     em = N(nt, "ShaderNodeEmission"); em.inputs["Color"].default_value = (*color, 1)
     L.new(pw.outputs[0], em.inputs["Strength"])
@@ -446,16 +509,26 @@ def softbox_mat(name, strength, color=(1, 1, 1), edge=0.35, grid=0.0, round_=Fal
 
 # ----------------------------------------------------------------------------- build
 PARTS = {}
+FLOOR = True
 
 
 def build_lens(rig):
     brass = metal("brass", (0.79, 0.52, 0.19), rough=0.20, seed=1.3)
     brass_knurl = metal("brass_knurl", (0.82, 0.52, 0.18), rough=0.26, aniso=0.0, turn=0.5, smudge=0.22, seed=4.1, wear=(0.03275, 0.03322))
     brass_bright = metal("brass_bright", (0.80, 0.53, 0.20), rough=0.21, aniso=0.8, turn=1.6, smudge=0.10, seed=2.2)
-    blued = metal("blued_steel", (0.16, 0.18, 0.24), rough=0.26, aniso=0.3, smudge=0.05, seed=7.7)
+    blued = metal("blued_steel", (0.26, 0.30, 0.42), rough=0.30, aniso=0.3, smudge=0.05, seed=7.7)
     black = metal("black_anodised", (0.012, 0.012, 0.014), rough=0.46, aniso=0.2, smudge=0.05, seed=9.1)
     ox = enamel("oxblood", (0.085, 0.004, 0.009), seed=3.3)
     gl = glass("glass")
+    # coatings: each surface returns its own colour, as on a real multi-coated lens
+    coat = {k: glass("coat_%s" % k, film=v, film_ior=1.70) for k, v in
+            (("amber", 240.0), ("magenta", 310.0), ("green", 350.0), ("gold", 420.0), ("violet", 520.0), ("cyan", 600.0))}
+    edge_black = paint("ground_edge", (0.008, 0.008, 0.008), 0.7)
+    # iris blades: blued spring steel, brushed along each blade. Three finishes in rotation and a
+    # few degrees of lean, so each blade takes the light differently and the fan reads through the glass
+    blade_mats = [metal("blade_%d" % i, c, rough=r, aniso=0.6, turn=1.4, smudge=0.06, seed=11.0 + i)
+                  for i, (c, r) in enumerate((((0.20, 0.23, 0.33), 0.30), ((0.16, 0.18, 0.27), 0.38), ((0.24, 0.26, 0.34), 0.34)))]
+    brass_shoulder = metal("brass_shoulder", (0.78, 0.51, 0.19), rough=0.36, aniso=0.9, turn=2.2, smudge=0.14, seed=5.5)
     cream = paint("cream_paint", (0.82, 0.74, 0.58), 0.45)
     ink = paint("black_fill", (0.01, 0.01, 0.01), 0.5)
     brass_fill = paint("gold_fill", (0.80, 0.50, 0.16), 0.38)
@@ -480,7 +553,10 @@ def build_lens(rig):
     add(lathe("mount_lugs", [(-2.4, 18.6), (-2.4, 20.2), (0.05, 20.2), (0.05, 18.6)], segs=240, parent=p, radial=lug, sharp_deg=25), brass_bright)
     add(lathe("inner_barrel", fillet([(0.5, 17.5), (0.5, 19.1), (69, 21.0), (69, 19.6)], 0.1), parent=p,
               radial=lambda th, z, r: (0.35 * (1 if (z * 1.3) % 1.0 < 0.5 else 0) if r < 19.9 and 1 < z < 68 else 0.0)), black)
-    add(glass_element("rear_glass", 9.0, 15.5, 38.0, 60.0, 2.2, parent=p), gl)
+    lens_element("rear_glass", 13.4, 15.5, 38.0, 60.0, 7.6, (coat["green"], coat["magenta"], edge_black), parent=p)
+    lens_element("fifth_glass", 25.6, 15.5, -60.0, 24.0, 6.0, (coat["amber"], coat["violet"], edge_black), parent=p)
+    lens_element("fourth_glass", 28.5, 14.5, -17.0, 40.0, 2.0, (coat["cyan"], coat["gold"], edge_black), parent=p)
+    add(lathe("rear_spacer", fillet([(19.0, 15.6), (19.0, 17.8), (36.2, 17.8), (36.2, 14.6), (35.6, 14.6), (35.6, 15.6)], 0.1), parent=p), black)
     add(lathe("rear_retainer", fillet([(6.5, 15.2), (6.5, 17.6), (11.5, 17.6), (11.5, 15.2)], 0.15), parent=p), black)
 
     # rear barrel: oxblood, carries the index mark
@@ -537,15 +613,15 @@ def build_lens(rig):
         faces.append(tuple(range(len(verts))))
         bl = mesh_object("blade_%d" % k, verts, faces, None)
         bl.parent = piv
-        bl.rotation_euler = (math.radians(1.2), 0, 0)
-        add(bl, blued)
+        bl.rotation_euler = (math.radians(3.4), 0, math.radians(0.0))
+        add(bl, blade_mats[k % 3])
         blades.append(bl)
     PARTS["_blades"] = blades
 
     # focus ring: brass, diamond knurl between polished shoulders
     p = part("focus_ring")
     add(lathe("focus_ring", fillet([(40.0, 23), (40.0, 32.2), (40.6, 33.1), (42.4, 33.1), (42.4, 32.72), (55.6, 32.72), (55.6, 33.1), (57.4, 33.1), (58.0, 32.2), (58.0, 23)], 0.2),
-              segs=360, parent=p), brass_bright)
+              segs=360, parent=p), brass_shoulder)
     add(knurl_ring("focus_knurl", 42.4, 55.6, 32.7, 0.52, 190, parent=p), brass_knurl)
 
     # front barrel: oxblood, distance scale in cream
@@ -557,8 +633,10 @@ def build_lens(rig):
 
     # front group: element, black name ring with brass-filled lettering
     p = part("front_glass")
-    add(glass_element("front_glass", 66.2, 21.4, 46.0, 95.0, 2.4, parent=p), gl)
-    add(glass_element("second_glass", 56.0, 19.0, 70.0, 34.0, 2.0, parent=p), gl)
+    lens_element("front_glass", 72.6, 21.4, 46.0, -120.0, 6.0, (coat["magenta"], coat["green"], edge_black), parent=p)
+    lens_element("second_glass", 65.6, 18.5, 30.0, -48.0, 5.5, (coat["amber"], coat["cyan"], edge_black), parent=p)
+    lens_element("third_glass", 59.4, 15.0, 36.0, -17.5, 2.5, (coat["violet"], coat["gold"], edge_black), parent=p)
+    add(lathe("front_spacer", fillet([(48.6, 15.1), (48.6, 18.6), (56.2, 18.6), (49.4, 15.1)], 0.08), parent=p), black)
     add(lathe("name_ring", fillet([(64.0, 21.2), (64.0, 29.6), (70.9, 29.6), (71.5, 28.9), (71.5, 21.2)], 0.12), parent=p), black)
     text_on_face("name_text", "AXY LUSION", 2.4, 23.8, 71.52, math.pi, p, brass_fill, spacing=1.4)
     text_on_face("spec_text", "1:1.4  f=50mm", 1.9, 24.1, 71.52, 0.0, p, cream, spacing=1.2)
@@ -604,6 +682,10 @@ def build_lens(rig):
             if prev:
                 df.append((prev[0], prev[1], pts[1], pts[0]))
             prev = pts
+    if os.environ.get("AXY_DEBUG_NO_GLASS"):         # look-development aid: see the mechanism without the elements
+        for ob in bpy.data.objects:
+            if ob.name.endswith("_glass"):
+                ob.hide_render = True
     dust = mesh_object("dust", dv, df, rig, sharp_deg=180)
     dm = paint("dust", (0.55, 0.52, 0.48), 0.9)
     dust.data.materials.append(dm)
@@ -669,7 +751,7 @@ def aperture_at(frame):
     a, b = T.IRIS_CLOSE
     if frame < a:
         return 17.5
-    return E.lerp(17.5, 3.2, E.seg(frame, a, b, "glide"))
+    return E.lerp(17.5, 6.0, E.seg(frame, a, b, "glide"))
 
 
 # camera and light choreography per shot --------------------------------------
@@ -702,7 +784,9 @@ def shot_state(frame):
         lights["fill_gain"] = 0.02 + 0.30 * s
         lights["top_gain"] = 0.02 + 0.33 * s
         lights["front_gain"] = 0.0
-        lights["cool_gain"] = 0.03 + 0.32 * s
+        lights["cool_gain"] = 0.05 + 0.75 * s
+        lights["card_gain"] = 0.25 + 0.75 * up
+        lights["card_loc"] = Vector((ox + 0.10, -0.42, 0.02)); lights["card_aim"] = Vector((ox + 0.049, 0, 0.03))
         lights["cool_loc"] = Vector((ox - 0.16, -0.10, 0.20)); lights["cool_aim"] = Vector((ox + 0.049, 0, 0.03))
     elif name == "hero":
         d = E.ease("ritardando", u)
@@ -718,11 +802,15 @@ def shot_state(frame):
         lights["key_loc"] = Vector((kx, -0.10, 0.30))
         lights["key_aim"] = Vector((kx * 0.55 + 0.02, 0.0, 0.0))
         lights["key_gain"] = 1.5
-        lights["rim_gain"] = 2.4
+        lights["rim_gain"] = 1.6
+        # back kicker: a thin warm line along the top of the rear barrel, so it leaves the dark
+        lights["kick_loc"] = Vector((-0.80, 0.45, 0.30)); lights["kick_aim"] = Vector((0.0, 0.0, 0.0)); lights["kick_gain"] = 0.55
         lights["fill_gain"] = 2.2
         lights["top_gain"] = 1.3
         lights["front_gain"] = 2.0
-        lights["cool_gain"] = 0.8
+        lights["cool_gain"] = 0.5
+        lights["glint_gain"] = 1.0
+        lights["card_gain"] = 0.6
     else:
         d = E.ease("drift", u)
         cam["loc"] = Vector((0.045 + 0.05 * d, -0.42, 0.10))
@@ -794,7 +882,7 @@ def build_scene(quality):
     # key: long strip softbox above, parallel to the axis; it slides along the axis for the sweep
     L["key"] = panel("key_strip", 0.15, 0.085, softbox_mat("key_mat", 46.0, (1.0, 0.93, 0.84), edge=0.42))
     # rim: narrow cool strip from behind and below, gives the back edge
-    L["rim"] = panel("rim_strip", 0.50, 0.03, softbox_mat("rim_mat", 55.0, (0.74, 0.86, 1.0), edge=0.3))
+    L["rim"] = panel("rim_strip", 0.50, 0.03, softbox_mat("rim_mat", 55.0, (0.86, 0.92, 1.0), edge=0.12, core=0.35))
     # fill: large dim warm card camera-side, low
     L["fill"] = panel("fill_card", 0.6, 0.4, softbox_mat("fill_mat", 1.6, (1.0, 0.80, 0.62), edge=0.5))
     # top: big soft overhead, very dim, gives the enamel its long gradient
@@ -802,9 +890,36 @@ def build_scene(quality):
     # kicker: small warm square far back for a second, smaller reflection in the brass
     L["kick"] = panel("kicker", 0.022, 0.34, softbox_mat("kick_mat", 22.0, (1.0, 0.72, 0.45), edge=0.5))
     # cool: narrow blue-white strip low on the camera's left, for colour contrast in the shadow side
-    L["cool"] = panel("cool_strip", 0.03, 0.40, softbox_mat("cool_mat", 26.0, (0.50, 0.72, 1.0), edge=0.4))
+    L["cool"] = panel("cool_strip", 0.03, 0.40, softbox_mat("cool_mat", 26.0, (0.62, 0.80, 1.0), edge=0.14, core=0.35))
     # front: tall softbox camera-left, the window that the front element mirrors
     L["front"] = panel("front_box", 0.20, 0.20, softbox_mat("front_mat", 16.0, (1.0, 0.95, 0.88), edge=0.07, round_=True))
+
+    # floor: black acrylic the lens rests on. It is there for the camera only (a mirror image that
+    # falls away with distance); it casts no shadow and is not seen in reflections, so the lights
+    # set below the lens still do their work.
+    if FLOOR:
+        me = bpy.data.meshes.new("floor")
+        me.from_pydata([(-3, -3, 0), (3, -3, 0), (3, 3, 0), (-3, 3, 0)], [], [(0, 1, 2, 3)])
+        fl = bpy.data.objects.new("floor", me); sc.collection.objects.link(fl); fl.location = (0, 0, -0.0334)
+        fm, fnt, fb, fout = new_mat("floor_acrylic")
+        fb.inputs["Base Color"].default_value = (0.004, 0.004, 0.005, 1)
+        fb.inputs["Roughness"].default_value = 0.5
+        fb.inputs["Coat Weight"].default_value = 1.0
+        tcf = N(fnt, "ShaderNodeTexCoord")
+        nf = N(fnt, "ShaderNodeTexNoise"); nf.inputs["Scale"].default_value = 9.0; nf.inputs["Detail"].default_value = 6.0
+        fnt.links.new(tcf.outputs["Object"], nf.inputs["Vector"])
+        rf = N(fnt, "ShaderNodeMapRange"); rf.inputs["To Min"].default_value = 0.10; rf.inputs["To Max"].default_value = 0.26
+        fnt.links.new(nf.outputs["Fac"], rf.inputs["Value"]); fnt.links.new(rf.outputs[0], fb.inputs["Coat Roughness"])
+        me.materials.append(fm)
+        fl.visible_shadow = False; fl.visible_glossy = False; fl.visible_diffuse = False; fl.visible_transmission = False
+
+    # card: a deep red card low on the camera side, as a photographer would set one, so the
+    # shadow side of the brass carries the oxblood instead of going to brown
+    L["card"] = panel("red_card", 0.7, 0.45, softbox_mat("card_mat", 3.0, (0.62, 0.035, 0.05), edge=0.4))
+
+    # glint: tall strip ahead of the lens on the far side of the axis, placed where the front
+    # element can mirror it to the camera; every coated surface returns it in its own colour
+    L["glint"] = panel("glint_strip", 0.11, 0.62, softbox_mat("glint_mat", 75.0, (1.0, 0.97, 0.93), edge=0.10, core=0.18))
 
     cam_data = bpy.data.cameras.new("cam")
     cam = bpy.data.objects.new("cam", cam_data); sc.collection.objects.link(cam); sc.camera = cam
@@ -839,7 +954,7 @@ def build_scene(quality):
         cy.denoising_prefilter = "ACCURATE"
     except Exception:
         pass
-    cy.max_bounces = 8; cy.glossy_bounces = 5; cy.transmission_bounces = 10; cy.diffuse_bounces = 2
+    cy.max_bounces = 28; cy.glossy_bounces = 6; cy.transmission_bounces = 26; cy.diffuse_bounces = 2
     cy.caustics_reflective = False; cy.caustics_refractive = False
     cy.sample_clamp_indirect = 8.0
     cy.blur_glossy = 0.3
@@ -879,10 +994,12 @@ def apply_frame(frame, rig, parts, L, cam, focus, key=True):
     aim(L["rim"], (0.02, 0.30, -0.10), (0.04, 0, 0))
     aim(L["fill"], (0.25, -0.55, -0.12), (0.04, 0, 0))
     aim(L["top"], (0.0, 0.05, 0.75), (0.04, 0, 0))
-    aim(L["kick"], (-0.35, -0.25, 0.16), (0.04, 0, 0))
+    aim(L["kick"], lg.get("kick_loc", Vector((-0.35, -0.25, 0.16))), lg.get("kick_aim", Vector((0.04, 0, 0))))
     aim(L["front"], (0.80, -0.30, 0.42), (0.07, 0, 0))
+    aim(L["card"], lg.get("card_loc", Vector((0.20, -0.50, -0.02))), lg.get("card_aim", Vector((0.04, 0, 0))))
+    aim(L["glint"], lg.get("glint_loc", Vector((0.95, 0.30, 0.06))), (0.07, 0, 0))
     aim(L["cool"], lg.get("cool_loc", Vector((-0.30, -0.22, -0.02))), lg.get("cool_aim", Vector((0.04, 0, 0))))
-    for nm, gain in (("key", lg["key_gain"]), ("rim", lg["rim_gain"]), ("fill", lg["fill_gain"]), ("top", lg["top_gain"]), ("front", lg["front_gain"]), ("cool", lg["cool_gain"])):
+    for nm, gain in (("key", lg["key_gain"]), ("rim", lg["rim_gain"]), ("fill", lg["fill_gain"]), ("top", lg["top_gain"]), ("front", lg["front_gain"]), ("cool", lg["cool_gain"]), ("glint", lg.get("glint_gain", 0.0)), ("card", lg.get("card_gain", 0.0)), ("kick", lg.get("kick_gain", 1.0))):
         node = [n for n in L[nm].data.materials[0].node_tree.nodes if n.type == "MATH" and n.operation == "MULTIPLY" and not n.inputs[1].is_linked][-1]
         if "base" not in node:
             node["base"] = node.inputs[1].default_value
@@ -890,7 +1007,7 @@ def apply_frame(frame, rig, parts, L, cam, focus, key=True):
         if key:
             node.inputs[1].keyframe_insert("default_value", frame=frame)
     if key:
-        for ob in (cam, focus, L["key"], L["rim"], L["fill"], L["top"], L["kick"], L["front"], L["cool"]):
+        for ob in (cam, focus, L["key"], L["rim"], L["fill"], L["top"], L["kick"], L["front"], L["cool"], L["glint"], L["card"]):
             ob.keyframe_insert("location", frame=frame); ob.keyframe_insert("rotation_euler", frame=frame)
         cam.data.keyframe_insert("lens", frame=frame)
         cam.data.dof.keyframe_insert("aperture_fstop", frame=frame)
@@ -935,6 +1052,9 @@ def main():
         sc.cycles.samples = a.samples
     if a.threshold:
         sc.cycles.adaptive_threshold = a.threshold
+    if T.shot_at(f0)[0] == "macro":
+        # no glass is in view in the macro shot, so the long paths the element stack needs are not paid for
+        sc.cycles.max_bounces = 8; sc.cycles.glossy_bounces = 5; sc.cycles.transmission_bounces = 10
     sc.render.resolution_x = 1920; sc.render.resolution_y = 1080; sc.render.resolution_percentage = a.scale
     if a.crop:
         x0, x1, y0, y1 = [float(v) for v in a.crop.split(",")]

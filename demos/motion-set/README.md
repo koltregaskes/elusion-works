@@ -43,3 +43,13 @@ back-to-back frames and `*-review.json`.
 - No library default easing. Overshoot comes from springs.
 - Sound cues are placed from the picture timeline, so sync is by construction, and a test fails if it drifts by more than a frame.
 - A check with nothing to measure fails.
+
+## Building the whole set (planned, not built yet)
+
+Each film keeps its own build script with the same arguments (`<film> --quality preview|final [--frames a-b] [--tag t]`),
+because the picture engines differ. The set command will sit on top of them:
+
+- `python demos/motion-set/make_set.py --quality final` runs each film's build in turn, stops at the first failed review, and copies each delivery to `media/<film>.mp4` with a poster frame.
+- Every film is normalised by the same routine in `lib/finish.py` (-14 LUFS, true peak at or under -1 dBTP), and the set command re-measures all five deliveries and fails if any two differ by more than 0.5 LU.
+- `index.html` lists the five films in running order from one small data file written by the set command (title, discipline, duration, poster, state), with one player that moves to the next film when one ends. It never autoplays the first.
+- A film joins the set page only once its own review passes and it has been looked at.
