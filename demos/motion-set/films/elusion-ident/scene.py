@@ -24,6 +24,8 @@ CAM_POS = (0.0, -7.2, 5.4); CAM_LENS = 70.0
 IMAGE_DEPTH = 3.4            # how far behind the glass the reflection appears to float
 IMAGE_WIDTH = 5.3            # width of the lock-up image (with its clear space) in the reflection, scene units
 MAX_TILT = math.radians(11.0) # the largest tilt of any face when disagree = 1
+TONE = 0.30                  # the site sets ELUSION in a greyer tone than Works; in the reflection the two are pulled close so the lock-up holds as one
+BAR = 5.0                    # emission of the bar of light inside the soft box
 SIGN = 15.0                  # emission of the copper lock-up; what you see is a few per cent of it
 ROOM = 0.02                  # brightness of the room's glow at its brightest
 CHAMFER = 0.035              # width of the broken edge of a face
@@ -37,7 +39,7 @@ NAME_REST = 0.011            # the faces under the name rest a hair out of plane
 REST = 0.26                  # how far out of plane the outer faces stay at rest
 FSTOP = 2.0                  # the cracks sit nearer than the reflection, so they go a little soft
 STAGGER = 2                  # frames between one ring of faces arriving and the next
-SOFTBOX = 1.7                # emission of the large soft slate light the glass reflects
+SOFTBOX = 0.9                # emission of the large soft slate light the glass reflects
 
 
 def lin(h):
@@ -126,7 +128,7 @@ def lags(cs):
     return [float(group(d) * STAGGER) for d in dist], named
 
 
-def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.0, flash=1.0):
+def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.0, flash=1.0, bar=0.62):
     """disagree: a number (every face the same), or a function of a face's lag in frames.
     blur: None, or the same kind of thing for the next frame; then the faces are keyed across the
     frame and Cycles blurs their travel over a half-open shutter."""
@@ -157,6 +159,8 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
     bump = fn.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.22; bump.inputs["Distance"].default_value = 0.02
     fn.links.new(ftc.outputs["Object"], rings.inputs["Vector"]); fn.links.new(rings.outputs["Fac"], bump.inputs["Height"])
     cs = cells(seed); lag, names = lags(cs)
+    quiet = fr.copy(); quiet.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.6     # under the name the breaks do not glint: the name is whole
+    quiet.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0.15
     for (c, poly, tilt, lift), lg, named in zip(cs, lag, names):
         me = bpy.data.meshes.new("face"); bm = bmesh.new()
         inset = c + (poly - c) * (1.0 - GAP / max(0.2, np.linalg.norm(poly - c, axis=1).min()))
@@ -169,7 +173,7 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
         ob = bpy.data.objects.new("face", me); sc.collection.objects.link(ob)
         own = mat.copy(); rr = own.node_tree.nodes["Map Range"]; q = 0.5 + 0.5 * lift
         rr.inputs["To Min"].default_value = 0.002 + 0.004 * q; rr.inputs["To Max"].default_value = 0.006 + 0.008 * q
-        ob.data.materials.append(own); ob.data.materials.append(fr)
+        ob.data.materials.append(own); ob.data.materials.append(quiet if named else fr)
         bev = ob.modifiers.new("edge", "BEVEL"); bev.width = CHAMFER * (0.6 + 0.8 * abs(lift)) * (0.12 if named else 1.0); bev.segments = 2; bev.profile = 0.7
         bev.limit_method = "ANGLE"; bev.material = 1; bev.harden_normals = True
         z, rot = pose(dfun(lg), tilt, lift, named)
@@ -218,11 +222,12 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
     e = cr.color_ramp.elements; e[0].position = max(0.0, sweep - 0.3); e[0].color = lin(COPPER); e[1].position = min(1.0, sweep + 0.3); e[1].color = lin(COPPER)
     hot = cr.color_ramp.elements.new(sweep); hot.color = lin(COPPER_HI); cr.color_ramp.interpolation = "B_SPLINE"
     n.links.new(tcs.outputs["UV"], sxs.inputs["Vector"]); n.links.new(sxs.outputs["X"], cr.inputs["Fac"]); n.links.new(cr.outputs["Color"], em.inputs["Color"])
-    gain = n.nodes.new("ShaderNodeValToRGB"); g = gain.color_ramp.elements; g[0].position = max(0.0, sweep - 0.42); g[0].color = (0.42,) * 3 + (1,)
-    g[1].position = min(1.0, sweep + 0.42); g[1].color = (0.42,) * 3 + (1,); gh = gain.color_ramp.elements.new(sweep); gh.color = (2.1,) * 3 + (1,)
+    gain = n.nodes.new("ShaderNodeValToRGB"); g = gain.color_ramp.elements; g[0].position = max(0.0, sweep - 0.42); g[0].color = (0.85,) * 3 + (1,)
+    g[1].position = min(1.0, sweep + 0.42); g[1].color = (0.85,) * 3 + (1,); gh = gain.color_ramp.elements.new(sweep); gh.color = (1.3,) * 3 + (1,)
     gain.color_ramp.interpolation = "B_SPLINE"; n.links.new(sxs.outputs["X"], gain.inputs["Fac"])
     mul2 = n.nodes.new("ShaderNodeMath"); mul2.operation = "MULTIPLY"
-    n.links.new(it.outputs["Color"], bw.inputs["Color"]); n.links.new(bw.outputs["Val"], mul.inputs[0]); n.links.new(mul.outputs[0], mul2.inputs[0]); n.links.new(gain.outputs["Color"], mul2.inputs[1]); n.links.new(mul2.outputs[0], em.inputs["Strength"])
+    pw = n.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = TONE
+    n.links.new(it.outputs["Color"], bw.inputs["Color"]); n.links.new(bw.outputs["Val"], pw.inputs[0]); n.links.new(pw.outputs[0], mul.inputs[0]); n.links.new(mul.outputs[0], mul2.inputs[0]); n.links.new(gain.outputs["Color"], mul2.inputs[1]); n.links.new(mul2.outputs[0], em.inputs["Strength"])
     n.links.new(it.outputs["Alpha"], mix.inputs["Fac"]); n.links.new(tr.outputs[0], mix.inputs[1]); n.links.new(em.outputs[0], mix.inputs[2])
     n.links.new(mix.outputs[0], out.inputs["Surface"])
     me.materials.append(lm)
@@ -246,7 +251,15 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
     qs = q.nodes.new("ShaderNodeSeparateXYZ"); qr = q.nodes.new("ShaderNodeMapRange"); qr.interpolation_type = "SMOOTHERSTEP"
     qr.inputs["From Min"].default_value = 1.0; qr.inputs["From Max"].default_value = 0.45; qr.inputs["To Min"].default_value = 0.0; qr.inputs["To Max"].default_value = SOFTBOX * glow
     qe.inputs["Color"].default_value = lin(SLATE)
-    q.links.new(qt.outputs["UV"], qs.inputs["Vector"]); q.links.new(qs.outputs["Y"], qr.inputs["Value"]); q.links.new(qr.outputs["Result"], qe.inputs["Strength"])
+    q.links.new(qt.outputs["UV"], qs.inputs["Vector"]); q.links.new(qs.outputs["Y"], qr.inputs["Value"])
+    # a long bar of light inside the box: a soft-edged strip the glass can be seen to reflect, and which travels
+    bar_lo = q.nodes.new("ShaderNodeMapRange"); bar_lo.interpolation_type = "SMOOTHERSTEP"; bar_hi = q.nodes.new("ShaderNodeMapRange"); bar_hi.interpolation_type = "SMOOTHERSTEP"
+    bar_lo.inputs["From Min"].default_value = bar - 0.045; bar_lo.inputs["From Max"].default_value = bar - 0.012
+    bar_hi.inputs["From Min"].default_value = bar + 0.045; bar_hi.inputs["From Max"].default_value = bar + 0.012
+    bm_ = q.nodes.new("ShaderNodeMath"); bm_.operation = "MULTIPLY"; bs = q.nodes.new("ShaderNodeMath"); bs.operation = "MULTIPLY_ADD"; bs.inputs[1].default_value = BAR * glow
+    q.links.new(qs.outputs["Y"], bar_lo.inputs["Value"]); q.links.new(qs.outputs["Y"], bar_hi.inputs["Value"])
+    q.links.new(bar_lo.outputs["Result"], bm_.inputs[0]); q.links.new(bar_hi.outputs["Result"], bm_.inputs[1])
+    q.links.new(bm_.outputs[0], bs.inputs[0]); q.links.new(qr.outputs["Result"], bs.inputs[2]); q.links.new(bs.outputs[0], qe.inputs["Strength"])
     q.links.new(qe.outputs[0], qo.inputs["Surface"]); sm.materials.append(sb)
     world = bpy.data.worlds.new("w"); world.use_nodes = True; sc.world = world
     # the room: dark, with a faint slate glow low on one side, so a tilted face has something to show
@@ -282,7 +295,7 @@ def at(f, cut="test"):
                 v = va + (vb - va) * E.seg(g, fa, fb, curve)
         return v
     track = lambda name: float(np.interp(f, [q[0] for q in c[name]], [q[1] for q in c[name]]))
-    return d, track("light"), track("sweep"), track("glow"), track("push"), track("flash")
+    return d, track("light"), track("sweep"), track("glow"), track("push"), track("flash"), track("bar")
 
 
 def main():
@@ -303,9 +316,9 @@ def main():
             if f > hold:
                 shutil.copyfile(os.path.join(a.out, "f%04d.png" % hold), path)      # the hold is one frame, held
                 continue
-            d, lx, sw, gl, pu, fl = at(f, a.cut)
+            d, lx, sw, gl, pu, fl, br = at(f, a.cut)
             still = f >= hold
-            sc, co, lo = build((lambda lag: 0.0) if still else d, a.seed, lx, sw, gl, blur=None if still else at(f + 1, a.cut)[0], push=pu, flash=fl); setup(sc, a)
+            sc, co, lo = build((lambda lag: 0.0) if still else d, a.seed, lx, sw, gl, blur=None if still else at(f + 1, a.cut)[0], push=pu, flash=fl, bar=br); setup(sc, a)
             if still:
                 sc.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True); print("frame %d hold" % f, flush=True)
                 continue

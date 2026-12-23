@@ -28,6 +28,7 @@ FILM = dict(
     light=[(0, -9.0), (240, -5.0), (264, -4.8)],            # the key light's x: it travels, and stops with the faces
     sweep=[(0, 0.05), (240, 0.36), (264, 0.38)],            # where the hot band sits across the copper
     glow=[(0, 0.0), (30, 1.0), (420, 1.0)],                 # the soft slate light coming up at the start
+    bar=[(0, 0.95), (240, 0.64), (264, 0.62)],              # the bar of light in the soft box travels down the glass and stops with the faces
     push=[(0, 0.10), (240, 0.006), (264, 0.0)],             # the one camera move: a slow push that lands with the catch
     flash=[(0, 1.0), (236, 1.0), (240, 3.6), (252, 1.3), (264, 1.0)],     # the key light kicks on the downbeat
 )
@@ -43,6 +44,7 @@ STING = dict(
     light=[(0, -6.0), (24, -5.0), (44, -4.8)],
     sweep=[(0, 0.25), (24, 0.36), (44, 0.38)],
     glow=[(0, 1.0), (60, 1.0)],
+    bar=[(0, 0.70), (24, 0.63), (44, 0.62)],
     push=[(0, 0.03), (24, 0.004), (44, 0.0)],
     flash=[(0, 1.0), (20, 1.0), (24, 3.6), (36, 1.3), (44, 1.0)],
 )
@@ -55,6 +57,7 @@ TEST = dict(
     light=[(0, -7.5), (60, -5.0), (84, -4.8)],
     sweep=[(0, 0.20), (60, 0.36), (84, 0.38)],
     glow=[(0, 1.0), (90, 1.0)],
+    bar=[(0, 0.75), (60, 0.64), (84, 0.62)],
     push=[(0, 0.04), (60, 0.006), (84, 0.0)],
     flash=[(0, 1.0), (56, 1.0), (60, 3.6), (72, 1.3), (84, 1.0)],
 )
