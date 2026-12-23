@@ -500,11 +500,11 @@ def bake(S, cache, quality="preview", door_deg=96.0, force=False):
     """Bakes diffuse light (direct and indirect, without surface colour) for every static object,
     then rewires its material to show that light times its own colour map, keeping the glossy layer live."""
     sc = S["scene"]; final = quality == "final"
-    div = 1 if final else 4
+    div = 2 if final else 4        # full-size maps cost hours on a small machine and the cleaning pass hides the gain
     os.makedirs(cache, exist_ok=True)
     set_state(S, (0, -CAM_D0, 0), door_deg)
     keep = (sc.cycles.samples, sc.cycles.use_adaptive_sampling, sc.cycles.diffuse_bounces, sc.cycles.max_bounces)
-    sc.cycles.samples = 384 if final else 96
+    sc.cycles.samples = 160 if final else 96
     sc.cycles.use_adaptive_sampling = False
     sc.cycles.diffuse_bounces = 5; sc.cycles.max_bounces = 8
     sc.cycles.sample_clamp_indirect = 3.0; sc.cycles.blur_glossy = 1.0
