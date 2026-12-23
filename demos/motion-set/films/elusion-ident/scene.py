@@ -37,7 +37,7 @@ SPOKES = 17; ARC = 12        # cracks running out from the blow; straight pieces
 AIM = (0.0, 0.25, 0.0)       # the point on the glass the camera looks at
 LOCKUP_ASPECT = 2160 / 4840  # height over width of the lock-up image lockup.py makes
 INK = (1.0, 1.0)            # the share of that image, each way, that the lock-up itself fills (with a little margin)
-NAME_REST = 0.011            # the faces under the name rest a hair out of plane too: it stays a reflection in broken glass
+NAME_REST = 0.02             # the faces under the name rest a hair out of plane too: it stays a reflection in broken glass
 REST = 0.26                  # how far out of plane the outer faces stay at rest
 FSTOP = 4.0                  # the cracks sit nearer than the reflection, so they go a little soft
 STAGGER = 2                  # frames between one ring of faces arriving and the next
@@ -128,15 +128,15 @@ def pose(d, tilt, lift, named):
 
 
 def lags(cs):
-    """Frames by which each face runs ahead of the timeline. The faces that carry the name arrive in
-    three groups outward from the blow, STAGGER frames apart; the farthest group is the largest and
-    lands exactly on the beat. The faces around them follow the same wave."""
+    """Frames by which each face runs ahead of the timeline. Every face that carries the name lands
+    exactly on the beat. The faces around them settle first, in three rings outward from the blow,
+    STAGGER frames apart, so the slab closes towards the name and the name closes last."""
     dist = np.array([float(np.hypot(c[0] - BLOW[0], c[1] - BLOW[1])) for c, _, _, _ in cs])
     named = [under_name(poly) for _, poly, _, _ in cs]
-    nd = np.sort(dist[np.array(named)])
-    cut1, cut2 = nd[len(nd) // 8], nd[len(nd) // 4]          # an eighth, an eighth, then three quarters of them on the beat
-    group = lambda d: 2 if d < cut1 else (1 if d < cut2 else 0)
-    return [float(group(d) * STAGGER) for d in dist], named
+    od = np.sort(dist[~np.array(named)])
+    cut1, cut2 = od[len(od) // 3], od[2 * len(od) // 3]
+    ring = lambda d: 3 if d < cut1 else (2 if d < cut2 else 1)
+    return [0.0 if n else float(ring(d) * STAGGER) for d, n in zip(dist, named)], named
 
 
 def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.0, flash=1.0, bar=0.62, flash_sign=1.0, lamp=1.0):
@@ -340,7 +340,7 @@ def main():
                 continue
             d, lx, sw, gl, pu, fl, br, lp = at(f, a.cut)
             still = f >= hold
-            sc, co, lo = build((lambda lag: 0.0) if still else d, a.seed, lx, sw, gl, blur=None if still else at(f + 1, a.cut)[0], push=pu, flash=fl, bar=br, flash_sign=1.0 + 0.15 * (fl - 1.0), lamp=lp); setup(sc, a)
+            sc, co, lo = build((lambda lag: 0.0) if still else d, a.seed, lx, sw, gl, blur=None if still else at(f + 1, a.cut)[0], push=pu, flash=fl, bar=br, flash_sign=1.0 + 0.32 * (fl - 1.0), lamp=lp); setup(sc, a)
             if still:
                 sc.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True); print("frame %d hold" % f, flush=True)
                 continue

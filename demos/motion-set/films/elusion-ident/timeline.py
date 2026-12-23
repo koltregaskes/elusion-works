@@ -70,7 +70,7 @@ SETTLE = 8                   # frames after the catch by which the spring is sti
 
 # ---- sound cues, all taken from the picture above -------------------------------------------------
 STAGGER = 2                  # must equal scene.STAGGER (review checks it)
-ARRIVALS = 3                 # rings of faces under the name; the last arrives on the catch (review checks it against the scene)
+ARRIVALS = 4                 # rings of faces under the name; the last arrives on the catch (review checks it against the scene)
 
 # Three signatures, for choosing between by ear. Each is its own motif AND its own rhythm; every note
 # sits on a frame where the picture does something (a near agreement, a slip, the backing away, the
