@@ -2,6 +2,10 @@
 //   node tools/bake-map.mjs <dir-with-source-files>
 // Sources (see LEDGER.md): Natural Earth 1:50m land and lakes, 1:10m bathymetry (public domain);
 // PB2002 plate boundary steps, Bird 2003, GeoJSON conversion by H. Ahlenius (ODC-By 1.0).
+// The page loads two files packed from earth.png (which is an intermediate and is not committed):
+//   ffmpeg -i data/earth.png -vf lutrgb=g=0 -c:v libwebp -lossless 1 -compression_level 6 data/earth.webp
+//   ffmpeg -i data/earth.png -vf "extractplanes=g,scale=1024:512:flags=lanczos" -c:v libwebp -quality 90 data/ocean.webp
+// earth.webp keeps the coast distance field and lakes exactly; ocean.webp is the smooth depth field at half size.
 // Outputs: data/earth.png  (RGB, 2048x1024, equirectangular:
 //            R = signed distance to coast, 128 = coastline, >128 land, 1 unit = 1/16 px
 //            G = ocean depth, 0 = shelf, 255 = 10 km or deeper, smoothed

@@ -30,7 +30,7 @@ const EARTH_VS = `#version 300 es
 void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
 
 const EARTH_FS = COMMON + `
-uniform sampler2D uMap, uNoise;
+uniform sampler2D uMap, uNoise, uOcean;
 out vec4 o;
 ${CUT_GLSL}
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -45,7 +45,7 @@ vec3 surface(vec3 p, vec3 rd, float t) {
   vec3 m = textureLod(uMap, uv, clamp(log2(tpp), 0.0, 5.0)).rgb;
   float sd = (m.r - 0.5) * 255.0 / 16.0, aa = max(tpp, 0.4) * 0.75;
   float land = smoothstep(-aa, aa, sd) * (1.0 - smoothstep(0.35, 0.65, m.b));
-  float d = m.g, n = texture(uNoise, uv * vec2(6.0, 3.0)).r, n2 = texture(uNoise, uv * vec2(22.0, 11.0)).g;
+  float d = texture(uOcean, uv).r, n = texture(uNoise, uv * vec2(6.0, 3.0)).r, n2 = texture(uNoise, uv * vec2(22.0, 11.0)).g;
   vec3 sea = mix(vec3(0.050, 0.300, 0.370), vec3(0.030, 0.150, 0.290), smoothstep(0.0, 0.30, d));
   sea = mix(sea, vec3(0.022, 0.070, 0.190), smoothstep(0.28, 0.55, d));
   sea = mix(sea, vec3(0.085, 0.030, 0.170), smoothstep(0.58, 0.80, d));
@@ -291,6 +291,8 @@ export function createScene(canvas) {
   const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1, -1, -1, 1, -1, -1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
 
+  const ocean = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, ocean); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([120]));
   const map = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, map); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([90, 120, 0]));
   let small = null, pending = false; // the last small-scale picture, and whether a full-size base is still being built
@@ -410,8 +412,13 @@ export function createScene(canvas) {
   return {
     gl, cam, setCamera, project, worldOf, radius, ray,
     get mapReady() { return mapReady; },
-    setMap(image) {
-      gl.bindTexture(gl.TEXTURE_2D, map); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    // The coast distance field and lakes are exact (lossless); ocean depth is a smooth field kept apart at half size.
+    setMap(image, oceanImage) {
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.bindTexture(gl.TEXTURE_2D, ocean); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, oceanImage); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindTexture(gl.TEXTURE_2D, map);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -452,6 +459,7 @@ export function createScene(canvas) {
       const drawBase = () => {
         gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true);
         common(earth); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noise); gl.uniform1i(earth.u.uNoise, 1);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, ocean); gl.uniform1i(earth.u.uOcean, 2);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, map); gl.uniform1i(earth.u.uMap, 0);
         gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

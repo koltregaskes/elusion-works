@@ -547,11 +547,12 @@ async function boot() {
   view.q = HOME_Q();
   // The list and the Earth load apart, so one failing does not take the other with it.
   const listed = loadFeed();
-  const [lines, map] = await Promise.all([
+  const [lines, map, ocean] = await Promise.all([
     fetch('data/lines.bin').then(r => r.arrayBuffer()),
-    fetch('data/earth.png').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
+    fetch('data/earth.webp').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
+    fetch('data/ocean.webp').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
   ]);
-  scene.setMap(map); scene.setLines(lines); warming = true; setTimeout(() => { calibrate(); warming = false; invalidate(); }, 250);
+  scene.setMap(map, ocean); scene.setLines(lines); warming = true; setTimeout(() => { calibrate(); warming = false; invalidate(); }, 250);
   const dv = new DataView(lines), n = dv.getUint32(4, true); let o = 8 + n * 4;
   for (let i = 0; i < n; i++) { const kind = dv.getUint8(8 + i * 4), cnt = dv.getUint16(10 + i * 4, true);
     if (kind === 1) for (let j = 0; j < cnt - 1; j++) subduction.push([0, 2, 4, 6].map(k => dv.getInt16(o + j * 4 + k, true) / 32767 * 180));

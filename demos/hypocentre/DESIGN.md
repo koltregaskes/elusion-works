@@ -133,7 +133,7 @@ side-by-side review on a real machine.
 ## Files
 
 - `index.html`, `styles.css`, `src/` : the page. No build step, no dependencies.
-- `tools/bake-map.mjs` : builds `data/earth.png` and `data/lines.bin` from the sources in `LEDGER.md`.
+- `tools/bake-map.mjs` : builds the base map and `data/lines.bin` from the sources in `LEDGER.md`; its header gives the two commands that pack `data/earth.webp` and `data/ocean.webp`.
 - `tools/make-fixture.mjs` : builds the fixture catalogue. Deterministic for a given seed.
 - `tools/record-feed.mjs`, `tools/feed-check.mjs` : record and validate a USGS feed.
 - `tools/capture.mjs`, `tools/test-signature.mjs`, `tools/lib/browser.mjs` : evidence and tests.
