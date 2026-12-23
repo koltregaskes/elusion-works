@@ -58,7 +58,7 @@ html[data-theme="light"] .ew-spotlight { mix-blend-mode: multiply; opacity: 0.6;
   transform: translateY(-50%);
   font-family: "IBM Plex Mono", monospace;
   font-size: 9px; letter-spacing: 0.18em;
-  color: var(--copper);
+  color: var(--copper-ink);
   white-space: nowrap;
 }
 .ew-scroll-rail-tick::before {

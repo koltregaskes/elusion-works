@@ -15,6 +15,8 @@
   --line-strong: rgba(244,239,231,0.18);
   --copper: #d7a16f;
   --copper-2: #f5c79a;
+  /* Copper for small text. Decoration keeps --copper. */
+  --copper-ink: var(--copper);
   --slate: #9bb0c2;
   --green: #8fd0a6;
 
@@ -36,10 +38,7 @@ html[data-theme="light"] .ew-pill-ghost { background: rgba(255,250,242,0.65); }
 html[data-theme="light"] .ew-nav a { color: var(--fg-2); }
 html[data-theme="light"] .ew-nav a:hover { color: var(--fg-1); }
 html[data-theme="light"] .ew-header-inner { background: rgba(255,250,242,0.78); }
-/* Small copper text is 3.2:1 on the light cream, under WCAG AA's 4.5:1. A darker copper
-   for these two uses only: 5.3:1 or better on every light background. */
-html[data-theme="light"] .ew-footer-group p { color: #7a4f25; }
-html[data-theme="light"] .ew-index-count { background: #7a4f25; color: #fffaf2; }
+html[data-theme="light"] .ew-index-count { background: var(--copper-ink); color: #fffaf2; }
 
 html[data-theme="light"] {
   --bg-0: #f7f3ec;
@@ -50,11 +49,14 @@ html[data-theme="light"] {
   --fg-1: #1a1410;
   --fg-2: #463c33;
   --fg-3: #6a5f54;
-  --fg-4: #8a7e6f;
+  --fg-4: #6b6054;
   --line: rgba(26,20,16,0.10);
   --line-strong: rgba(26,20,16,0.22);
   --copper: #b87a3d;
   --copper-2: #d39a64;
+  /* --copper is 3.2:1 on the cream, under WCAG AA's 4.5:1 for small text.
+     This is 5.3:1 or better on every light background. */
+  --copper-ink: #7a4f25;
   --shadow-md: 0 14px 32px rgba(120,92,52,0.14);
   --shadow-lg: 0 24px 60px rgba(120,92,52,0.18);
   --shadow-hover: 0 0 30px rgba(184,122,61,0.30);
@@ -122,7 +124,7 @@ em { font-style: normal; background-image: linear-gradient(transparent 60%, colo
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   letter-spacing: 0.16em; text-transform: uppercase; font-size: 11px;
 }
-.ew-eyebrow { color: var(--copper); }
+.ew-eyebrow { color: var(--copper-ink); }
 
 /* Header */
 .ew-header { position: sticky; top: 14px; z-index: 50; padding: 0 var(--gutter); }
@@ -172,7 +174,7 @@ html[data-theme="light"] .ew-brand img { filter: invert(1) brightness(0.18); }
 }
 .ew-cabinet:target .ew-section-title,
 .ew-plate:target .ew-plate-name {
-  color: var(--copper);
+  color: var(--copper-ink);
 }
 
 /* Pills and chips */
@@ -224,7 +226,6 @@ button.ew-pill {
   pointer-events: none;
 }
 .ew-hero-meta { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
-html[data-theme="light"] .ew-hero-meta .ew-eyebrow { color: #7a4f25; }
 .ew-hero-h1 {
   font-family: "Outfit", system-ui; font-weight: 500; letter-spacing: -0.05em;
   font-size: clamp(2.6rem, 5.2vw, 4.8rem);
@@ -409,7 +410,7 @@ html[data-theme="light"] .ew-plate-poster { opacity: 0.88; filter: invert(0.85) 
 }
 .ew-plate-footer { display: flex; justify-content: space-between; align-items: center; }
 .ew-plate-family { color: var(--fg-4); font-size: 9px; }
-.ew-plate-cta { font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--copper); }
+.ew-plate-cta { font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--copper-ink); }
 .ew-cta-arrow { display: inline-block; transition: transform 220ms; }
 
 .ew-plate:hover {
@@ -518,7 +519,7 @@ html[data-theme="light"] .ew-plate-poster { opacity: 0.88; filter: invert(0.85) 
 .ew-footer-group p {
   margin: 0 0 4px;
   font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
-  color: var(--copper);
+  color: var(--copper-ink);
 }
 .ew-footer-links { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
 .ew-footer-links a,
