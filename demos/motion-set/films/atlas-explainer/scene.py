@@ -116,7 +116,7 @@ def main_view(f):
         return proj.View(-78.0 + (REST["lon0"] + 78.0) * t, 12.0 + (REST["lat0"] - 12.0) * t, 1.0, 1.0, GLOBE_R, *GLOBE_C)
     tau = seg(f, a, b, "unfurl")
     fa, fb = T.FOLD
-    sh = seg(f, T.SHRINK[0], T.SHRINK[1], "drift")
+    sh = seg(f, T.SHRINK[0], T.SHRINK[1], "carry")
     R = E.lerp(E.lerp(GLOBE_R, HAMMER_R, tau), LOC_R, sh)
     cx, cy = E.lerp(GLOBE_C[0], HAMMER_C[0], tau), E.lerp(GLOBE_C[1], HAMMER_C[1], tau)
     return proj.View(E.lerp(REST["lon0"], HAMMER_LON0, tau), E.lerp(REST["lat0"], HAMMER_LAT0, tau), 1 - 0.5 * tau, 1 - 0.5 * tau, R,
@@ -340,8 +340,8 @@ def fold_px(i, f, src):
     sl = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(src, axis=0).T))])
     arc_len = float(sl[-1]); u = sl / max(arc_len, 1e-9)           # position along the line, by length
     k_shape = seg(f, t0, t0 + 0.60 * T.FOLD_TRAVEL, "glide")
-    k_move = seg(f, t0 + 0.06 * T.FOLD_TRAVEL, t1, "drift")
-    k_meas = seg(f, T.MEASURE[0] + i, T.MEASURE[0] + i + 64, "drift")
+    k_move = seg(f, t0 + 0.04 * T.FOLD_TRAVEL, t1, "carry")
+    k_meas = seg(f, T.MEASURE[0] + i, T.MEASURE[0] + i + 56, "drift")
     length = arc_len + (LINKS[i]["n"] * CHART_PX - arc_len) * k_meas
     A1 = np.array([CHART_X0, row_y(i)]); B1 = A1 + np.array([length, 0.0])
     A2 = A + (A1 - A) * k_move; B2 = src[-1] + (B1 - src[-1]) * k_move      # each end travels straight to its place
@@ -489,7 +489,7 @@ def draw_frame(f, scale=1.0):
     log, tracks = [], []
     fa, fb = T.FOLD
     in_fold = f >= fa
-    sh = seg(f, T.SHRINK[0], T.SHRINK[1], "drift")
+    sh = seg(f, T.SHRINK[0], T.SHRINK[1], "carry")
     step = T.step_at(f)
     # cumulative counts eased across the three frames of each quarter-hour, exact on its last frame
     sub = min(1.0, max(0.0, (f - T.DAY0 - step * T.STEP + 1) / float(T.STEP))) if T.DAY0 <= f < T.DAY0 + 96 * T.STEP else 0.0
@@ -518,13 +518,14 @@ def draw_frame(f, scale=1.0):
         for j in np.argsort(-cum):
             if cum[j] <= 0 or m[j] <= 0:
                 continue
-            a = circ_a * edge[j]
+            a = circ_a * edge[j] * min(1.0, float(cum[j]) / 1.5)      # a new place arrives over a few frames, never in one
             rr = float(r[j])
-            if rr < 1.6:                 # a handful of events: a stipple dot
-                fill.setAlphaf(float(a * 0.8)); c.drawCircle(float(x[j]), float(y[j]), max(rr * 0.8, 0.6), fill)
-            else:                        # a filled disc with a ring of the ground's colour; largest first, so small ones lie on top
-                fill.setAlphaf(float(a * (0.86 if rr < 8 else 0.74))); c.drawCircle(float(x[j]), float(y[j]), rr, fill)
-                ring.setAlphaf(float(a * 0.95)); ring.setStrokeWidth(1.0 if rr < 8 else 1.4)
+            # one continuous mark: a dot that grows into a disc; its ring of the ground's colour comes in as it grows
+            fill.setAlphaf(float(a * (0.84 - 0.10 * min(1.0, max(0.0, (rr - 8.0) / 4.0)))))
+            c.drawCircle(float(x[j]), float(y[j]), max(rr, 0.9), fill)
+            ka = min(1.0, max(0.0, (rr - 1.6) / 2.0))
+            if ka > 0:
+                ring.setAlphaf(float(a * 0.95 * ka)); ring.setStrokeWidth(1.0 + 0.4 * min(1.0, max(0.0, (rr - 8.0) / 4.0)))
                 c.drawCircle(float(x[j]), float(y[j]), rr, ring)
 
     # ---- the enlarged inset (frame, ground, coast) arrives just before the first line
@@ -731,7 +732,7 @@ def draw_frame(f, scale=1.0):
         c.drawLine(COL_X, y, COL_X + 40, y, paint(LINK_COL[l["id"]], a, max(3.0, link_width(i)), skia.Paint.kButt_Cap))
         L.draw(c, log, "legend:" + l["id"], "text", NAMES[l["id"]], 24, COL_X + 54, y + 8, INK["bone"], a)
         L.draw(c, log, "legend:n:" + l["id"], "figures", fmt(l["n"]), 24, CHART_X0 - 12, y + 8, INK["bone"],
-               a * (1 - seg(f, T.MEASURE[0] + i + 48, T.MEASURE[0] + i + 60, "drift")), align="right")
+               a * (1 - seg(f, T.MEASURE[0] + i + 42, T.MEASURE[0] + i + 54, "drift")), align="right")
         if IN_INSET[i]:
             L.draw(c, log, "key:in:" + l["id"], "italic", "enlarged map", 20, COL_X + 54 + L.run("text", NAMES[l["id"]], 24).width + 14, y + 8,
                    INK["sepia_hi"], a * (1 - seg(f, fa, fa + 24, "drift")))
@@ -759,7 +760,7 @@ def draw_frame(f, scale=1.0):
             L.draw(c, log, "axis:%d" % tv, "figures", fmt(tv), 20, x, y0 - 10, INK["sepia_hi"], axa, align="centre")
         L.draw(c, log, "axis:t", "small", "events", 20, CHART_X0 + TICKS[-1] * CHART_PX + 30, y0 - 10, INK["sepia_hi"], axa)
         for i, l in enumerate(LINKS):
-            va = seg(f, T.MEASURE[0] + i + 58, T.MEASURE[0] + i + 70, "drift")
+            va = seg(f, T.MEASURE[0] + i + 50, T.MEASURE[0] + i + 62, "drift")
             L.draw(c, log, "value:" + l["id"], "figures", fmt(l["n"]), 24, CHART_X0 + l["n"] * CHART_PX + 12, row_y(i) + 8, INK["bone"], va)
         na = seg(f, T.S["chart"][0] - 10, T.S["chart"][0] + 10, "drift")
         L.draw(c, log, "note1", "small", "The %d busiest of %s pairs of countries:" % (len(LINKS), fmt(META["cross_border_pairs"])), 20, CHART_X0, 796, INK["sepia_hi"], na)
