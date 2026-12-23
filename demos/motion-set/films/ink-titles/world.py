@@ -196,7 +196,7 @@ def deck(i):
         px = a + POST / 2 + j * POST
         for z, nm, rk in ((HALF, "f", 4.4), (-HALF, "b", 4.1)):
             out.append(box("post%s%d_%d" % (nm, i, j), (px - 1.0, y1, z - 1.0), (px + 1.0, y2, z + 1.0), mat="stone",
-                           tags=dict(wob_unit=6.0, bay=i + (j + 0.5) * POST / BAY - 0.5, rank=rk)))
+                           tags=dict(wob_unit=6.0, bay=i + (j + 0.5) * POST / BAY - 0.5, rank=rk, fine=True)))
     # the far row of posts never sees the sun
     for s in out:
         if s.name.startswith("postb"):
@@ -205,7 +205,7 @@ def deck(i):
     for j in range(int(BAY / POST)):
         px = a + POST / 2 + j * POST
         bm = box("beam%d_%d" % (i, j), (px - 0.7, y2 - 1.8, -HALF + 1), (px + 0.7, y2, HALF - 1), mat="stone",
-                 tags=dict(wob_unit=6.0, bay=i + (j + 0.5) * POST / BAY - 0.5, rank=4.2, face_tone={fi: 2 for fi in range(6)}))
+                 tags=dict(wob_unit=6.0, bay=i + (j + 0.5) * POST / BAY - 0.5, rank=4.2, fine=True, face_tone={fi: 2 for fi in range(6)}))
         out.append(bm)
         if j % 3 == 1:
             lp = box("lamp%d_%d" % (i, j), (px - 0.32, y2 - 5.0, -0.32), (px + 0.32, y2 - 4.1, 0.32), mat="lamp",

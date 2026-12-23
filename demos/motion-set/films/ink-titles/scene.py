@@ -21,7 +21,7 @@ NIGHT = ink.rgb("#15123c")           # the page, and the top of the sky: the sam
 SPOT = ink.rgb("#0b0a1a")
 SEA = [ink.rgb(c) for c in ("#131a4d", "#3b2468", "#8a2f6e")]
 MATS = dict(stone=["#f0703c", "#8c2a62", "#2c1d56"], stone2=["#f29a5c", "#a23a5e", "#33205a"], black=["#0b0a1a"] * 3, lamp=["#ffd66b"] * 3, refl=["#5a2a66", "#2b1f5c", "#0f1338"])
-WALK_Z = 19.0
+WALK_Z = 26.6
 WALK_X0 = 60.0
 SPEED = 0.8 / (T.STEP / T.FPS)       # metres a second: 0.8 m a step
 FREEZE = dict(camera=None, drawn=None)
@@ -240,13 +240,17 @@ def walker_sprite(page, cam, f, st, halo=True):
         # which way the walk reads on screen
         ahead = cam.proj(cam.to_cam(walker_point(f)[None] + np.array([[1.0, 0, 0]])))[0]
         facing = 1 if ahead[0] >= q[0, 0] else -1
-        if h < 7.0:                                   # too small to draw: the lamp alone carries him
+        if h < 7.0:                                   # too small to draw in full: a stroke of cloak and his lamp, in a flat glow
             if halo:
-                page.disc(q[0, 0], q[1, 1], 6.5, ink.rgb("#ff9d4a"))
-            page.disc(q[0, 0], q[1, 1], 2.6, figure.LAMP)
+                page.disc(q[0, 0] + 3.0 * facing, q[1, 1] + 1.0, 13.0, ink.rgb("#b8347a"))
+                page.disc(q[0, 0] + 3.0 * facing, q[1, 1] + 1.0, 7.5, ink.rgb("#ff9d4a"))
+            hh = max(h, 5.0)
+            page.line(np.array([(q[0, 0], q[0, 1]), (q[0, 0], q[0, 1] - hh)]), max(ink.MIN_W, 0.42 * hh), ink.rgb("#19c7b5"), 880, boil=0, taper=(0.9, 0.6))
+            page.disc(q[0, 0], q[0, 1] - hh - 1.0, max(1.0, 0.24 * hh), ink.rgb("#0a0a16"))
+            page.disc(q[0, 0] + 3.0 * facing, q[1, 1] + 1.0, 2.6, figure.LAMP)
             return
         figure.walker(page, q[0, 0], q[0, 1], h, pose(f), facing=facing, lamp_halo=None)
-    return world.Sprite(walker_x(f), 4.25, fn)
+    return world.Sprite(walker_x(f), 4.25, fn)      # he walks the ledge outside the colonnade
 
 
 def view_outside(page, bg, cam, f, st, rect=None, detail="near", sky_k=1.0):

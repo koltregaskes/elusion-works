@@ -436,7 +436,11 @@ def draw_solid(page, cam, s, st, lines=True, fills=True):
             if ln < 1.5:
                 continue
             vk = min(1.0, max(0.0, (ln - 2.0) / 9.0))       # small edges sink into the flat: no clutter, no pops
-            if cls == "sil":
+            if s.tags.get("fine"):                          # fine repeated work (posts, beams) is a flat tone at distance,
+                vk = min(1.0, max(0.0, (ln - 14.0) / 34.0)) # its lines held in colour until it is near enough to count
+                if vk < 0.02:
+                    continue
+            elif cls == "sil":
                 vk = max(vk, 0.5)
             col = mix(fillcol, col, vk)
             lit = tones.get(fi, st.tone(s.n[fi])) == 0
@@ -483,6 +487,9 @@ def draw_decal(page, cam, s, st, d, fillcol, fi):
         A = A.copy(); B = B.copy()
         for i in np.where(ok & ((A[:, 2] <= cam.near) | (B[:, 2] <= cam.near)))[0]:      # clip at the near plane
             r = clip_seg_near(A[i], B[i], cam.near + 1e-3)
+            if r is None:
+                ok[i] = False
+                continue
             A[i], B[i] = r[0], r[1]
         a2 = cam.proj(A); b2 = cam.proj(B)
         ln = np.hypot(*(a2 - b2).T)
