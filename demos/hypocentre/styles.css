@@ -134,7 +134,8 @@ kbd + kbd { margin-inline-start: 0; }
 .scale-note:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* While the globe is being dragged nothing inside the canvas may be selected. */
 #stage.dragging, #stage.dragging * { user-select: none; }
-@media (max-width: 760px) { .scale-note { inset-block: 8px auto; inset-inline: auto 8px; font-size: 11px; padding: 0 10px; } .scale-note span, .scale-note kbd { display: none; } }
+/* Phone: a small chip in the corner, clear of the globe, with a 44 px touch target around it. */
+@media (max-width: 760px) { .scale-note { inset-block: 4px auto; inset-inline: auto 4px; min-block-size: 28px; font-size: 10.5px; padding: 0 8px; border-radius: 8px; } .scale-note::before { content: ""; position: absolute; inset: -8px -6px; } .scale-note span, .scale-note kbd { display: none; } }
 
 /* Canvas mode: the row highlight is carried by two small layers, so the table itself never repaints for it. */
 [data-mode="canvas"] #desk .row:not(.is-out):hover, [data-mode="canvas"] #desk .row:not(.is-out)[aria-selected="true"], [data-mode="canvas"] #desk .row:not(.is-out):focus-visible { background: none; box-shadow: none; }

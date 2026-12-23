@@ -152,7 +152,10 @@ function setCursor(i, { focus = true, scroll = true } = {}) {
   if (focus) r.focus({ preventScroll: true });
   if (scroll && !pinned.has(i)) {
     const h = r.offsetHeight, top = i * h;
-    if (top < scroller.scrollTop) scroller.scrollTop = top; else if (top + h > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = top + h - scroller.clientHeight;
+    // The list moves in whole rows and keeps one row of context beyond the cursor, so no row is cut by the header
+    // and the cursor is never the last line on show.
+    const fit = Math.max(1, Math.floor(scroller.clientHeight / h));
+    if (top - h < scroller.scrollTop) scroller.scrollTop = Math.max(0, top - h); else if (top + 2 * h > scroller.scrollTop + fit * h) scroller.scrollTop = Math.ceil((top + 2 * h - fit * h) / h) * h;
   }
   refreshStates(); invalidate();
 }
@@ -264,6 +267,8 @@ function uploadElement(target, e) {
   gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, e);
 }
 const deskTarget = { tex: null, tw: 0, th: 0 };
+// A scroll comes to rest on a whole row, so the header never cuts through a line (the end of the list is left alone).
+scroller.addEventListener('scrollend', () => { const h = rowHeight(), max = scroller.scrollHeight - scroller.clientHeight, t = Math.round(scroller.scrollTop / h) * h; if (scroller.scrollTop < max - 1 && Math.abs(t - scroller.scrollTop) > 0.5) scroller.scrollTop = t; });
 let deskDirty = true, lastScrollTop = 0, rowsTouched = 0; // rowsTouched: paints left in which a row repaint is put down to this page's own change
 new MutationObserver(list => { if (list.some(m => !rowsEl.contains(m.target) || m.target === rowsEl && m.type === 'attributes')) { deskDirty = true; invalidate(); } else rowsTouched = 3; }).observe(desk, { subtree: true, childList: true, characterData: true, attributes: true });
 // Row highlights in canvas mode. Tinting a row in the table itself would re-rasterise the whole table for every arrow
