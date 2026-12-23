@@ -146,7 +146,7 @@ def build():
     d = datetime.date(int(DAY[:4]), int(DAY[4:6]), int(DAY[6:]))
     fixture = dict(
         meta=dict(
-            source="The GDELT Project, GDELT 2.0 Event Database", source_url="https://www.gdeltproject.org/",
+            source="The GDELT Project, GDELT 2.0 Event Database", source_where="address in RIGHTS.md",
             day=d.isoformat(), day_long="%s %d %s %d" % (d.strftime("%A"), d.day, d.strftime("%B"), d.year),
             retrieved=RETRIEVED, files=len(files), rows_in_files=rows, events=events, located=located,
             located_cells=len(cells), cross_border=cross, cross_border_pairs=len(pair_n),
@@ -156,8 +156,8 @@ def build():
         ),
         steps=steps, links=links, context_links=context, countries=countries, places=places, cells=cells,
     )
-    sources = dict(day=DAY, retrieved=RETRIEVED, base_url=BASE, files=files,
-                   natural_earth=dict(tag=NE_TAG, base_url=NE_BASE, files=[n + ".geojson" for n in NE_FILES]))
+    sources = dict(day=DAY, retrieved=RETRIEVED, where="download addresses: BASE and NE_BASE in build_fixture.py, and RIGHTS.md", files=files,
+                   natural_earth=dict(tag=NE_TAG, files=[n + ".geojson" for n in NE_FILES]))
     return fixture, sources
 
 

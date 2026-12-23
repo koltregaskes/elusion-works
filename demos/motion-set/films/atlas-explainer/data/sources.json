@@ -1,7 +1,7 @@
 {
  "day": "20261222",
  "retrieved": "2026-12-23",
- "base_url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/",
+ "where": "download addresses: BASE and NE_BASE in build_fixture.py, and RIGHTS.md",
  "files": [
   {
    "file": "20261222000000.export.CSV.zip",
@@ -486,7 +486,6 @@
  ],
  "natural_earth": {
   "tag": "v5.1.2",
-  "base_url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/",
   "files": [
    "ne_50m_coastline.geojson",
    "ne_50m_land.geojson",
