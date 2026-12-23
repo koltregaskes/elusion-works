@@ -157,9 +157,14 @@ def draw_clouds(page, cam, amount=1.0, k=1.0):
     so it reads as lit from beneath without a new hue. They are infinitely far: they turn with the
     camera and never slide."""
     cl = solids("clouds")
-    n = int(round(len(cl) * amount))
     t = np.linspace(0, 1, 26)
-    for i, (az, el, wd, ht) in enumerate(cl[:n]):
+    for i, (az, el, wd, ht) in enumerate(cl):
+        g = min(1.0, max(0.0, amount * len(cl) - i))        # each cloud is brushed on from one end, never popped in whole
+        if g <= 0.0:
+            break
+        if g < 1.0:
+            g = g * g * (3 - 2 * g)
+            az, wd, ht = az - 0.5 * wd * (1 - g), wd * g, ht * g ** 0.5
         top = el + ht * np.sin(np.pi * t) ** 0.55 * (1 + 0.35 * ink.vnoise(t * 5 + i, 810 + i))
         bot = el - 0.10 * ht * (1 + ink.vnoise(t * 3 + i, 830 + i)) * np.sin(np.pi * t) ** 0.4
         a = np.radians(az + (t - 0.5) * wd)
