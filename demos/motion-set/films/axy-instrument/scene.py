@@ -359,7 +359,7 @@ def metal(name, color, rough=0.2, aniso=0.55, turn=1.0, smudge=0.12, scratch=1.0
         ra = N(nt, "ShaderNodeMath", operation="ADD", use_clamp=True); L.new(add2.outputs[0], ra.inputs[0]); L.new(rr.outputs[0], ra.inputs[1])
         # rolled metal is torn, not cut: fine pitting and burr over every facet, and no two teeth
         # carry the same polish
-        bev = N(nt, "ShaderNodeBevel"); bev.samples = 6; bev.inputs["Radius"].default_value = 0.00004
+        bev = N(nt, "ShaderNodeBevel"); bev.samples = 4; bev.inputs["Radius"].default_value = 0.00004
         L.new(bev.outputs["Normal"], bump.inputs["Normal"])      # every cut edge is slightly rolled over
         pit = N(nt, "ShaderNodeTexNoise"); pit.inputs["Scale"].default_value = 11000.0
         pit.inputs["Detail"].default_value = 5.0; pit.inputs["Roughness"].default_value = 0.7
