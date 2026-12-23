@@ -826,3 +826,12 @@ html:not([data-theme="light"]) { --fg-4: #92929b; }
   .ew-cabinet-grid.ew-workflow-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ew-workflow-grid .ew-plate--pipeline { grid-column: auto !important; }
 }
+
+/* Keep "Status: Live" on one line now that it is 12px. */
+.ew-status { white-space: nowrap; }
+@media (max-width: 720px) {
+  .ew-status { letter-spacing: 0.06em; padding-inline: 6px; }
+  .ew-plate-family { letter-spacing: 0.08em; }
+  /* At 320px the pill drops under the kind label instead of leaving the card. */
+  .ew-plate-meta-row { flex-wrap: wrap; row-gap: 6px; }
+}
