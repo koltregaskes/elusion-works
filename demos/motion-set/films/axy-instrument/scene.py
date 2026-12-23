@@ -962,10 +962,10 @@ def main():
         cam.data.dof.use_dof = False                     # sharp render; lens blur is built from depth afterwards
         if not os.path.exists(beauty):
             render_exr(sc, beauty)
-        render_depth(sc, depth_mat, zfile)
+        if not os.path.exists(zfile):
+            render_depth(sc, depth_mat, zfile)
         rgb = load_exr(beauty)[..., :3]
         z = load_exr(zfile)[..., 0]
-        os.remove(zfile)
         focus_dist = (focus.matrix_world.translation - cam.matrix_world.translation).dot(
             (cam.matrix_world.to_quaternion() @ Vector((0, 0, -1))))
         out = DOF.lens_blur(rgb, z, focus_dist, cam.data.dof.aperture_fstop, cam.data.lens * MM, cam.data.sensor_width * MM,
