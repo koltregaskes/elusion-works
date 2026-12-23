@@ -49,7 +49,7 @@ body > .desk { position: fixed; z-index: 2; box-shadow: 0 1px 0 oklch(1 0 0 / 0.
 .cols, .row { display: grid; grid-template-columns: var(--cols); column-gap: 12px; align-items: center; padding-inline: 16px; }
 .cols { block-size: 28px; color: var(--fg-3); font: 500 10.5px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; border-block-end: 1px solid var(--line-soft); }
 .c-mag, .c-depth { text-align: end; }
-.scroller { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: oklch(0.4 0.02 265) transparent; outline: none; }
+.scroller { overflow-anchor: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: oklch(0.4 0.02 265) transparent; outline: none; }
 .rows { position: relative; }
 
 .row { position: absolute; inset-inline: 0; block-size: var(--row); cursor: default; outline: none; font-variant-numeric: tabular-nums; color: var(--fg-2);
@@ -137,3 +137,5 @@ kbd + kbd { margin-inline-start: 0; }
 .bar-hover { background: oklch(0.80 0.04 265 / 0.07); }
 .bar-cursor { background: oklch(0.80 0.05 265 / 0.12); }
 .bar-cursor.is-focused { box-shadow: 0 0 0 1.5px var(--focus) inset; }
+[data-mode="canvas"] .scroller { scrollbar-width: none; }
+.thumb { position: absolute; inset: 0 auto auto 0; inline-size: 4px; block-size: 40px; border-radius: 2px; background: oklch(0.55 0.02 265 / 0.55); pointer-events: none; }

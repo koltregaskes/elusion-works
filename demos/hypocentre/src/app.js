@@ -23,7 +23,7 @@ const view = { q: [0, 0, 0, 1], qTarget: null, zoom: new Spring(0, { stiffness: 
 const rows = []; // row element per event index
 const tiles = []; // canvas mode: texture record per event index { tex, tw, th, dirty, placed }
 const pinned = new Map(); // event index -> { el, gap, t: Spring, from, tex, tw, th, w, h }
-const perf = { frames: 0, last: 0, scale: 1, worst: 0, deskUploads: 0, rowUploads: 0 };
+const perf = { frames: 0, last: 0, scale: 1, worst: 0, deskUploads: 0, rowUploads: 0, paintMs: 0, paintMax: 0 };
 // Resolution governor. While the view is moving the world is drawn at the largest scale on this ladder that holds the
 // frame budget; the moment it stops, one full-resolution frame replaces it. A fast GPU never leaves the top rung.
 const LADDER = [1, 0.75, 0.56, 0.42, 0.32];
@@ -42,10 +42,10 @@ function govern(interval, moving) {
 // would have fitted the frame budget, so the first frame of the first motion is not a slow one.
 function calibrate() {
   if (governor.forced || governor.calibrated) return;
-  const gl = scene.gl, t0 = performance.now(); scene.drawWorld(1, NaN); gl.finish(); const ms = performance.now() - t0;
+  const gl = scene.gl, t0 = performance.now(); scene.drawWorld(1, NaN); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const ms = performance.now() - t0;
   governor.calibrated = true; governor.fullMs = +ms.toFixed(1);
   let r = 0; while (r < LADDER.length - 1 && ms * LADDER[r] * LADDER[r] > 9) r++;
-  governor.rung = r;
+  governor.rung = r; governor.strips = Math.min(16, Math.max(1, Math.ceil(ms / 8)));
 }
 let focusR = 1, lastInterval = 16.7, wasMoving = false, lastSig = NaN, settleTimer = 0;
 let cursor = -1, states = new Float32Array(0), lastT = 0, dirty = true, deskTex = null, deskTexSize = [0, 0];
@@ -77,11 +77,11 @@ function ingest(doc) {
 }
 
 function buildRows() {
-  rowsEl.textContent = ''; rows.length = 0; for (const t of tiles) if (t && t.tex) scene.gl.deleteTexture(t.tex); tiles.length = 0;
+  rowsEl.textContent = ''; rows.length = 0; live.clear(); for (const t of tiles) if (t && t.tex) scene.gl.deleteTexture(t.tex); tiles.length = 0;
   const frag = document.createDocumentFragment();
   for (let i = 0; i < store.n; i++) {
     const r = el('div', 'row'); r.id = 'ev-' + store.id[i]; r.setAttribute('role', 'row'); r.setAttribute('aria-rowindex', i + 2); r.tabIndex = i === 0 ? 0 : -1; r.dataset.i = i;
-    r.style.top = `calc(var(--row) * ${i})`; if (HIC) r.setAttribute('drawable', '');
+    r.style.top = `calc(var(--row) * ${i})`;
     const km = store.depth[i], col = css(...depthColour(km)); r.style.setProperty('--d', col);
     const t = el('span', 'c-time', fmtTime(store.time[i])); t.setAttribute('role', 'gridcell');
     const m = el('span', 'c-mag' + (store.mag[i] >= 5 ? ' big' : ''), fmtMag(store.mag[i])); m.setAttribute('role', 'gridcell');
@@ -179,7 +179,7 @@ function recall(i) {
   const p = pinned.get(i); if (!p) return;
   p.el.classList.remove('is-out', 'flip'); p.el.removeAttribute('style');
   p.el.style.top = `calc(var(--row) * ${i})`; p.el.style.setProperty('--d', css(...depthColour(store.depth[i])));
-  if (HIC) { canvas.clearElementGeometry(p.gap); if (p.gapTile.tex) scene.gl.deleteTexture(p.gapTile.tex); p.el.setAttribute('drawable', ''); if (tiles[i]) tiles[i].dirty = true; }
+  if (HIC) { canvas.clearElementGeometry(p.gap); placed.delete(p.gap); if (p.gapTile.tex) scene.gl.deleteTexture(p.gapTile.tex); if (tiles[i]) tiles[i].dirty = true; }
   p.gap.remove();
   pinned.delete(i); refreshStates(); invalidate();
 }
@@ -250,77 +250,102 @@ function uploadElement(target, e) {
   gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, e);
 }
 const deskTarget = { tex: null, tw: 0, th: 0 };
-let deskDirty = true;
+let deskDirty = true, lastScrollTop = 0;
 new MutationObserver(list => { if (list.some(m => !rowsEl.contains(m.target) || m.target === rowsEl && m.type === 'attributes')) { deskDirty = true; invalidate(); } }).observe(desk, { subtree: true, childList: true, characterData: true, attributes: true });
 // Row highlights in canvas mode. Tinting a row in the table itself would re-rasterise the whole table for every arrow
 // key and every pointer move. Instead two small elements carry the highlight (one for the cursor, one for hover); each
 // has its own texture, and moving it is a change of geometry only.
 const bars = HIC ? ['cursor', 'hover'].map(kind => { const e = el('div', 'bar bar-' + kind); e.setAttribute('aria-hidden', 'true'); e.setAttribute('drawable', ''); canvas.appendChild(e); return { el: e, kind, tex: null, tw: 0, th: 0, i: -1 }; }) : [];
 let hover = -1;
+// The list's scroll thumb in canvas mode: the native scrollbar would repaint the table on every scroll, so it is hidden
+// and this small element is moved instead.
+const thumb = HIC ? (() => { const e = el('div', 'thumb'); e.setAttribute('aria-hidden', 'true'); e.setAttribute('drawable', ''); canvas.appendChild(e); return { el: e, tex: null, tw: 0, th: 0, h: 0 }; })() : null;
+function drawThumb() {
+  const max = scroller.scrollHeight - scroller.clientHeight; if (max <= 0 || !thumb.tex) { place(thumb.el, -4000, -4000); return; }
+  const r0 = rowScreen(0).clip, h = Math.max(28, Math.round(r0.h * scroller.clientHeight / scroller.scrollHeight));
+  if (thumb.h !== h) { thumb.h = h; thumb.el.style.height = h + 'px'; }
+  const r = { x: r0.x + r0.w - 7, y: r0.y + (r0.h - h) * scroller.scrollTop / max, w: 4, h };
+  scene.drawHtml(thumb.tex, r, { clip: r0 }); place(thumb.el, r.x, r.y);
+}
+// Tell the browser where a drawn element is on screen (for hit testing, focus and find), only when that has changed.
+const placed = new WeakMap();
+function place(e, x, y) { const k = x + ',' + y; if (placed.get(e) === k) return; placed.set(e, k); canvas.updateElementGeometry(e, { canvasTransform: new DOMMatrix().translate(x, y) }); }
 const range = (a, b) => { const o = []; for (let k = a; k <= b; k++) o.push(k); return o; };
 const rowHeight = () => rows.length ? rows[0].offsetHeight || 30 : 30;
 // Index range of rows that intersect the list viewport.
+let frameRange = [0, -1]; // the visible range fixed at the start of the current paint, so every pass agrees
 function visibleRows() { const h = rowHeight(); return [Math.max(0, Math.floor(scroller.scrollTop / h)), Math.min(store.n - 1, Math.floor((scroller.scrollTop + scroller.clientHeight - 1) / h))]; }
 // Where row i sits on screen in its place in the list (whether or not it is currently there).
 function rowScreen(i) {
   const L = view.layout.desk, dr = desk.getBoundingClientRect(), sr = scroller.getBoundingClientRect(), h = rowHeight();
   return { x: L.x + sr.x - dr.x, y: L.y + sr.y - dr.y + i * h - scroller.scrollTop, w: scroller.clientWidth, h, clip: { x: L.x + sr.x - dr.x, y: L.y + sr.y - dr.y, w: sr.width, h: sr.height } };
 }
-let lastRange = [0, -1];
+// Only rows near the list viewport are drawable. The browser records every drawable element for each paint, so a few
+// dozen cost nothing and a few hundred slow every frame. Rows beyond the margin are ordinary clipped content.
+const live = new Set(), OVERSCAN = 4;
+function syncDrawable() {
+  const [v0, v1] = visibleRows(), a = Math.max(0, v0 - OVERSCAN), b = Math.min(store.n - 1, v1 + OVERSCAN);
+  for (const k of live) if ((k < a || k > b) && !pinned.has(k)) { canvas.clearElementGeometry(rows[k]); placed.delete(rows[k]); rows[k].removeAttribute('drawable'); live.delete(k); }
+  for (const k of [...range(a, b), ...pinned.keys()]) if (!live.has(k)) { rows[k].setAttribute('drawable', ''); live.add(k); (tiles[k] ||= { tex: null, tw: 0, th: 0, dirty: true }).dirty = true; }
+  return [v0, v1];
+}
 function drawRows() {
-  const [v0, v1] = visibleRows(), off = new DOMMatrix().translate(-4000, -4000);
-  for (let k = lastRange[0]; k <= lastRange[1]; k++) if ((k < v0 || k > v1) && rows[k] && !pinned.has(k)) canvas.updateElementGeometry(rows[k], { canvasTransform: off });
-  lastRange = [v0, v1];
+  const [v0, v1] = frameRange;
+  // Drawable rows outside the list viewport (the margin) are kept off screen so they cannot be hit.
+  for (const k of live) if ((k < v0 || k > v1) && !pinned.has(k)) place(rows[k], -4000, -4000);
   for (let k = v0; k <= v1; k++) {
     const r = rowScreen(k);
-    if (pinned.has(k)) { const p = pinned.get(k); if (p.gapTile.tex) scene.drawHtml(p.gapTile.tex, r, { clip: r.clip }); canvas.updateElementGeometry(p.gap, { canvasTransform: new DOMMatrix().translate(r.x, r.y) }); continue; }
+    if (pinned.has(k)) { const p = pinned.get(k); if (p.gapTile.tex) scene.drawHtml(p.gapTile.tex, r, { clip: r.clip }); place(p.gap, r.x, r.y); continue; }
+    if (!live.has(k)) continue;
     const t = tiles[k]; if (t && t.tex) scene.drawHtml(t.tex, r, { clip: r.clip });
-    canvas.updateElementGeometry(rows[k], { canvasTransform: new DOMMatrix().translate(r.x, r.y) });
+    place(rows[k], r.x, r.y);
   }
-  for (const p of pinned.values()) if (p.i < v0 || p.i > v1) canvas.updateElementGeometry(p.gap, { canvasTransform: off });
+  for (const p of pinned.values()) if (p.i < v0 || p.i > v1) place(p.gap, -4000, -4000);
 }
 function drawBars() {
-  const [v0, v1] = visibleRows();
+  const [v0, v1] = frameRange;
   for (const b of bars) {
     const i = b.kind === 'cursor' ? cursor : hover === cursor ? -1 : hover, on = i >= v0 && i <= v1 && !pinned.has(i);
     if (b.kind === 'cursor') b.el.classList.toggle('is-focused', on && rows[i].matches(':focus-visible'));
-    if (!on || !b.tex) { canvas.updateElementGeometry(b.el, { canvasTransform: new DOMMatrix().translate(-4000, -4000) }); continue; }
+    if (!on || !b.tex) { place(b.el, -4000, -4000); continue; }
     const r = rowScreen(i);
     if (b.w !== r.w || b.h !== r.h) { b.w = r.w; b.h = r.h; b.el.style.width = r.w + 'px'; b.el.style.height = r.h + 'px'; }
     scene.drawHtml(b.tex, r, { clip: r.clip });
-    canvas.updateElementGeometry(b.el, { canvasTransform: new DOMMatrix().translate(r.x, r.y) });
+    place(b.el, r.x, r.y);
   }
 }
 
 function paint(changed) {
-  let moving = step(performance.now());
+  const paintStart = performance.now();
+  let moving = step(paintStart);
   if (HIC) {
+    frameRange = syncDrawable();
     const set = changed ? new Set(changed) : null;
     // The table's own texture holds only its frame (header, column names, footer). A repaint of any row inside it is
     // reported as a change to the table as well, so the table is uploaded again only when it alone changed, or when
     // something in its frame was edited (seen by the observer below).
     let nested = false; if (set && set.has(desk)) for (const e of set) if (e !== desk && desk.contains(e)) { nested = true; break; }
-    try { if (!deskTarget.tex || !set || deskDirty || (set.has(desk) && !nested)) { uploadElement(deskTarget, desk); deskDirty = false; perf.deskUploads++; } } catch (err) { /* no snapshot yet; the next paint has one */ }
-    for (const b of bars) { try { if (!b.tex || !set || set.has(b.el)) uploadElement(b, b.el); } catch (err) { /* no snapshot yet */ } }
+    const scrolled = scroller.scrollTop !== lastScrollTop; lastScrollTop = scroller.scrollTop;
+    try { if (!deskTarget.tex || !set || deskDirty || (set.has(desk) && !nested && !scrolled)) { uploadElement(deskTarget, desk); deskDirty = false; perf.deskUploads++; } } catch (err) { /* no snapshot yet; the next paint has one */ }
+    for (const b of [...bars, thumb]) { try { if (!b.tex || !set || set.has(b.el)) uploadElement(b, b.el); } catch (err) { /* no snapshot yet */ } }
     // Rows: each visible row has its own texture, so scrolling and moving the cursor change geometry only.
     if (set) { for (const e of set) { const k = e.dataset && e.dataset.i; if (k != null && tiles[+k]) tiles[+k].dirty = true; } } else for (const t of tiles) if (t) t.dirty = true;
-    const [v0, v1] = visibleRows();
-    for (const k of [...range(v0, v1), ...pinned.keys()]) { const t = tiles[k] ||= { tex: null, tw: 0, th: 0, dirty: true, placed: false }; if (t.dirty || !t.tex) { try { uploadElement(t, rows[k]); t.dirty = false; perf.rowUploads++; } catch (err) { /* no snapshot yet; the next paint has one */ } } }
+    for (const k of live) { const t = tiles[k]; if (t.dirty || !t.tex) { try { uploadElement(t, rows[k]); t.dirty = false; perf.rowUploads++; } catch (err) { moving = true; /* no snapshot yet; the next paint has one */ } } }
     for (const p of pinned.values()) { try { if (!p.gapTile.tex || !set || set.has(p.gap)) uploadElement(p.gapTile, p.gap); } catch (err) { /* first frame */ } }
     for (const l of labels) { try { if (l.shown && (!l.tex || !set || set.has(l.el))) uploadElement(l, l.el); } catch (err) { /* no snapshot yet */ } }
   }
   // The governor only cares whether the camera changed since the last frame, not whether a card is in flight.
-  const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29;
+  const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29 + focusR * view.zoom.x * 31;
   const camMoving = sig !== lastSig || !!view.qTarget || !view.zoom.settled || !!drag; lastSig = sig;
   perf.scale = govern(wasMoving ? lastInterval : 16.7, camMoving); wasMoving = camMoving;
-  scene.drawWorld(perf.scale, sig);
+  if (scene.drawWorld(perf.scale, sig, governor.strips || 1)) moving = true;
   // A frame drawn below full size is always followed by a full one once the view has been still for a moment.
   clearTimeout(settleTimer);
   if (perf.scale < 1 && !moving) settleTimer = setTimeout(invalidate, 110);
   const L = view.layout.desk;
   if (HIC && deskTarget.tex) {
-    scene.drawHtml(deskTarget.tex, L); drawRows(); drawBars();
-    canvas.updateElementGeometry(desk, { canvasTransform: new DOMMatrix().translate(L.x, L.y) });
+    scene.drawHtml(deskTarget.tex, L); drawRows(); drawBars(); drawThumb();
+    place(desk, L.x, L.y);
   }
   for (const p of pinned.values()) {
     p.w = p.el.offsetWidth; p.h = p.el.offsetHeight;
@@ -332,7 +357,7 @@ function paint(changed) {
     if (HIC) {
       const tex = tiles[p.i] && tiles[p.i].tex;
       if (tex && !away) scene.drawHtml(tex, r, { planeZ: r.t > 0.98 && view.cut ? world[2] : null });
-      canvas.updateElementGeometry(p.el, { canvasTransform: new DOMMatrix().translate(away ? -4000 : r.x, away ? -4000 : r.y) });
+      place(p.el, away ? -4000 : r.x, away ? -4000 : r.y);
     } else {
       p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = away ? '0' : p.hidden ? '0.16' : '1'; p.el.style.pointerEvents = p.hidden ? 'none' : '';
     }
@@ -345,10 +370,11 @@ function paint(changed) {
     if (show) placed.push(r);
     if (show !== l.shown) { l.shown = show; l.el.hidden = !show; if (show) moving = true; }
     if (!show) continue;
-    if (HIC) { if (l.tex) scene.drawHtml(l.tex, r, { planeZ: 0.0005 }); canvas.updateElementGeometry(l.el, { canvasTransform: new DOMMatrix().translate(r.x, r.y) }); }
+    if (HIC) { if (l.tex) scene.drawHtml(l.tex, r, { planeZ: 0.0005 }); place(l.el, r.x, r.y); }
     else l.el.style.transform = `translate(${r.x}px, ${r.y}px)`;
   }
   dirty = false;
+  perf.paintMs = performance.now() - paintStart; if (perf.paintMs > perf.paintMax) perf.paintMax = perf.paintMs;
   if (moving) invalidate();
 }
 function frame() { raf = 0; paint(null); }
@@ -441,5 +467,5 @@ async function boot() {
   document.documentElement.dataset.ready = '1'; invalidate();
 }
 // A small surface for tests and the capture harness; not used by the page itself.
-window.hypocentre = { perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+window.hypocentre = { perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });

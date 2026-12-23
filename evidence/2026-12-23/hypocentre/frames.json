@@ -1,22 +1,22 @@
 {
-  "generated": "2026-12-23T15:10:28.472Z",
+  "generated": "2026-12-23T16:09:24.854Z",
   "note": "Globe turned every frame for 3 s; intervals between animation frames.",
   "runs": [
     {
       "viewport": "1440x900@1",
       "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
       "mode": "canvas",
-      "frames": 64,
-      "medianMs": 49.9,
+      "frames": 61,
+      "medianMs": 50,
       "p95Ms": 66.7,
-      "worstMs": 133.4,
-      "over50ms": 9,
+      "worstMs": 66.7,
+      "over50ms": 12,
       "firstFiveMs": [
-        16.7,
-        133.4,
-        66.6,
-        33.4,
-        50
+        16.6,
+        33.3,
+        50,
+        66.7,
+        33.4
       ],
       "worldScaleAtEnd": 0.32
     },
@@ -24,16 +24,16 @@
       "viewport": "1440x900@1",
       "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
       "mode": "overlay",
-      "frames": 83,
-      "medianMs": 33.3,
-      "p95Ms": 50,
-      "worstMs": 133.3,
-      "over50ms": 1,
+      "frames": 76,
+      "medianMs": 33.4,
+      "p95Ms": 50.1,
+      "worstMs": 116.6,
+      "over50ms": 3,
       "firstFiveMs": [
         16.7,
-        133.3,
+        116.6,
         33.4,
-        33.2,
+        33.3,
         33.4
       ],
       "worldScaleAtEnd": 0.32
@@ -42,17 +42,17 @@
       "viewport": "390x844@2",
       "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
       "mode": "canvas",
-      "frames": 72,
-      "medianMs": 33.4,
-      "p95Ms": 50.1,
-      "worstMs": 83.4,
-      "over50ms": 3,
+      "frames": 57,
+      "medianMs": 50,
+      "p95Ms": 83.3,
+      "worstMs": 100,
+      "over50ms": 15,
       "firstFiveMs": [
-        16.6,
-        83.4,
+        100,
         83.3,
-        33.3,
-        33.4
+        83.3,
+        66.7,
+        83.3
       ],
       "worldScaleAtEnd": 0.32
     },
@@ -60,17 +60,17 @@
       "viewport": "390x844@2",
       "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
       "mode": "overlay",
-      "frames": 85,
+      "frames": 83,
       "medianMs": 33.3,
       "p95Ms": 50,
-      "worstMs": 83.3,
-      "over50ms": 2,
+      "worstMs": 66.7,
+      "over50ms": 1,
       "firstFiveMs": [
-        16.7,
-        83.3,
-        66.7,
+        50,
         33.3,
-        33.3
+        33.4,
+        33.3,
+        33.4
       ],
       "worldScaleAtEnd": 0.32
     }

@@ -263,6 +263,7 @@ export function createScene(canvas) {
 
   const map = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, map); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([90, 120, 0]));
+  let small = null, pending = false; // the last small-scale picture, and whether a full-size base is still being built
   let mapReady = false, epoch = 0; // epoch changes whenever the base layer's inputs (map, lines) change
 
   // Lines: instanced segments.
@@ -357,7 +358,7 @@ export function createScene(canvas) {
     const w = Math.max(1, Math.round(canvas.width * scale)), h = Math.max(1, Math.round(canvas.height * scale)), key = w + 'x' + h;
     let t = targets.get(key);
     if (!t) {
-      for (const old of targets.values()) if (old.cw !== canvas.width || old.ch !== canvas.height) { gl.deleteFramebuffer(old.fbo); gl.deleteTexture(old.tex); gl.deleteRenderbuffer(old.depth); if (old.over) { gl.deleteFramebuffer(old.over); gl.deleteTexture(old.overTex); } targets.delete(old.key); }
+      for (const old of targets.values()) if (old.cw !== canvas.width || old.ch !== canvas.height) { if (small && small.t === old) small = null; gl.deleteFramebuffer(old.fbo); gl.deleteTexture(old.tex); gl.deleteRenderbuffer(old.depth); if (old.over) { gl.deleteFramebuffer(old.over); gl.deleteTexture(old.overTex); } targets.delete(old.key); }
       const fbo = gl.createFramebuffer(), tex = gl.createTexture(), depth = gl.createRenderbuffer();
       gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -413,40 +414,66 @@ export function createScene(canvas) {
     // The world is drawn in two layers. The base (ray-cast Earth and map lines) depends only on the camera, so at full
     // size it is kept and reused until `key` changes; events are drawn over a copy of it every frame. A frame in which
     // only the selection changed therefore costs two copies and the points, not a new Earth.
-    drawWorld(scale = 1, key = NaN) {
+    // On a slow renderer a new full-size base is drawn in `strips` horizontal bands, one per frame, over the last
+    // small-scale picture, so no single frame has to wait for the whole Earth. Returns true while bands remain.
+    drawWorld(scale = 1, key = NaN, strips = 1) {
       key = key * 4 + epoch % 4; // NaN (no key given) never matches, so the base is redrawn
       const full = scale >= 0.999, t = full ? base() : target(scale);
-      rw = t.w; rh = t.h; rs = full ? 1 : scale;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.viewport(0, 0, rw, rh);
-      if (!full || t.valid !== key) {
+      const drawBase = () => {
         gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true);
         common(earth); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noise); gl.uniform1i(earth.u.uNoise, 1);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, map); gl.uniform1i(earth.u.uMap, 0);
         gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        const ls = lineSets[scale < 0.5 ? 2 : cam.zoom > 1.2 ? 0 : 1];
+        const ls = lineSets[rs < 0.5 ? 2 : cam.zoom > 1.2 ? 0 : 1];
         if (ls.count) { common(line); gl.bindVertexArray(ls.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ls.count); }
-        if (full) t.valid = key;
+      };
+      const drawPoints = () => {
+        gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        if (pointCount) {
+          common(stalk); gl.bindVertexArray(stalkVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
+          common(point); gl.bindVertexArray(pointVao);
+          gl.uniform1i(point.u.uMode, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
+          gl.uniform1i(point.u.uMode, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
+        }
+        gl.bindVertexArray(null); gl.depthMask(true);
+      };
+      const use = (fbo, w, h, sc) => { rw = w; rh = h; rs = sc; gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, w, h); };
+      const present = (fbo, w, h, filter) => {
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+        gl.blitFramebuffer(0, 0, w, h, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, filter);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); rw = canvas.width; rh = canvas.height; rs = 1; gl.viewport(0, 0, rw, rh);
+      };
+      if (!full) { // a moving frame: everything at the small size, stretched to the canvas
+        use(t.fbo, t.w, t.h, scale); drawBase(); drawPoints(); small = { t, key };
+        present(t.fbo, t.w, t.h, gl.LINEAR); pending = false; return false;
       }
-      let out = t;
-      if (full) { // copy the kept base, then draw events over the copy against the base's depth
-        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, t.over);
-        gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, t.over); out = { fbo: t.over, w: t.w, h: t.h };
+      let done = t.h;
+      if (t.valid !== key) {
+        if (strips <= 1) { use(t.fbo, t.w, t.h, 1); drawBase(); t.valid = key; }
+        else {
+          if (t.progKey !== key) {
+            t.progKey = key; t.rows = 0;
+            if (!small || small.key !== key) { // nothing to stand on yet: a quick small picture first
+              const st = target(0.32); use(st.fbo, st.w, st.h, 0.32); drawBase(); small = { t: st, key };
+            }
+          }
+          const y0 = t.rows, y1 = Math.min(t.h, y0 + Math.ceil(t.h / strips));
+          use(t.fbo, t.w, t.h, 1); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, y0, t.w, y1 - y0); drawBase(); gl.disable(gl.SCISSOR_TEST);
+          t.rows = done = y1; if (y1 >= t.h) { t.valid = key; t.progKey = NaN; }
+        }
       }
-      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      if (pointCount) {
-        common(stalk); gl.bindVertexArray(stalkVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
-        common(point); gl.bindVertexArray(pointVao);
-        gl.uniform1i(point.u.uMode, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
-        gl.uniform1i(point.u.uMode, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
-      }
-      gl.bindVertexArray(null); gl.depthMask(true);
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, out.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-      gl.blitFramebuffer(0, 0, out.w, out.h, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, full ? gl.NEAREST : gl.LINEAR);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      rw = canvas.width; rh = canvas.height; rs = 1; gl.viewport(0, 0, rw, rh);
+      // Compose: the finished bands of the base over the small picture, then events over the finished part.
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, t.over);
+      if (done < t.h) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, small.t.fbo); gl.blitFramebuffer(0, 0, small.t.w, small.t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.LINEAR); }
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.fbo); gl.blitFramebuffer(0, 0, t.w, done, 0, 0, t.w, done, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      use(t.over, t.w, t.h, 1);
+      if (done < t.h) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, t.w, done); }
+      drawPoints(); gl.disable(gl.SCISSOR_TEST);
+      present(t.over, t.w, t.h, gl.NEAREST);
+      pending = done < t.h; return pending;
     },
+    get pending() { return pending; },
     // rect in CSS px; uv scale lets a texture larger than the element be reused.
     drawHtml(texture, rect, { alpha = 1, planeZ = null, uvScale = [1, 1], clip = null } = {}) {
       if (clip) { gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.round(clip.x * cam.dpr), Math.round((cam.h - clip.y - clip.h) * cam.dpr), Math.max(0, Math.round(clip.w * cam.dpr)), Math.max(0, Math.round(clip.h * cam.dpr))); }

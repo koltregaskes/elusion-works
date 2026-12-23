@@ -30,6 +30,15 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     const rowH = cur.bottom - cur.top + 1, on = await lum(cur.x - 34, cur.top + rowH / 2 - 2), off = await lum(cur.x - 34, cur.top + rowH * 1.5 - 2);
     check('arrow keys move focus to the row and the row is visibly highlighted', cur.focused && cur.selected === 'true' && cur.top >= 0 && on > off + 4, JSON.stringify({ ...cur, on, off }));
     if (mode === 'canvas') check('moving the cursor does not re-rasterise the table', cur.uploads === uploads0, `${uploads0} -> ${cur.uploads}`);
+    // Scroll the list with the wheel: the row under a point must be the row the scroll offset says, and in canvas mode
+    // scrolling must not re-rasterise the table (rows are separate textures and only move).
+    const up1 = await page.evaluate(() => window.hypocentre.perf.deskUploads);
+    await page.mouse.move(cur.x, cur.top + 4); for (let k = 0; k < 5; k++) { await page.mouse.wheel(0, 90); await page.waitForTimeout(40); }
+    await settle(page);
+    const sc = await page.evaluate(({ x, y }) => { const h = window.hypocentre, s = document.getElementById('scroller'), e = document.elementFromPoint(x, y), r = e && e.closest('.row'), rh = h.rows[0].offsetHeight; let top = -1; for (let yy = 0; yy < innerHeight; yy++) { const q = document.elementFromPoint(x, yy); if (q && q.closest('.row')) { top = yy; break; } } return { scrollTop: s.scrollTop, hit: r ? +r.dataset.i : -1, expected: Math.floor((s.scrollTop + (y - top)) / rh), uploads: h.perf.deskUploads }; }, { x: cur.x, y: cur.top + rowH * 3 + 5 });
+    check('after wheel scrolling, the row under a point is the row the scroll offset says', sc.scrollTop > 200 && sc.hit === sc.expected, JSON.stringify(sc));
+    if (mode === 'canvas') check('scrolling the list does not re-rasterise the table', sc.uploads === up1, `${up1} -> ${sc.uploads}`);
+    await page.evaluate(() => { document.getElementById('scroller').scrollTop = 0; }); await settle(page);
   }
 
   // Choose the deepest event of the day, tag its row element, and remember what was on screen where its card will land.
