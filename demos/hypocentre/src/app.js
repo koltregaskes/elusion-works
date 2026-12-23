@@ -21,8 +21,9 @@ const store = { n: 0, id: [], time: null, mag: null, depth: null, lon: null, lat
 const subduction = []; // [lonA, latA, lonB, latB] for choosing a section across the nearest trench
 const view = { q: [0, 0, 0, 1], qTarget: null, zoom: new Spring(0, { stiffness: 220 }), cut: params.get('cut') !== '0', stretch: new Spring(params.get('true') === '1' ? 0 : 1, { stiffness: 170 }), layout: null, dpr: 1, w: 1, h: 1 };
 const rows = []; // row element per event index
+const tiles = []; // canvas mode: texture record per event index { tex, tw, th, dirty, placed }
 const pinned = new Map(); // event index -> { el, gap, t: Spring, from, tex, tw, th, w, h }
-const perf = { frames: 0, last: 0, scale: 1, worst: 0, deskUploads: 0 };
+const perf = { frames: 0, last: 0, scale: 1, worst: 0, deskUploads: 0, rowUploads: 0 };
 // Resolution governor. While the view is moving the world is drawn at the largest scale on this ladder that holds the
 // frame budget; the moment it stops, one full-resolution frame replaces it. A fast GPU never leaves the top rung.
 const LADDER = [1, 0.75, 0.56, 0.42, 0.32];
@@ -76,11 +77,11 @@ function ingest(doc) {
 }
 
 function buildRows() {
-  rowsEl.textContent = ''; rows.length = 0;
+  rowsEl.textContent = ''; rows.length = 0; for (const t of tiles) if (t && t.tex) scene.gl.deleteTexture(t.tex); tiles.length = 0;
   const frag = document.createDocumentFragment();
   for (let i = 0; i < store.n; i++) {
     const r = el('div', 'row'); r.id = 'ev-' + store.id[i]; r.setAttribute('role', 'row'); r.setAttribute('aria-rowindex', i + 2); r.tabIndex = i === 0 ? 0 : -1; r.dataset.i = i;
-    r.style.top = `calc(var(--row) * ${i})`;
+    r.style.top = `calc(var(--row) * ${i})`; if (HIC) r.setAttribute('drawable', '');
     const km = store.depth[i], col = css(...depthColour(km)); r.style.setProperty('--d', col);
     const t = el('span', 'c-time', fmtTime(store.time[i])); t.setAttribute('role', 'gridcell');
     const m = el('span', 'c-mag' + (store.mag[i] >= 5 ? ' big' : ''), fmtMag(store.mag[i])); m.setAttribute('role', 'gridcell');
@@ -163,12 +164,12 @@ function refreshStates() {
 function pull(i, { animate = true } = {}) {
   if (pinned.has(i)) return;
   const r = rows[i], b = r.getBoundingClientRect();
-  const gap = el('div', 'gap'); gap.style.top = r.style.top; gap.style.setProperty('--d', r.style.getPropertyValue('--d')); gap.setAttribute('aria-hidden', 'true');
+  const gap = el('div', 'gap'); if (HIC) gap.setAttribute('drawable', ''); gap.style.top = r.style.top; gap.style.setProperty('--d', r.style.getPropertyValue('--d')); gap.setAttribute('aria-hidden', 'true');
   gap.append(el('i'), `at ${fmtDepth(store.depth[i])}${NBSP}km`);
   rowsEl.append(gap);
-  const p = { i, el: r, gap, t: new Spring(0, { stiffness: 210, damping: 0.86 }), from: { x: b.left, y: b.top }, tex: null, tw: 0, th: 0, w: 0, h: 0, hidden: false, flip: false };
+  const p = { i, el: r, gap, t: new Spring(0, { stiffness: 210, damping: 0.86 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false };
   r.classList.add('is-out');
-  if (HIC) r.setAttribute('drawable', ''); else { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
+  if (!HIC) { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
   p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1);
   pinned.set(i, p);
   view.qTarget = targetFor(i); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; }
@@ -176,10 +177,10 @@ function pull(i, { animate = true } = {}) {
 }
 function recall(i) {
   const p = pinned.get(i); if (!p) return;
-  if (HIC) { canvas.clearElementGeometry(p.el); p.el.removeAttribute('drawable'); }
   p.el.classList.remove('is-out', 'flip'); p.el.removeAttribute('style');
   p.el.style.top = `calc(var(--row) * ${i})`; p.el.style.setProperty('--d', css(...depthColour(store.depth[i])));
-  p.gap.remove(); if (p.tex) scene.gl.deleteTexture(p.tex);
+  if (HIC) { canvas.clearElementGeometry(p.gap); if (p.gapTile.tex) scene.gl.deleteTexture(p.gapTile.tex); p.el.setAttribute('drawable', ''); if (tiles[i]) tiles[i].dirty = true; }
+  p.gap.remove();
   pinned.delete(i); refreshStates(); invalidate();
 }
 
@@ -249,20 +250,44 @@ function uploadElement(target, e) {
   gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, e);
 }
 const deskTarget = { tex: null, tw: 0, th: 0 };
+let deskDirty = true;
+new MutationObserver(list => { if (list.some(m => !rowsEl.contains(m.target) || m.target === rowsEl && m.type === 'attributes')) { deskDirty = true; invalidate(); } }).observe(desk, { subtree: true, childList: true, characterData: true, attributes: true });
 // Row highlights in canvas mode. Tinting a row in the table itself would re-rasterise the whole table for every arrow
 // key and every pointer move. Instead two small elements carry the highlight (one for the cursor, one for hover); each
 // has its own texture, and moving it is a change of geometry only.
 const bars = HIC ? ['cursor', 'hover'].map(kind => { const e = el('div', 'bar bar-' + kind); e.setAttribute('aria-hidden', 'true'); e.setAttribute('drawable', ''); canvas.appendChild(e); return { el: e, kind, tex: null, tw: 0, th: 0, i: -1 }; }) : [];
 let hover = -1;
-function drawBars(L) {
-  const dr = desk.getBoundingClientRect(), sr = scroller.getBoundingClientRect(), clip = { x: L.x + sr.x - dr.x, y: L.y + sr.y - dr.y, w: sr.width, h: sr.height };
+const range = (a, b) => { const o = []; for (let k = a; k <= b; k++) o.push(k); return o; };
+const rowHeight = () => rows.length ? rows[0].offsetHeight || 30 : 30;
+// Index range of rows that intersect the list viewport.
+function visibleRows() { const h = rowHeight(); return [Math.max(0, Math.floor(scroller.scrollTop / h)), Math.min(store.n - 1, Math.floor((scroller.scrollTop + scroller.clientHeight - 1) / h))]; }
+// Where row i sits on screen in its place in the list (whether or not it is currently there).
+function rowScreen(i) {
+  const L = view.layout.desk, dr = desk.getBoundingClientRect(), sr = scroller.getBoundingClientRect(), h = rowHeight();
+  return { x: L.x + sr.x - dr.x, y: L.y + sr.y - dr.y + i * h - scroller.scrollTop, w: scroller.clientWidth, h, clip: { x: L.x + sr.x - dr.x, y: L.y + sr.y - dr.y, w: sr.width, h: sr.height } };
+}
+let lastRange = [0, -1];
+function drawRows() {
+  const [v0, v1] = visibleRows(), off = new DOMMatrix().translate(-4000, -4000);
+  for (let k = lastRange[0]; k <= lastRange[1]; k++) if ((k < v0 || k > v1) && rows[k] && !pinned.has(k)) canvas.updateElementGeometry(rows[k], { canvasTransform: off });
+  lastRange = [v0, v1];
+  for (let k = v0; k <= v1; k++) {
+    const r = rowScreen(k);
+    if (pinned.has(k)) { const p = pinned.get(k); if (p.gapTile.tex) scene.drawHtml(p.gapTile.tex, r, { clip: r.clip }); canvas.updateElementGeometry(p.gap, { canvasTransform: new DOMMatrix().translate(r.x, r.y) }); continue; }
+    const t = tiles[k]; if (t && t.tex) scene.drawHtml(t.tex, r, { clip: r.clip });
+    canvas.updateElementGeometry(rows[k], { canvasTransform: new DOMMatrix().translate(r.x, r.y) });
+  }
+  for (const p of pinned.values()) if (p.i < v0 || p.i > v1) canvas.updateElementGeometry(p.gap, { canvasTransform: off });
+}
+function drawBars() {
+  const [v0, v1] = visibleRows();
   for (const b of bars) {
-    const i = b.kind === 'cursor' ? cursor : hover === cursor ? -1 : hover, row = i >= 0 && !pinned.has(i) ? rows[i] : null;
-    if (b.kind === 'cursor') b.el.classList.toggle('is-focused', !!row && row.matches(':focus-visible'));
-    if (!row || !b.tex) { canvas.updateElementGeometry(b.el, { canvasTransform: new DOMMatrix().translate(-4000, -4000) }); continue; }
-    const rr = row.getBoundingClientRect(), r = { x: L.x + rr.x - dr.x, y: L.y + rr.y - dr.y, w: rr.width, h: rr.height };
+    const i = b.kind === 'cursor' ? cursor : hover === cursor ? -1 : hover, on = i >= v0 && i <= v1 && !pinned.has(i);
+    if (b.kind === 'cursor') b.el.classList.toggle('is-focused', on && rows[i].matches(':focus-visible'));
+    if (!on || !b.tex) { canvas.updateElementGeometry(b.el, { canvasTransform: new DOMMatrix().translate(-4000, -4000) }); continue; }
+    const r = rowScreen(i);
     if (b.w !== r.w || b.h !== r.h) { b.w = r.w; b.h = r.h; b.el.style.width = r.w + 'px'; b.el.style.height = r.h + 'px'; }
-    scene.drawHtml(b.tex, r, { clip, uvScale: [1, 1] });
+    scene.drawHtml(b.tex, r, { clip: r.clip });
     canvas.updateElementGeometry(b.el, { canvasTransform: new DOMMatrix().translate(r.x, r.y) });
   }
 }
@@ -271,9 +296,17 @@ function paint(changed) {
   let moving = step(performance.now());
   if (HIC) {
     const set = changed ? new Set(changed) : null;
-    try { if (!deskTarget.tex || !set || set.has(desk)) { uploadElement(deskTarget, desk); perf.deskUploads++; } } catch (err) { /* no snapshot yet; the next paint has one */ }
+    // The table's own texture holds only its frame (header, column names, footer). A repaint of any row inside it is
+    // reported as a change to the table as well, so the table is uploaded again only when it alone changed, or when
+    // something in its frame was edited (seen by the observer below).
+    let nested = false; if (set && set.has(desk)) for (const e of set) if (e !== desk && desk.contains(e)) { nested = true; break; }
+    try { if (!deskTarget.tex || !set || deskDirty || (set.has(desk) && !nested)) { uploadElement(deskTarget, desk); deskDirty = false; perf.deskUploads++; } } catch (err) { /* no snapshot yet; the next paint has one */ }
     for (const b of bars) { try { if (!b.tex || !set || set.has(b.el)) uploadElement(b, b.el); } catch (err) { /* no snapshot yet */ } }
-    for (const p of pinned.values()) { try { if (!p.tex || !set || set.has(p.el)) uploadElement(p, p.el); } catch (err) { /* first frame after becoming drawable */ } }
+    // Rows: each visible row has its own texture, so scrolling and moving the cursor change geometry only.
+    if (set) { for (const e of set) { const k = e.dataset && e.dataset.i; if (k != null && tiles[+k]) tiles[+k].dirty = true; } } else for (const t of tiles) if (t) t.dirty = true;
+    const [v0, v1] = visibleRows();
+    for (const k of [...range(v0, v1), ...pinned.keys()]) { const t = tiles[k] ||= { tex: null, tw: 0, th: 0, dirty: true, placed: false }; if (t.dirty || !t.tex) { try { uploadElement(t, rows[k]); t.dirty = false; perf.rowUploads++; } catch (err) { /* no snapshot yet; the next paint has one */ } } }
+    for (const p of pinned.values()) { try { if (!p.gapTile.tex || !set || set.has(p.gap)) uploadElement(p.gapTile, p.gap); } catch (err) { /* first frame */ } }
     for (const l of labels) { try { if (l.shown && (!l.tex || !set || set.has(l.el))) uploadElement(l, l.el); } catch (err) { /* no snapshot yet */ } }
   }
   // The governor only cares whether the camera changed since the last frame, not whether a card is in flight.
@@ -286,7 +319,7 @@ function paint(changed) {
   if (perf.scale < 1 && !moving) settleTimer = setTimeout(invalidate, 110);
   const L = view.layout.desk;
   if (HIC && deskTarget.tex) {
-    scene.drawHtml(deskTarget.tex, L); drawBars(L);
+    scene.drawHtml(deskTarget.tex, L); drawRows(); drawBars();
     canvas.updateElementGeometry(desk, { canvasTransform: new DOMMatrix().translate(L.x, L.y) });
   }
   for (const p of pinned.values()) {
@@ -297,7 +330,8 @@ function paint(changed) {
     const a = scene.project(world), away = r.t > 0.98 && (a.x < -8 || a.x > view.w + 8 || a.y < -8 || a.y > view.h + 8 || (a.x > L.x && a.x < L.x + L.w && a.y > L.y && a.y < L.y + L.h));
     p.hidden = away || (r.t > 0.98 && occluded(scene.cam.eye, world, view.cut));
     if (HIC) {
-      if (p.tex && !away) scene.drawHtml(p.tex, r, { planeZ: r.t > 0.98 && view.cut ? world[2] : null });
+      const tex = tiles[p.i] && tiles[p.i].tex;
+      if (tex && !away) scene.drawHtml(tex, r, { planeZ: r.t > 0.98 && view.cut ? world[2] : null });
       canvas.updateElementGeometry(p.el, { canvasTransform: new DOMMatrix().translate(away ? -4000 : r.x, away ? -4000 : r.y) });
     } else {
       p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = away ? '0' : p.hidden ? '0.16' : '1'; p.el.style.pointerEvents = p.hidden ? 'none' : '';
@@ -352,6 +386,7 @@ addEventListener('keydown', e => {
 });
 // A double click sends a row to its depth; it should not also select the word under the pointer.
 rowsEl.addEventListener('mousedown', e => { if (e.detail > 1) e.preventDefault(); });
+scroller.addEventListener('scroll', invalidate, { passive: true });
 if (HIC) {
   rowsEl.addEventListener('pointermove', e => { const r = e.pointerType === 'mouse' && e.target.closest('.row'), i = r ? +r.dataset.i : -1; if (i !== hover) { hover = i; invalidate(); } });
   rowsEl.addEventListener('pointerleave', () => { if (hover !== -1) { hover = -1; invalidate(); } });

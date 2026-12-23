@@ -86,8 +86,15 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
 
   // Recall with the keyboard: the same element returns to its place in the table.
   await page.evaluate(() => window.__node.focus()); await page.keyboard.press('Escape'); await settle(page);
-  const back = await page.evaluate(k => { const n = window.__node, h = window.hypocentre; return { tag: n.__tag, out: n.classList.contains('is-out'), pinned: h.pinned.has(k), parent: n.parentElement.id, gap: document.querySelectorAll('.gap').length, drawable: n.hasAttribute('drawable'), next: n.nextElementSibling === h.rows[k + 1] }; }, i);
-  check('Escape returns the same element to its row', back.tag === 'same-node' && !back.out && !back.pinned && back.parent === before.parent && back.gap === 0 && !back.drawable && back.next, JSON.stringify(back));
+  const back = await page.evaluate(async k => {
+    const n = window.__node, h = window.hypocentre; h.setCursor(k); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // Walk down the table column on screen and record which row is hit at each height.
+    const x = h.view.layout.desk.x + 40, order = []; for (let y = 0; y < innerHeight; y += 2) { const e = document.elementFromPoint(x, y), r = e && e.closest('.row'); if (r && order.at(-1) !== r) order.push(r); }
+    const at = order.indexOf(n);
+    return { tag: n.__tag, out: n.classList.contains('is-out'), pinned: h.pinned.has(k), parent: n.parentElement.id, gap: document.querySelectorAll('.gap').length, next: n.nextElementSibling === h.rows[k + 1],
+      hitInList: at >= 0, aboveIsPrevious: at > 0 ? order[at - 1] === h.rows[k - 1] : null, style: n.getAttribute('style').includes('position') };
+  }, i);
+  check('Escape returns the same element to its row, hit-testable in its place in the list', back.tag === 'same-node' && !back.out && !back.pinned && back.parent === before.parent && back.gap === 0 && back.next && back.hitInList && back.aboveIsPrevious !== false && !back.style, JSON.stringify(back));
   await page.evaluate(k => { const h = window.hypocentre; h.setCursor(k); h.pull(k, { animate: false }); }, i); await settle(page);
   await page.evaluate(() => window.__node.focus()); await page.keyboard.press('Escape'); await settle(page);
   const without = await page.screenshot({ clip });
