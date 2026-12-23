@@ -130,3 +130,10 @@ kbd + kbd { margin-inline-start: 0; }
 /* While the globe is being dragged nothing inside the canvas may be selected. */
 #stage.dragging, #stage.dragging * { user-select: none; }
 @media (max-width: 760px) { .scale-note { inset-block: 8px auto; inset-inline: auto 8px; font-size: 11px; padding: 0 10px; } .scale-note span, .scale-note kbd { display: none; } }
+
+/* Canvas mode: the row highlight is carried by two small layers, so the table itself never repaints for it. */
+[data-mode="canvas"] #desk .row:not(.is-out):hover, [data-mode="canvas"] #desk .row:not(.is-out)[aria-selected="true"], [data-mode="canvas"] #desk .row:not(.is-out):focus-visible { background: none; box-shadow: none; }
+.bar { position: absolute; inset: 0 auto auto 0; inline-size: 400px; block-size: var(--row); pointer-events: none; }
+.bar-hover { background: oklch(0.80 0.04 265 / 0.07); }
+.bar-cursor { background: oklch(0.80 0.05 265 / 0.12); }
+.bar-cursor.is-focused { box-shadow: 0 0 0 1.5px var(--focus) inset; }

@@ -1,0 +1,406 @@
+{
+  "generated": "2026-12-23T15:10:11.976Z",
+  "method": "Event Timing entries with an interactionId, 4x CPU throttle, software renderer; 0 means under the 16 ms reporting threshold",
+  "runs": [
+    {
+      "mode": "canvas",
+      "viewport": "1440x900@1",
+      "cpuThrottle": 4,
+      "worstMs": 280,
+      "p98Ms": 280,
+      "steps": [
+        {
+          "step": "click a row",
+          "ms": 88,
+          "type": "pointerdown",
+          "inputDelay": 18,
+          "handlers": 9
+        },
+        {
+          "step": "arrow down",
+          "ms": 104,
+          "type": "keyup",
+          "inputDelay": 17,
+          "handlers": 0
+        },
+        {
+          "step": "arrow down",
+          "ms": 64,
+          "type": "keyup",
+          "inputDelay": 16,
+          "handlers": 0
+        },
+        {
+          "step": "arrow down",
+          "ms": 72,
+          "type": "keyup",
+          "inputDelay": 17,
+          "handlers": 0
+        },
+        {
+          "step": "arrow down",
+          "ms": 64,
+          "type": "keyup",
+          "inputDelay": 13,
+          "handlers": 0
+        },
+        {
+          "step": "arrow down",
+          "ms": 16,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 2
+        },
+        {
+          "step": "arrow down",
+          "ms": 48,
+          "type": "keyup",
+          "inputDelay": 12,
+          "handlers": 0
+        },
+        {
+          "step": "send to depth (Enter)",
+          "ms": 176,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 14
+        },
+        {
+          "step": "switch depth scale (S)",
+          "ms": 256,
+          "type": "keyup",
+          "inputDelay": 111,
+          "handlers": 0
+        },
+        {
+          "step": "switch depth scale back (S)",
+          "ms": 144,
+          "type": "keydown",
+          "inputDelay": 72,
+          "handlers": 0
+        },
+        {
+          "step": "arrow up",
+          "ms": 176,
+          "type": "keydown",
+          "inputDelay": 51,
+          "handlers": 5
+        },
+        {
+          "step": "send a second row (Enter)",
+          "ms": 128,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 2
+        },
+        {
+          "step": "recall (Escape)",
+          "ms": 280,
+          "type": "keydown",
+          "inputDelay": 81,
+          "handlers": 2
+        }
+      ]
+    },
+    {
+      "mode": "overlay",
+      "viewport": "1440x900@1",
+      "cpuThrottle": 4,
+      "worstMs": 216,
+      "p98Ms": 216,
+      "steps": [
+        {
+          "step": "click a row",
+          "ms": 80,
+          "type": "pointerdown",
+          "inputDelay": 6,
+          "handlers": 3
+        },
+        {
+          "step": "arrow down",
+          "ms": 64,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 5
+        },
+        {
+          "step": "arrow down",
+          "ms": 72,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 7
+        },
+        {
+          "step": "arrow down",
+          "ms": 56,
+          "type": "keydown",
+          "inputDelay": 0,
+          "handlers": 3
+        },
+        {
+          "step": "arrow down",
+          "ms": 48,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 3
+        },
+        {
+          "step": "arrow down",
+          "ms": 56,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 2
+        },
+        {
+          "step": "arrow down",
+          "ms": 72,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 6
+        },
+        {
+          "step": "send to depth (Enter)",
+          "ms": 216,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 16
+        },
+        {
+          "step": "switch depth scale (S)",
+          "ms": 128,
+          "type": "keydown",
+          "inputDelay": 47,
+          "handlers": 1
+        },
+        {
+          "step": "switch depth scale back (S)",
+          "ms": 128,
+          "type": "keyup",
+          "inputDelay": 61,
+          "handlers": 0
+        },
+        {
+          "step": "arrow up",
+          "ms": 176,
+          "type": "keydown",
+          "inputDelay": 46,
+          "handlers": 5
+        },
+        {
+          "step": "send a second row (Enter)",
+          "ms": 104,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 3
+        },
+        {
+          "step": "recall (Escape)",
+          "ms": 184,
+          "type": "keydown",
+          "inputDelay": 43,
+          "handlers": 0
+        }
+      ]
+    },
+    {
+      "mode": "canvas",
+      "viewport": "390x844@2",
+      "cpuThrottle": 4,
+      "worstMs": 304,
+      "p98Ms": 304,
+      "steps": [
+        {
+          "step": "click a row",
+          "ms": 72,
+          "type": "pointerdown",
+          "inputDelay": 15,
+          "handlers": 8
+        },
+        {
+          "step": "arrow down",
+          "ms": 96,
+          "type": "keyup",
+          "inputDelay": 19,
+          "handlers": 0
+        },
+        {
+          "step": "arrow down",
+          "ms": 72,
+          "type": "keyup",
+          "inputDelay": 21,
+          "handlers": 0
+        },
+        {
+          "step": "arrow down",
+          "ms": 120,
+          "type": "keyup",
+          "inputDelay": 78,
+          "handlers": 0
+        },
+        {
+          "step": "arrow down",
+          "ms": 80,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 4
+        },
+        {
+          "step": "arrow down",
+          "ms": 216,
+          "type": "keyup",
+          "inputDelay": 83,
+          "handlers": 0
+        },
+        {
+          "step": "arrow down",
+          "ms": 224,
+          "type": "keyup",
+          "inputDelay": 82,
+          "handlers": 0
+        },
+        {
+          "step": "send to depth (Enter)",
+          "ms": 128,
+          "type": "keydown",
+          "inputDelay": 2,
+          "handlers": 8
+        },
+        {
+          "step": "switch depth scale (S)",
+          "ms": 152,
+          "type": "keydown",
+          "inputDelay": 64,
+          "handlers": 2
+        },
+        {
+          "step": "switch depth scale back (S)",
+          "ms": 208,
+          "type": "keyup",
+          "inputDelay": 126,
+          "handlers": 0
+        },
+        {
+          "step": "arrow up",
+          "ms": 304,
+          "type": "keydown",
+          "inputDelay": 67,
+          "handlers": 5
+        },
+        {
+          "step": "send a second row (Enter)",
+          "ms": 112,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 4
+        },
+        {
+          "step": "recall (Escape)",
+          "ms": 248,
+          "type": "keydown",
+          "inputDelay": 76,
+          "handlers": 2
+        }
+      ]
+    },
+    {
+      "mode": "overlay",
+      "viewport": "390x844@2",
+      "cpuThrottle": 4,
+      "worstMs": 176,
+      "p98Ms": 176,
+      "steps": [
+        {
+          "step": "click a row",
+          "ms": 56,
+          "type": "pointerdown",
+          "inputDelay": 6,
+          "handlers": 2
+        },
+        {
+          "step": "arrow down",
+          "ms": 48,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 6
+        },
+        {
+          "step": "arrow down",
+          "ms": 56,
+          "type": "keydown",
+          "inputDelay": 0,
+          "handlers": 3
+        },
+        {
+          "step": "arrow down",
+          "ms": 64,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 5
+        },
+        {
+          "step": "arrow down",
+          "ms": 56,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 3
+        },
+        {
+          "step": "arrow down",
+          "ms": 64,
+          "type": "keydown",
+          "inputDelay": 0,
+          "handlers": 3
+        },
+        {
+          "step": "arrow down",
+          "ms": 56,
+          "type": "keydown",
+          "inputDelay": 0,
+          "handlers": 5
+        },
+        {
+          "step": "send to depth (Enter)",
+          "ms": 136,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 7
+        },
+        {
+          "step": "switch depth scale (S)",
+          "ms": 104,
+          "type": "keyup",
+          "inputDelay": 51,
+          "handlers": 0
+        },
+        {
+          "step": "switch depth scale back (S)",
+          "ms": 176,
+          "type": "keydown",
+          "inputDelay": 96,
+          "handlers": 0
+        },
+        {
+          "step": "arrow up",
+          "ms": 176,
+          "type": "keydown",
+          "inputDelay": 122,
+          "handlers": 6
+        },
+        {
+          "step": "send a second row (Enter)",
+          "ms": 104,
+          "type": "keydown",
+          "inputDelay": 1,
+          "handlers": 6
+        },
+        {
+          "step": "recall (Escape)",
+          "ms": 176,
+          "type": "keydown",
+          "inputDelay": 46,
+          "handlers": 2
+        }
+      ]
+    }
+  ]
+}

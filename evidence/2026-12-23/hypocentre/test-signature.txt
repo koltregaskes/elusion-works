@@ -1,4 +1,6 @@
 ok   [canvas 1440x900@1] page runs in the requested mode
+ok   [canvas 1440x900@1] arrow keys move focus to the row and the row is visibly highlighted
+ok   [canvas 1440x900@1] moving the cursor does not re-rasterise the table
 ok   [canvas 1440x900@1] the card is the tagged row element itself, not a copy
 ok   [canvas 1440x900@1] the element lives inside the canvas and is drawn by it
 ok   [canvas 1440x900@1] hit testing at the card finds that element
@@ -13,6 +15,8 @@ ok   [canvas 1440x900@1] Escape returns the same element to its row
 ok   [canvas 1440x900@1] the card was really painted where it was hit-tested
 ok   [canvas 1440x900@1] no console or page errors
 ok   [canvas 1440x900@2] page runs in the requested mode
+ok   [canvas 1440x900@2] arrow keys move focus to the row and the row is visibly highlighted
+ok   [canvas 1440x900@2] moving the cursor does not re-rasterise the table
 ok   [canvas 1440x900@2] the card is the tagged row element itself, not a copy
 ok   [canvas 1440x900@2] the element lives inside the canvas and is drawn by it
 ok   [canvas 1440x900@2] hit testing at the card finds that element
@@ -41,6 +45,7 @@ ok   [canvas 390x844@2] Escape returns the same element to its row
 ok   [canvas 390x844@2] the card was really painted where it was hit-tested
 ok   [canvas 390x844@2] no console or page errors
 ok   [overlay 1440x900@1] page runs in the requested mode
+ok   [overlay 1440x900@1] arrow keys move focus to the row and the row is visibly highlighted
 ok   [overlay 1440x900@1] the card is the tagged row element itself, not a copy
 ok   [overlay 1440x900@1] the element is an ordinary element outside any canvas
 ok   [overlay 1440x900@1] hit testing at the card finds that element
@@ -55,6 +60,7 @@ ok   [overlay 1440x900@1] Escape returns the same element to its row
 ok   [overlay 1440x900@1] the card was really painted where it was hit-tested
 ok   [overlay 1440x900@1] no console or page errors
 ok   [overlay 1440x900@2] page runs in the requested mode
+ok   [overlay 1440x900@2] arrow keys move focus to the row and the row is visibly highlighted
 ok   [overlay 1440x900@2] the card is the tagged row element itself, not a copy
 ok   [overlay 1440x900@2] the element is an ordinary element outside any canvas
 ok   [overlay 1440x900@2] hit testing at the card finds that element
@@ -83,4 +89,4 @@ ok   [overlay 390x844@2] Escape returns the same element to its row
 ok   [overlay 390x844@2] the card was really painted where it was hit-tested
 ok   [overlay 390x844@2] no console or page errors
 
-84/84 checks passed
+90/90 checks passed

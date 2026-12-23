@@ -263,7 +263,7 @@ export function createScene(canvas) {
 
   const map = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, map); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([90, 120, 0]));
-  let mapReady = false;
+  let mapReady = false, epoch = 0; // epoch changes whenever the base layer's inputs (map, lines) change
 
   // Lines: instanced segments.
   const lineSets = [0, 1, 2].map(() => {
@@ -341,11 +341,23 @@ export function createScene(canvas) {
 
   // The world can be drawn into a smaller buffer while things move and at full size once they stop.
   const targets = new Map(); let rw = 1, rh = 1, rs = 1;
+  // The full-size base target, with a second colour buffer that shares its depth buffer.
+  function base() {
+    const t = target(1);
+    if (!t.over) {
+      t.over = gl.createFramebuffer(); t.overTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t.overTex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, t.w, t.h);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, t.over); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.overTex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, t.depth);
+      t.valid = NaN;
+    }
+    return t;
+  }
   function target(scale) {
     const w = Math.max(1, Math.round(canvas.width * scale)), h = Math.max(1, Math.round(canvas.height * scale)), key = w + 'x' + h;
     let t = targets.get(key);
     if (!t) {
-      for (const old of targets.values()) if (old.cw !== canvas.width || old.ch !== canvas.height) { gl.deleteFramebuffer(old.fbo); gl.deleteTexture(old.tex); gl.deleteRenderbuffer(old.depth); targets.delete(old.key); }
+      for (const old of targets.values()) if (old.cw !== canvas.width || old.ch !== canvas.height) { gl.deleteFramebuffer(old.fbo); gl.deleteTexture(old.tex); gl.deleteRenderbuffer(old.depth); if (old.over) { gl.deleteFramebuffer(old.over); gl.deleteTexture(old.overTex); } targets.delete(old.key); }
       const fbo = gl.createFramebuffer(), tex = gl.createTexture(), depth = gl.createRenderbuffer();
       gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -372,9 +384,10 @@ export function createScene(canvas) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      mapReady = true;
+      mapReady = true; epoch++;
     },
     setLines(buffer) {
+      epoch++;
       const dv = new DataView(buffer), n = dv.getUint32(4, true), k = Math.PI / 32767, fine = [], coarse = [], light = []; let o = 8 + n * 4;
       const vec = j => { const lo = dv.getInt16(o + j * 4, true) * k, la = dv.getInt16(o + j * 4 + 2, true) * k; return [Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)]; };
       for (let i = 0; i < n; i++) {
@@ -397,17 +410,31 @@ export function createScene(canvas) {
     },
     setStates(states) { gl.bindBuffer(gl.ARRAY_BUFFER, stateBuf); gl.bufferData(gl.ARRAY_BUFFER, states, gl.DYNAMIC_DRAW); },
     createTexture() { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; },
-    drawWorld(scale = 1) {
-      const t = scale < 0.999 ? target(scale) : null;
-      rw = t ? t.w : canvas.width; rh = t ? t.h : canvas.height; rs = t ? scale : 1;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fbo : null); gl.viewport(0, 0, rw, rh);
-      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true);
-      common(earth); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noise); gl.uniform1i(earth.u.uNoise, 1);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, map); gl.uniform1i(earth.u.uMap, 0);
-      gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      const ls = lineSets[scale < 0.5 ? 2 : cam.zoom > 1.2 ? 0 : 1];
-      if (ls.count) { common(line); gl.bindVertexArray(ls.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ls.count); }
+    // The world is drawn in two layers. The base (ray-cast Earth and map lines) depends only on the camera, so at full
+    // size it is kept and reused until `key` changes; events are drawn over a copy of it every frame. A frame in which
+    // only the selection changed therefore costs two copies and the points, not a new Earth.
+    drawWorld(scale = 1, key = NaN) {
+      key = key * 4 + epoch % 4; // NaN (no key given) never matches, so the base is redrawn
+      const full = scale >= 0.999, t = full ? base() : target(scale);
+      rw = t.w; rh = t.h; rs = full ? 1 : scale;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.viewport(0, 0, rw, rh);
+      if (!full || t.valid !== key) {
+        gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true);
+        common(earth); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noise); gl.uniform1i(earth.u.uNoise, 1);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, map); gl.uniform1i(earth.u.uMap, 0);
+        gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        const ls = lineSets[scale < 0.5 ? 2 : cam.zoom > 1.2 ? 0 : 1];
+        if (ls.count) { common(line); gl.bindVertexArray(ls.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ls.count); }
+        if (full) t.valid = key;
+      }
+      let out = t;
+      if (full) { // copy the kept base, then draw events over the copy against the base's depth
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, t.over);
+        gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, t.over); out = { fbo: t.over, w: t.w, h: t.h };
+      }
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (pointCount) {
         common(stalk); gl.bindVertexArray(stalkVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
         common(point); gl.bindVertexArray(pointVao);
@@ -415,15 +442,14 @@ export function createScene(canvas) {
         gl.uniform1i(point.u.uMode, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
       }
       gl.bindVertexArray(null); gl.depthMask(true);
-      if (t) {
-        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-        gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.LINEAR);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      }
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, out.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, out.w, out.h, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, full ? gl.NEAREST : gl.LINEAR);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       rw = canvas.width; rh = canvas.height; rs = 1; gl.viewport(0, 0, rw, rh);
     },
     // rect in CSS px; uv scale lets a texture larger than the element be reused.
-    drawHtml(texture, rect, { alpha = 1, planeZ = null, uvScale = [1, 1] } = {}) {
+    drawHtml(texture, rect, { alpha = 1, planeZ = null, uvScale = [1, 1], clip = null } = {}) {
+      if (clip) { gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.round(clip.x * cam.dpr), Math.round((cam.h - clip.y - clip.h) * cam.dpr), Math.max(0, Math.round(clip.w * cam.dpr)), Math.max(0, Math.round(clip.h * cam.dpr))); }
       gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       common(html); gl.bindVertexArray(htmlVao);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texture); gl.uniform1i(html.u.uTex, 0);
@@ -431,6 +457,7 @@ export function createScene(canvas) {
       gl.uniform1f(html.u.uAlpha, alpha); gl.uniform1f(html.u.uOcclude, planeZ == null ? 0 : 1); gl.uniform1f(html.u.uPlaneZ, planeZ ?? 0);
       gl.uniform2f(html.u.uUvScale, uvScale[0], uvScale[1]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindVertexArray(null);
+      if (clip) gl.disable(gl.SCISSOR_TEST);
     },
   };
 }

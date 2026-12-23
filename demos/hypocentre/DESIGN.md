@@ -73,6 +73,10 @@ true scale: a note beside the globe always states which scale is on ("Depth stre
 same note switches it, and so does the S key. The mapping is piecewise linear, identical in the shaders and in
 `scene.radius()`, and the tests compute the expected radius independently for both scales and check the label.
 
+In canvas mode the cursor and hover highlights are two small elements with their own textures, so moving the cursor
+changes geometry only and the table is not re-rasterised (tested). The ray-cast Earth and map lines are kept between
+frames and redrawn only when the camera changes; events are drawn over a copy each frame.
+
 Section labels are placed in priority order; a label is shown only if it clears the table, every card and every label
 already placed. Surface rings are weighted by magnitude so a swarm of small events reads as a haze and larger ones
 stand out. Panel text contrast is measured over the bright core by `tools/measure-contrast.mjs` (worst case 6.5:1).
@@ -104,12 +108,12 @@ side-by-side review on a real machine.
 
 | Target | State on this branch |
 | --- | --- |
-| Same node, hit-testable, focusable, found by find; proved by a test | Met: 78 of 78 checks |
+| Same node, hit-testable, focusable, found by find; proved by a test | Met: 90 of 90 checks |
 | Fallback offers every function, proved by the same test | Met for the functions that exist so far |
-| No frame longer than 50 ms while turning or zooming; INP at most 50 ms at 4x CPU throttle | Not met on the software renderer used here: median 33 ms, 95th percentile 50 ms, with a longer first frame. Not yet measured on real hardware. INP not yet measured |
+| No frame longer than 50 ms while turning or zooming; INP at most 50 ms at 4x CPU throttle | Not met on the software renderer used here. Frames: median 33 ms, 95th percentile 50 ms, one or two longer frames at the start of a motion. Interactions at 4x throttle (`tools/measure-inp.mjs`): arrow keys 16 to 90 ms at 1440 wide; send to depth, recall and the scale switch 100 to 300 ms. Not yet measured on real hardware |
 | Keyboard-complete with a command palette | Partly: table navigation, send, recall, cut and zoom. No palette yet |
 | Empty, sparse, dense, loading, error and offline states; the URL is the state | Not started |
-| 1440 and 390 wide, touch targets at least 44 px, reduced motion, contrast | Layout done at both widths; rows are 44 px on narrow screens; the rest not yet verified |
+| 1440 and 390 wide, touch targets at least 44 px, reduced motion, contrast | Layout done at both widths; rows are 44 px on narrow screens; panel text contrast measured at 6.5:1 or better over the core (`tools/measure-contrast.mjs`); reduced motion not yet done |
 | First load under 500 KB compressed excluding data; LCP, CLS; no third-party requests | Code and fonts are about 100 KB compressed. The base map is a further 802 KB and needs a smaller encoding. No third-party requests. LCP and CLS not yet measured |
 | Craft rules enforced by lints | Not started |
 | Capture harness for both widths | Done: `tools/capture.mjs` |

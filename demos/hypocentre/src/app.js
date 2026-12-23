@@ -22,7 +22,7 @@ const subduction = []; // [lonA, latA, lonB, latB] for choosing a section across
 const view = { q: [0, 0, 0, 1], qTarget: null, zoom: new Spring(0, { stiffness: 220 }), cut: params.get('cut') !== '0', stretch: new Spring(params.get('true') === '1' ? 0 : 1, { stiffness: 170 }), layout: null, dpr: 1, w: 1, h: 1 };
 const rows = []; // row element per event index
 const pinned = new Map(); // event index -> { el, gap, t: Spring, from, tex, tw, th, w, h }
-const perf = { frames: 0, last: 0, scale: 1, worst: 0 };
+const perf = { frames: 0, last: 0, scale: 1, worst: 0, deskUploads: 0 };
 // Resolution governor. While the view is moving the world is drawn at the largest scale on this ladder that holds the
 // frame budget; the moment it stops, one full-resolution frame replaces it. A fast GPU never leaves the top rung.
 const LADDER = [1, 0.75, 0.56, 0.42, 0.32];
@@ -36,6 +36,15 @@ function govern(interval, moving) {
   else if (governor.ema < 17.6) { if (governor.hold > 0) governor.hold--; else if (++governor.good > 45 && governor.rung > 0) { governor.rung--; governor.good = 0; } }
   else governor.good = 0;
   return LADDER[governor.rung];
+}
+// Warm start: once the map is in, one full-size frame is timed to completion and the governor starts on the rung that
+// would have fitted the frame budget, so the first frame of the first motion is not a slow one.
+function calibrate() {
+  if (governor.forced || governor.calibrated) return;
+  const gl = scene.gl, t0 = performance.now(); scene.drawWorld(1, NaN); gl.finish(); const ms = performance.now() - t0;
+  governor.calibrated = true; governor.fullMs = +ms.toFixed(1);
+  let r = 0; while (r < LADDER.length - 1 && ms * LADDER[r] * LADDER[r] > 9) r++;
+  governor.rung = r;
 }
 let focusR = 1, lastInterval = 16.7, wasMoving = false, lastSig = NaN, settleTimer = 0;
 let cursor = -1, states = new Float32Array(0), lastT = 0, dirty = true, deskTex = null, deskTexSize = [0, 0];
@@ -240,12 +249,30 @@ function uploadElement(target, e) {
   gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, e);
 }
 const deskTarget = { tex: null, tw: 0, th: 0 };
+// Row highlights in canvas mode. Tinting a row in the table itself would re-rasterise the whole table for every arrow
+// key and every pointer move. Instead two small elements carry the highlight (one for the cursor, one for hover); each
+// has its own texture, and moving it is a change of geometry only.
+const bars = HIC ? ['cursor', 'hover'].map(kind => { const e = el('div', 'bar bar-' + kind); e.setAttribute('aria-hidden', 'true'); e.setAttribute('drawable', ''); canvas.appendChild(e); return { el: e, kind, tex: null, tw: 0, th: 0, i: -1 }; }) : [];
+let hover = -1;
+function drawBars(L) {
+  const dr = desk.getBoundingClientRect(), sr = scroller.getBoundingClientRect(), clip = { x: L.x + sr.x - dr.x, y: L.y + sr.y - dr.y, w: sr.width, h: sr.height };
+  for (const b of bars) {
+    const i = b.kind === 'cursor' ? cursor : hover === cursor ? -1 : hover, row = i >= 0 && !pinned.has(i) ? rows[i] : null;
+    if (b.kind === 'cursor') b.el.classList.toggle('is-focused', !!row && row.matches(':focus-visible'));
+    if (!row || !b.tex) { canvas.updateElementGeometry(b.el, { canvasTransform: new DOMMatrix().translate(-4000, -4000) }); continue; }
+    const rr = row.getBoundingClientRect(), r = { x: L.x + rr.x - dr.x, y: L.y + rr.y - dr.y, w: rr.width, h: rr.height };
+    if (b.w !== r.w || b.h !== r.h) { b.w = r.w; b.h = r.h; b.el.style.width = r.w + 'px'; b.el.style.height = r.h + 'px'; }
+    scene.drawHtml(b.tex, r, { clip, uvScale: [1, 1] });
+    canvas.updateElementGeometry(b.el, { canvasTransform: new DOMMatrix().translate(r.x, r.y) });
+  }
+}
 
 function paint(changed) {
   let moving = step(performance.now());
   if (HIC) {
     const set = changed ? new Set(changed) : null;
-    try { if (!deskTarget.tex || !set || set.has(desk)) uploadElement(deskTarget, desk); } catch (err) { /* no snapshot yet; the next paint has one */ }
+    try { if (!deskTarget.tex || !set || set.has(desk)) { uploadElement(deskTarget, desk); perf.deskUploads++; } } catch (err) { /* no snapshot yet; the next paint has one */ }
+    for (const b of bars) { try { if (!b.tex || !set || set.has(b.el)) uploadElement(b, b.el); } catch (err) { /* no snapshot yet */ } }
     for (const p of pinned.values()) { try { if (!p.tex || !set || set.has(p.el)) uploadElement(p, p.el); } catch (err) { /* first frame after becoming drawable */ } }
     for (const l of labels) { try { if (l.shown && (!l.tex || !set || set.has(l.el))) uploadElement(l, l.el); } catch (err) { /* no snapshot yet */ } }
   }
@@ -253,13 +280,13 @@ function paint(changed) {
   const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29;
   const camMoving = sig !== lastSig || !!view.qTarget || !view.zoom.settled || !!drag; lastSig = sig;
   perf.scale = govern(wasMoving ? lastInterval : 16.7, camMoving); wasMoving = camMoving;
-  scene.drawWorld(perf.scale);
+  scene.drawWorld(perf.scale, sig);
   // A frame drawn below full size is always followed by a full one once the view has been still for a moment.
   clearTimeout(settleTimer);
   if (perf.scale < 1 && !moving) settleTimer = setTimeout(invalidate, 110);
   const L = view.layout.desk;
   if (HIC && deskTarget.tex) {
-    scene.drawHtml(deskTarget.tex, L);
+    scene.drawHtml(deskTarget.tex, L); drawBars(L);
     canvas.updateElementGeometry(desk, { canvasTransform: new DOMMatrix().translate(L.x, L.y) });
   }
   for (const p of pinned.values()) {
@@ -325,6 +352,11 @@ addEventListener('keydown', e => {
 });
 // A double click sends a row to its depth; it should not also select the word under the pointer.
 rowsEl.addEventListener('mousedown', e => { if (e.detail > 1) e.preventDefault(); });
+if (HIC) {
+  rowsEl.addEventListener('pointermove', e => { const r = e.pointerType === 'mouse' && e.target.closest('.row'), i = r ? +r.dataset.i : -1; if (i !== hover) { hover = i; invalidate(); } });
+  rowsEl.addEventListener('pointerleave', () => { if (hover !== -1) { hover = -1; invalidate(); } });
+  desk.addEventListener('focusin', invalidate); desk.addEventListener('focusout', invalidate);
+}
 rowsEl.addEventListener('click', e => { const r = e.target.closest('.row'); if (r) setCursor(+r.dataset.i, { scroll: false }); });
 rowsEl.addEventListener('dblclick', e => { const r = e.target.closest('.row'); if (r) { const i = +r.dataset.i; pinned.has(i) ? recall(i) : pull(i); } });
 rowsEl.addEventListener('focusin', e => { const r = e.target.closest?.('.row'); if (r && +r.dataset.i !== cursor) setCursor(+r.dataset.i, { focus: false }); });
@@ -363,7 +395,7 @@ async function boot() {
     fetch('data/lines.bin').then(r => r.arrayBuffer()),
     fetch('data/earth.png').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
   ]);
-  scene.setMap(map); scene.setLines(lines);
+  scene.setMap(map); scene.setLines(lines); setTimeout(() => { calibrate(); invalidate(); }, 250);
   const dv = new DataView(lines), n = dv.getUint32(4, true); let o = 8 + n * 4;
   for (let i = 0; i < n; i++) { const kind = dv.getUint8(8 + i * 4), cnt = dv.getUint16(10 + i * 4, true);
     if (kind === 1) for (let j = 0; j < cnt - 1; j++) subduction.push([0, 2, 4, 6].map(k => dv.getInt16(o + j * 4 + k, true) / 32767 * 180));

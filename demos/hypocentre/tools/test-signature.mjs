@@ -18,6 +18,20 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
   await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
   check('page runs in the requested mode', await page.evaluate(() => window.hypocentre.mode) === mode);
 
+  // Arrow keys: the cursor row is visibly highlighted and focused, and in canvas mode moving it does not re-rasterise
+  // the table (that cost 48 ms a key at 4x throttle before the highlight had its own layer).
+  if (!v.touch) {
+    await page.evaluate(() => window.hypocentre.setCursor(2)); await settle(page);
+    const uploads0 = await page.evaluate(() => window.hypocentre.perf.deskUploads);
+    for (let k = 0; k < 3; k++) await page.keyboard.press('ArrowDown');
+    await settle(page);
+    const cur = await page.evaluate(() => { const h = window.hypocentre, r = h.rows[5], x = h.view.layout.desk.x + 40; let top = -1, bottom = -1; for (let y = 0; y < innerHeight; y++) { const e = document.elementFromPoint(x, y); if (e && r.contains(e)) { if (top < 0) top = y; bottom = y; } } return { focused: document.activeElement === r, selected: r.getAttribute('aria-selected'), x, top, bottom, uploads: h.perf.deskUploads }; });
+    const lum = async (x, y) => { const b = await page.screenshot({ clip: { x, y, width: 4, height: 4 } }); return page.evaluate(async d => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const p = g.getImageData(0, 0, 4, 4).data; let t = 0; for (let k = 0; k < p.length; k += 4) t += p[k] + p[k + 1] + p[k + 2]; return t / 48; }, b.toString('base64')); };
+    const rowH = cur.bottom - cur.top + 1, on = await lum(cur.x - 34, cur.top + rowH / 2 - 2), off = await lum(cur.x - 34, cur.top + rowH * 1.5 - 2);
+    check('arrow keys move focus to the row and the row is visibly highlighted', cur.focused && cur.selected === 'true' && cur.top >= 0 && on > off + 4, JSON.stringify({ ...cur, on, off }));
+    if (mode === 'canvas') check('moving the cursor does not re-rasterise the table', cur.uploads === uploads0, `${uploads0} -> ${cur.uploads}`);
+  }
+
   // Choose the deepest event of the day, tag its row element, and remember what was on screen where its card will land.
   const i = await page.evaluate(() => { const s = window.hypocentre.store; let b = 0; for (let k = 0; k < s.n; k++) if (s.depth[k] > s.depth[b]) b = k; window.__node = window.hypocentre.rows[b]; window.__node.__tag = 'same-node'; return b; });
   const before = await page.evaluate(() => ({ rows: document.querySelectorAll('.row').length, parent: window.__node.parentElement.id, inCanvas: !!window.__node.closest('canvas') }));
