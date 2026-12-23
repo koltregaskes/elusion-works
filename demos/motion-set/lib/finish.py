@@ -17,7 +17,7 @@ def read_png16(path):
     return np.frombuffer(raw, np.uint16).reshape(h, w, 3).astype(np.float32) / 65535.0
 
 
-def finish_frame(img, frame, grain=0.011, halation=0.07, vignette=0.14):
+def finish_frame(img, frame, grain=0.011, halation=0.07, vignette=0.14, grain_floor=0.35):
     """Display-referred finishing on a 0..1 float image. Seeded by frame number only."""
     h, w, _ = img.shape
     # halation: the brightest areas bleed a little warm light, as on film stock
@@ -34,7 +34,7 @@ def finish_frame(img, frame, grain=0.011, halation=0.07, vignette=0.14):
     rg = np.random.default_rng(1000003 * 7 + frame)
     g = rg.standard_normal((h, w)).astype(np.float32)
     g = ndimage.gaussian_filter(g, 0.55) * 1.9
-    weight = 0.35 + 0.65 * np.sqrt(np.clip(lum, 0, 1))
+    weight = grain_floor + (1.0 - grain_floor) * np.sqrt(np.clip(lum, 0, 1))
     out = out + (grain * g * weight)[..., None]
     # final sub-LSB dither for the 10-bit quantiser
     out = out + (rg.random((h, w, 3)).astype(np.float32) - 0.5) / 1023.0
@@ -47,7 +47,7 @@ def master(frames_dir, first, last, fps, out_mov, holds=(), look=None):
     look: optional dict overriding grain, halation or vignette for a film (0 switches a step off;
     the sub-LSB dither always stays). None keeps the photoreal defaults."""
     look = dict(look or {})
-    unknown = set(look) - {"grain", "halation", "vignette"}
+    unknown = set(look) - {"grain", "halation", "vignette", "grain_floor"}
     if unknown:
         raise ValueError("unknown finish settings: %s" % sorted(unknown))
     hold = dict(holds)
