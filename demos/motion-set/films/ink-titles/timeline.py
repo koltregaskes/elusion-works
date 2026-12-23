@@ -91,5 +91,5 @@ for _i, _f in enumerate(range(TITLE_LETTERS[0], TITLE_LETTERS[1], 2)):
 cue(TITLE_ON, "impact")
 cue(TITLE_ON, "chord", length=DURATION - TITLE_ON)
 
-EVENTS = sorted(set([160, 400, CARD1[0], CARD1[0] + 4, CARD1[0] + 8, CARD1[1] + 1, CARD2[0], CARD2[0] + 4, CARD2[0] + 8, CARD2[1] + 1]
+EVENTS = sorted(set([160, 400, CARD1[0], CARD1[0] + 2, CARD1[0] + 4, CARD1[0] + 8, CARD1[1] + 1, CARD2[0], CARD2[0] + 2, CARD2[0] + 4, CARD2[0] + 8, CARD2[1] + 1]
                     + list(range(TITLE_LETTERS[0], TITLE_ON + 1, 2))))
