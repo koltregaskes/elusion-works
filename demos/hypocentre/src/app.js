@@ -200,7 +200,7 @@ function recall(i) {
 // Labels on the section. Each has the band of depths it must stay inside: a layer name sits wholly within its layer and
 // a depth figure sits wholly in the band just above its boundary, so no line ever runs through a word. Each is tried at a
 // few bearings and takes the first where it fits; where it fits nowhere it is not shown (it returns when zoomed in).
-const NAME_AT = [-27, -42, -58, -72, -80, 12, 30], TICK_AT = [-63, -52, -74, -40, -82];
+const NAME_AT = [-27, -42, -58, -72, -80, 12, 30, 'col'], TICK_AT = [-63, -52, -74, -40, -82];
 const LABELS = [ // text, note, class, rank, least zoom, depth of anchor, band [shallow, deep] in km
   ['Inner\ncore', 'solid', 'on-light stack', 0, 0, 6371, [5150, 6371]], ['Outer core', 'liquid iron', 'on-light', 0, 0, 3900, [2891, 5150]], ['Lower mantle', '', '', 1, 0, 1800, [660, 2891]],
   ['Transition zone', '', '', 3, 0, 535, [410, 660]], ['Upper mantle', '', '', 2, 0, 215, [35, 410]],
@@ -215,9 +215,15 @@ const labels = LABELS.map(([text, note, cls, rank, zmin, km, band]) => {
 function sectionRadius(x, y) { const { ro, rd } = scene.ray(x, y), t = -ro[2] / rd[2]; return Math.hypot(ro[0] + rd[0] * t, ro[1] + rd[1] * t); }
 function labelRect(l, deg) {
   // Zoomed in, the bearings close up toward the section target so the labels stay beside the selected hypocentre.
-  const k = Math.pow(2, -view.zoom.x), a = SECTION_ANGLE + (deg * RAD - SECTION_ANGLE) * k, snap = v => Math.round(v * view.dpr) / view.dpr;
+  const k = Math.pow(2, -view.zoom.x), a = SECTION_ANGLE + ((+deg || 0) * RAD - SECTION_ANGLE) * k, snap = v => Math.round(v * view.dpr) / view.dpr;
   const w = l.w = l.el.offsetWidth || l.w || 0, h = l.h = l.el.offsetHeight || l.h || 0;
   if (l.core) { const c = scene.project([0.012, 0, 0]); return { x: snap(c.x), y: snap(c.y - h / 2), w, h }; }
+  if (deg === 'col') {
+    // Last resort on a small globe: the name sits in a column just right of the fold, below the centre, in the middle of its band.
+    const o = scene.project([0, 0, 0]), ux = scene.project([1, 0, 0]).x - o.x, rm = (scene.radius(l.band[0]) + scene.radius(l.band[1])) / 2, wx = (6 + w / 2) / (ux || 1);
+    if (!(ux > 0) || wx >= rm) return { x: -9999, y: -9999, w, h };
+    const c = scene.project([wx, -Math.sqrt(rm * rm - wx * wx), 0]); return { x: snap(c.x - w / 2), y: snap(c.y - h / 2), w, h };
+  }
   const r = scene.radius(l.km), p = scene.project([Math.cos(a) * r, Math.sin(a) * r, 0]);
   if (!l.tick) return { x: snap(p.x - w / 2), y: snap(p.y - h / 2), w, h };
   // A depth figure is pushed outward from its boundary, along the radius, by its own half extent in that direction.

@@ -27,7 +27,7 @@ export function createPalette({ commands, search }) {
   const none = el('p', 'pal-none'); none.setAttribute('role', 'status');
   // A foot line says how to use it; on touch it carries the way out, since there is no Escape key.
   const foot = el('div', 'pal-foot'), keys = el('span', 'pal-keys'), close = el('button', 'pal-close', 'Close'); close.type = 'button';
-  for (const [k, what] of [['\u2191', ''], ['\u2193', 'move'], ['Enter', 'run'], ['Esc', 'close']]) { keys.append(el('kbd', '', k)); if (what) keys.append(what); }
+  for (const [k, what] of [['\u2191', ''], ['\u2193', 'move'], ['Enter', 'run'], ['Esc', 'close']]) { keys.append(el('kbd', '', k)); if (what) keys.append(el('span', '', what)); }
   foot.append(keys, close); close.addEventListener('click', () => hide());
   const head = el('div', 'pal-head'); head.append(input);
   box.append(head, list, none, foot); back.append(box); document.body.append(back);
