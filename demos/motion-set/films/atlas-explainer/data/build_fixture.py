@@ -30,7 +30,9 @@ RETRIEVED = "2026-12-23"
 BASE = "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/"
 NE_TAG = "v5.1.2"
 NE_BASE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/%s/geojson/" % NE_TAG
-NE_FILES = ["ne_50m_coastline", "ne_50m_land", "ne_50m_lakes", "ne_110m_admin_0_countries", "ne_110m_populated_places", "ne_110m_admin_0_boundary_lines_land"]
+NE_FILES = ["ne_50m_coastline", "ne_50m_land", "ne_50m_lakes", "ne_110m_admin_0_countries", "ne_110m_populated_places", "ne_110m_admin_0_boundary_lines_land",
+            # finer geometry, used only for the enlarged map of the eastern Mediterranean to Tehran
+            "ne_10m_coastline", "ne_10m_land", "ne_10m_lakes", "ne_10m_admin_0_boundary_lines_land"]
 TOP_LINKS = 8
 CONTEXT_LINKS = 60          # the next busiest links, drawn as thin grey lines and counted in "other"
 TOP_PLACES = 14

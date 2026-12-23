@@ -116,7 +116,7 @@ def track_checks(path):
     ids = {}
     for fr in frames:
         for t in fr["tracks"]:
-            ids.setdefault(t["id"], []).append((fr["frame"], t["colour"], np.array(t["pts"]), t["drawn"]))
+            ids.setdefault(t["id"], []).append((fr["frame"], t["colour"], np.array(t["pts"]), t["drawn"], np.array(t.get("vis", [True] * len(t["pts"])), bool)))
     out = dict(lines=len(ids), per_line={})
     worst_step = worst_jerk = 0.0
     for i, rows in ids.items():
@@ -124,8 +124,15 @@ def track_checks(path):
         gaps = int((np.diff(fs) != 1).sum())                       # the line must be present on every frame once it appears
         full = np.array([r[3] >= 1.0 for r in rows])
         step = np.hypot(*np.moveaxis(np.diff(P, axis=0), -1, 0)) if len(P) > 1 else np.zeros((1, 5))
-        step = step[full[1:] & full[:-1]] if len(P) > 1 else step
-        jerk = np.abs(np.diff(step, axis=0)) if len(step) > 1 else np.zeros((1, 5))
+        if len(P) > 1:
+            # a point counts only while it can be seen in both frames: on the frame, inside the map's window,
+            # not under the enlarged map. A point off the edge of a close view is not a mark anyone tracks.
+            V = np.stack([r[4] for r in rows]) & (P[..., 0] >= 0) & (P[..., 0] <= 1920) & (P[..., 1] >= 0) & (P[..., 1] <= 1080)
+            seen = V[1:] & V[:-1] & (full[1:] & full[:-1])[:, None]
+            step = np.where(seen, step, 0.0)
+            jerk = np.where(seen[1:] & seen[:-1], np.abs(np.diff(step, axis=0)), 0.0) if len(step) > 1 else np.zeros((1, 5))
+        else:
+            jerk = np.zeros((1, 5))
         out["per_line"][i] = dict(frames=len(rows), missing_frames=gaps, colours=sorted(set(r[1] for r in rows)),
                                   max_step_px=round(float(step.max()) if step.size else 0.0, 2), max_jerk_px=round(float(jerk.max()) if jerk.size else 0.0, 2),
                                   travelled_px=round(float(step.sum(axis=0).max()) if step.size else 0.0, 1))
@@ -171,7 +178,7 @@ def allowed_numbers():
     return ok
 
 
-FURNITURE = {"0", "200", "400", "600", "800", "100", "1,000", "3,000", "500", "20", "40", "11", "52", "70"}   # axis ticks, legend sizes, scale bar, projection centres
+FURNITURE = {"0", "200", "400", "600", "800", "100", "1,000", "3,000", "500", "20", "40", "11", "52", "70", "250", "42", "33"}   # axis ticks, legend sizes, scale bars, projection centres
 
 
 def truth_checks(path):
@@ -232,7 +239,8 @@ def label_line_checks(labels_path, tracks_path, scale):
             P = np.array(t["pts"], float) * k
             if len(P) < 2:
                 continue
-            d = np.linspace(0, 1, 8)[:, None, None]
+            nd = int(min(400, max(8, np.ceil(np.hypot(*np.diff(P, axis=0).T).max() / 4.0))))      # a point at least every 4 px
+            d = np.linspace(0, 1, nd)[:, None, None]
             Q = (P[None, :-1] * (1 - d) + P[None, 1:] * d).reshape(-1, 2)      # points along every segment
             hw = t.get("w", 2.0) * k / 2.0
             for x in labs[fr["frame"]]:

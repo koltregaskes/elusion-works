@@ -160,6 +160,11 @@ class View:
 
     def outline(self, n=361):
         """The edge of the visible world as one closed pixel polygon."""
+        if abs(self.s - 1.0) < 1e-12:
+            # with no squeeze the edge is a circle of radius R / kappa (the general construction below
+            # degenerates when that edge is the single point opposite the centre, at kappa = 1/2)
+            t = np.linspace(0.0, 2 * np.pi, 2 * n, endpoint=False)
+            return np.stack([self.cx + self.R / self.kappa * np.cos(t), self.cy - self.R / self.kappa * np.sin(t)], 1)
         phi = np.linspace(-np.pi / 2, np.pi / 2, n)
         cmax = np.pi / (2 * self.kappa)
         cp = np.cos(phi)
