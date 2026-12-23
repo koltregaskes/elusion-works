@@ -26,18 +26,21 @@ and putting the live table row itself at that depth is something a page could no
 | It takes a real click, focus and the keyboard | Same test: a real mouse click focuses it; Escape returns it to its row |
 | Browser find reaches it | Same test, through `window.find`, which uses the browser's find machinery. Ctrl+F itself cannot be driven in a headless browser |
 | Without HTML-in-Canvas every function still works | The same assertions run again with `?hic=0`, where the row is an ordinary element placed over the scene |
+| A phone can do it without a hidden gesture | Same test, with real taps: one tap selects, a tap on the selected row sends it, a tap on its card brings it back; the footer says so |
+| The wave replay shows S waves stopping at the liquid core | `tools/test-waves.mjs`: counts, from a screenshot at four moments, the S-coloured pixels on the lit face. None may lie inside the outer core, while S must be seen in the mantle and P inside the core. With the rule removed the check fails in every view |
 | The card is at the event's true depth | Same test: the card's leader ends within 1.5 px of the projected hypocentre at 1x and 2x pixel density, and that point lies at radius 1 - depth / 6371 |
 
 Run everything from the repository root:
 
 ```
-node demos/hypocentre/tools/test-signature.mjs      # 188 checks: 2 modes x 3 viewports
+node demos/hypocentre/tools/test-signature.mjs      # 206 checks: 2 modes x 3 viewports
+node demos/hypocentre/tools/test-waves.mjs          # 83 checks: the wave replay by key, button and tap; stills with reduced motion; S never inside the liquid core
 node demos/hypocentre/tools/lint-craft.mjs          # 21 static craft rules
 node demos/hypocentre/tools/capture.mjs             # stills and H.264 recordings at 1440 and 390 wide, both modes
 node demos/hypocentre/tools/measure-load.mjs        # download size, LCP and CLS on a throttled phone profile
 node demos/hypocentre/tools/measure-inp.mjs         # interaction latency at 4x and 1x CPU, split into script and paint
 node demos/hypocentre/tools/measure-renderer-floor.mjs  # what an empty WebGL frame costs per key press on this machine
-node demos/hypocentre/tools/capture-keyboard.mjs        # keyboard-only recorded journey; each stage asserted, no pointer
+node demos/hypocentre/tools/capture-keyboard.mjs        # keyboard-only recorded journey, wave replay included; each stage asserted, no pointer
 node demos/hypocentre/tools/measure-frames.mjs      # frame times while turning and zooming
 node demos/hypocentre/tools/measure-contrast.mjs    # text contrast over the lightest background behind the panel
 ```
@@ -122,6 +125,24 @@ the edge. The list is a whole number of rows tall, so the footer never slices on
 - In the open quadrant, only events within about 150 km of a cut face are drawn at full strength, the usual
   rule for a cross-section swath; the rest step back.
 - Layer boundaries are at 660, 2,891 and 5,150 km.
+- Depth classes in the legend are the usual three: shallow to 70 km, intermediate to 300 km, deep to 700 km. The
+  colour bar runs on a square-root scale and each figure stands where the bar reaches that depth.
+
+## Following the waves
+
+Press W, use the button at the foot of the globe, or pick it in the palette: the P and S fronts of the selected
+earthquake spread through the section and over the surface, 120 times faster than they travel, with a clock.
+
+What is true in it: distances are measured in the real Earth whatever depth scale is on screen (which is why a front
+kinks where the stretched scale changes), and the S front stops where its path would cross the liquid outer core while
+the P front goes on. That missing S wave on the far side is how the core is known to be liquid.
+
+What is simplified, and the caption and the button say so: straight paths at average speeds (P 10.4 km/s, S 6.2 km/s).
+Real waves bend and change speed with depth, so real arrival times differ from these by up to about 15 per cent, and
+the real P wave has a shadow zone of its own that this sketch does not draw.
+
+With reduced motion nothing runs: each press shows a still four minutes on. The replay is transient, like a card in
+flight, and is not written to the address.
 
 ## Reference board
 
@@ -141,13 +162,13 @@ side-by-side review on a real machine.
 
 | Target | State on this branch |
 | --- | --- |
-| Same node, hit-testable, focusable, found by find; proved by a test | Met: 188 of 188 checks |
+| Same node, hit-testable, focusable, found by find; proved by a test | Met: 206 of 206 checks |
 | Fallback offers every function, proved by the same test | Met: every check runs in both modes |
 | No frame longer than 50 ms while turning or zooming; INP at most 50 ms at 4x CPU throttle | Not met on the software renderer used here, and not checked on real hardware. Time to next paint, worst case: 152 to 280 ms at 4x CPU, 96 to 184 ms at 1x. What was found at the cause: the page's own script is not what blocks (one animation frame over 50 ms in a whole profiled journey, the Enter handler at 22 ms); on this renderer an empty full-window WebGL frame already costs 32 ms median and 56 ms worst per key press at 4x (`tools/measure-renderer-floor.mjs`), and one moving frame of this scene costs about 24 ms of renderer time however small it is drawn, because presenting the full-size canvas dominates. Two changes were tried and measured, and neither moved the worst case: smaller resolution rungs, and finishing each frame before starting the next. So 50 ms cannot be shown here for any page that presents a WebGL frame. The bar this page is held to until it is run on a GPU is the published one for interaction latency, 200 ms (web.dev, Interaction to Next Paint, 'good'), at 4x CPU throttle: the two fallback runs meet it (152 and 184 ms) and the two canvas runs do not (272 and 280 ms) |
 | Keyboard-complete with a command palette | Met: table navigation, send, recall, cut, scale, zoom, turning the Earth (Shift with an arrow) and a palette on Ctrl K or / |
 | Empty, sparse, dense, loading, error and offline states; the URL is the state | Met for loading, empty, failed and offline, each tested; the address round-trips in a test. Dense is the day feed (239 events); a larger catalogue is not part of this piece |
-| 1440 and 390 wide, touch targets at least 44 px, reduced motion, contrast | Layout at both widths; rows and controls are 44 px on narrow screens; panel text contrast 6.5:1 or better over the core; reduced motion honoured and tested |
-| First load under 500 KB compressed excluding data; LCP, CLS; no third-party requests | Met on the software renderer: 462 KB gzip (443 KB Brotli) without the feed; LCP 1.85 s on slow 4G with 4x CPU; CLS 0.002; no off-site requests (`tools/measure-load.mjs`) |
+| 1440 and 390 wide, touch targets at least 44 px, reduced motion, contrast | Layout at both widths; rows and controls are 44 px on narrow screens; a tap path that needs no double tap; panel text contrast 6.5:1 or better over the core; reduced motion honoured and tested |
+| First load under 500 KB compressed excluding data; LCP, CLS; no third-party requests | Met on the software renderer: 466 KB gzip (446 KB Brotli) without the feed; LCP 1.95 s on slow 4G with 4x CPU; CLS 0.002; no off-site requests (`tools/measure-load.mjs`) |
 | Craft rules enforced by lints | 21 static rules in `tools/lint-craft.mjs`; behaviour rules (focus, palette, states, reduced motion) are in the test suite |
 | Capture harness for both widths | Done: `tools/capture.mjs` |
 
@@ -169,5 +190,5 @@ side-by-side review on a real machine.
 - `tools/bake-map.mjs` : builds the base map and `data/lines.bin` from the sources in `LEDGER.md`; its header gives the two commands that pack `data/earth.webp` and `data/ocean.webp`.
 - `tools/make-fixture.mjs` : builds the fixture catalogue. Deterministic for a given seed.
 - `tools/record-feed.mjs`, `tools/feed-check.mjs` : record and validate a USGS feed.
-- `tools/capture.mjs`, `tools/test-signature.mjs`, `tools/lint-craft.mjs`, `tools/lib/browser.mjs` : evidence, tests and lint.
+- `tools/capture.mjs`, `tools/capture-keyboard.mjs`, `tools/test-signature.mjs`, `tools/test-waves.mjs`, `tools/lint-craft.mjs`, `tools/lib/browser.mjs` : evidence, tests and lint.
 - `tools/measure-load.mjs`, `tools/measure-inp.mjs`, `tools/measure-frames.mjs`, `tools/measure-contrast.mjs` : the measures behind the floor table.
