@@ -23,6 +23,9 @@ sys.path.insert(0, HERE)
 from layout import PX, LENS, SENSOR, CAM_D0, px_to_world      # noqa: E402
 WALL_T = 0.16                      # wall thickness (the jamb you see)
 DOOR_T = 0.045
+PANEL_SPILL_W = 110.0               # the wall panel's light into the room
+LAMP_W = 170.0                      # the standing light
+LAMP_BAR_GLOW = 5.0                # how bright the bar itself looks
 FLOOR_DROP = 0.0                   # the floor is level with the bottom of the door
 
 
@@ -284,13 +287,14 @@ def build(door_rect, door_png, panel_png, quality="preview", res=(1920, 1080), s
     quad("jamb_l", [(x0, 0, z0), (x0, WALL_T, z0), (x0, WALL_T, z1), (x0, 0, z1)], m_jamb)
     quad("jamb_r", [(x1, 0, z0), (x1, 0, z1), (x1, WALL_T, z1), (x1, WALL_T, z0)], m_jamb)
     quad("jamb_t", [(x0, 0, z1), (x0, WALL_T, z1), (x1, WALL_T, z1), (x1, 0, z1)], m_jamb)
-    m_brass = brass()
-    quad("threshold", [(x0, 0, z0), (x1, 0, z0), (x1, WALL_T, z0), (x0, WALL_T, z0)], m_brass)
+    m_steel = lacquer("steel", (0.045, 0.047, 0.05), base=0.30, spread=0.10, seed=3.0)
+    m_steel.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 1.0
+    quad("threshold", [(x0, 0, z0), (x1, 0, z0), (x1, WALL_T, z0), (x0, WALL_T, z0)], m_steel)
 
-    # room shell
-    m_wall = pbr("plaster", "painted_plaster_wall", 0.55, tint=(0.16, 0.36, 0.27), gain=1.25, rough_mul=0.9, rough_add=0.05, normal=0.9, sat=0.15)
-    m_floor = pbr("parquet", "herringbone_parquet", 0.62, gain=0.7, rough_mul=0.75, rough_add=0.02, normal=0.7, sat=0.9)
-    m_ceil = pbr("ceiling", "painted_plaster_wall", 0.5, tint=(0.10, 0.11, 0.105), gain=0.9, normal=0.5, sat=0.0)
+    # room shell: a reading room of now. Dark mineral plaster, oak floor; colour comes from light and material.
+    m_wall = pbr("plaster", "painted_plaster_wall", 0.55, tint=(0.105, 0.105, 0.11), gain=1.2, rough_mul=0.9, rough_add=0.05, normal=0.9, sat=0.0)
+    m_floor = pbr("parquet", "herringbone_parquet", 0.62, gain=0.55, rough_mul=0.75, rough_add=0.02, normal=0.7, sat=0.75)
+    m_ceil = pbr("ceiling", "painted_plaster_wall", 0.5, tint=(0.08, 0.08, 0.083), gain=0.9, normal=0.5, sat=0.0)
     quad("floor", [(RX0, 0.0, floor), (RX1, 0.0, floor), (RX1, RY1, floor), (RX0, RY1, floor)], m_floor)
     quad("ceil", [(RX0, RY0, CEIL), (RX0, RY1, CEIL), (RX1, RY1, CEIL), (RX1, RY0, CEIL)], m_ceil)
     quad("back", [(RX0, RY1, floor), (RX1, RY1, floor), (RX1, RY1, CEIL), (RX0, RY1, CEIL)], m_wall)
@@ -299,35 +303,30 @@ def build(door_rect, door_png, panel_png, quality="preview", res=(1920, 1080), s
     # the room side of the interface wall, with the same opening
     v2 = [(RX0, RY0, floor), (RX1, RY0, floor), (RX1, RY0, CEIL), (RX0, RY0, CEIL), (x0, RY0, z0), (x1, RY0, z0), (x1, RY0, z1), (x0, RY0, z1)]
     mesh("front_inside", v2, [(0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], m_wall)
-    # skirting and a picture rail: the interface's rules, built
-    TB = []      # every batten, rail and skirting board goes into one mesh, so it bakes as one
-    TB.append(((RX0, RY1 - 0.018, floor), (RX1, RY1, floor + 0.14)))
-    TB.append(((RX0, RY0, floor), (RX0 + 0.018, RY1, floor + 0.14)))
-    TB.append(((RX1 - 0.018, RY0, floor), (RX1, RY1, floor + 0.14)))
-    # battens on the interface's own column pitch (144 px = 0.576 m), and a rail: the grid, built
-    m_bat = pbr("batten", "painted_plaster_wall", 0.55, tint=(0.16, 0.36, 0.27), gain=1.15, rough_mul=0.7, rough_add=0.0, normal=0.5, sat=0.15)
+    # the interface grid, built: fine panel joints on the page's own column pitch (144 px = 0.576 m) and a low skirting
+    TB = []
+    TB.append(((RX0, RY1 - 0.012, floor), (RX1, RY1, floor + 0.06)))
+    TB.append(((RX0, RY0, floor), (RX0 + 0.012, RY1, floor + 0.06)))
+    TB.append(((RX1 - 0.012, RY0, floor), (RX1, RY1, floor + 0.06)))
+    m_bat = pbr("batten", "painted_plaster_wall", 0.55, tint=(0.07, 0.07, 0.074), gain=1.0, rough_mul=0.7, rough_add=0.0, normal=0.5, sat=0.0)
     PITCH = 144 * PX
     k0 = int(math.ceil((RX0 - cx) / PITCH)); k1 = int(math.floor((RX1 - cx) / PITCH))
     for k in range(k0, k1 + 1):
         xb = cx + (k + 0.5) * PITCH
         if RX0 + 0.05 < xb < RX1 - 0.05:
-            TB.append(((xb - 0.011, RY1 - 0.014, floor + 0.14), (xb + 0.011, RY1, CEIL - 0.22)))
+            TB.append(((xb - 0.003, RY1 - 0.004, floor + 0.06), (xb + 0.003, RY1, CEIL)))
     ny = int((RY1 - RY0) / PITCH)
     for k in range(1, ny + 1):
         yb = RY1 - k * PITCH
         if yb > RY0 + 0.1:
-            TB.append(((RX0, yb - 0.011, floor + 0.14), (RX0 + 0.014, yb + 0.011, CEIL - 0.22)))
-            TB.append(((RX1 - 0.014, yb - 0.011, floor + 0.14), (RX1, yb + 0.011, CEIL - 0.22)))
-    TB.append(((RX0, RY1 - 0.022, CEIL - 0.22), (RX1, RY1, CEIL - 0.19))); TB.append(((RX0, RY0, CEIL - 0.22), (RX0 + 0.022, RY1, CEIL - 0.19))); TB.append(((RX1 - 0.022, RY0, CEIL - 0.22), (RX1, RY1, CEIL - 0.19)))
+            TB.append(((RX0, yb - 0.003, floor + 0.06), (RX0 + 0.004, yb + 0.003, CEIL)))
+            TB.append(((RX1 - 0.004, yb - 0.003, floor + 0.06), (RX1, yb + 0.003, CEIL)))
     tv, tf = [], []
     for lo, hi in TB:
         a0, b0, c0 = lo; a1, b1, c1 = hi; o = len(tv)
         tv += [(a0, b0, c0), (a1, b0, c0), (a1, b1, c0), (a0, b1, c0), (a0, b0, c1), (a1, b0, c1), (a1, b1, c1), (a0, b1, c1)]
         tf += [tuple(o + i for i in f) for f in [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]]
     trim = mesh("trim", tv, tf, m_bat)
-    bm = trim.modifiers.new("bevel", "BEVEL"); bm.width = 0.003; bm.segments = 2; bm.limit_method = "ANGLE"
-    for p_ in trim.data.polygons:
-        p_.use_smooth = True
 
     # the door: the tile itself, 45 mm thick, hinged on its left edge at the back face
     m_face = screen("door_face", door_png, strength=1.0)
@@ -343,85 +342,71 @@ def build(door_rect, door_png, panel_png, quality="preview", res=(1920, 1080), s
     for li, co in zip(range(4), [(0, 0), (1, 0), (1, 1), (0, 1)]):
         uv.data[li].uv = co
     face.parent = pivot
-    # a brass pull on the room side and two hinge knuckles
+    # two steel hinge knuckles
     for k, zc in enumerate((z0 + 0.14 + 0.07, z1 - 0.14 - 0.07)):
-        h = lathe("hinge%d" % k, [(0.0, -0.07), (0.011, -0.07), (0.011, 0.07), (0.0, 0.07)], 24, m_brass)
+        h = lathe("hinge%d" % k, [(0.0, -0.07), (0.011, -0.07), (0.011, 0.07), (0.0, 0.07)], 24, m_steel)
         h.location = (x0 + 0.004, DOOR_T + 0.004, zc)
 
-    # the wall panel: the brief, as a lit sheet in a thin brass frame
-    PW, PH = 2.16, 1.35
-    pz0 = floor + 1.42
-    m_panel = screen("panel", panel_png, strength=0.85, gloss=True, base=0.0)
+    # the wall panel: the brief, a large lit sheet in a thin dark steel frame. It is the subject of the room.
+    PW, PH = 2.72, 1.70
+    pz0 = floor + 0.87
+    m_panel = screen("panel", panel_png, strength=1.0, gloss=True, base=0.0)
     pv = [(cx - PW / 2, RY1 - 0.045, pz0), (cx + PW / 2, RY1 - 0.045, pz0), (cx + PW / 2, RY1 - 0.045, pz0 + PH), (cx - PW / 2, RY1 - 0.045, pz0 + PH)]
     pan = mesh("panel", pv, [(0, 1, 2, 3)], m_panel)
     uvp = pan.data.uv_layers.new(name="UVMap")
     for li, co in zip(range(4), [(0, 0), (1, 0), (1, 1), (0, 1)]):
         uvp.data[li].uv = co
-    fr = 0.012
-    box("frame_b", (cx - PW / 2 - fr, RY1 - 0.06, pz0 - fr), (cx + PW / 2 + fr, RY1, pz0), m_brass, 0.002)
-    box("frame_t", (cx - PW / 2 - fr, RY1 - 0.06, pz0 + PH), (cx + PW / 2 + fr, RY1, pz0 + PH + fr), m_brass, 0.002)
-    box("frame_l", (cx - PW / 2 - fr, RY1 - 0.06, pz0), (cx - PW / 2, RY1, pz0 + PH), m_brass, 0.002)
-    box("frame_r", (cx + PW / 2, RY1 - 0.06, pz0), (cx + PW / 2 + fr, RY1, pz0 + PH), m_brass, 0.002)
-    # picture light: a brass tube on two arms with a warm strip under it
-    tz = pz0 + PH + 0.20; ty = RY1 - 0.26
-    tube = lathe("plight", [(0.0, -0.55), (0.022, -0.55), (0.022, 0.55), (0.0, 0.55)], 32, m_brass)
-    tube.rotation_euler = (0, math.pi / 2, 0); tube.location = (cx, ty, tz)
-    for sx in (-0.4, 0.4):
-        box("plarm", (cx + sx - 0.006, ty, tz - 0.006), (cx + sx + 0.006, RY1, tz + 0.006), m_brass, 0.002)
-    strip = bpy.data.lights.new("pl_strip", "AREA"); strip.shape = "RECTANGLE"; strip.size = 1.0; strip.size_y = 0.02
-    strip.energy = 70.0; strip.color = (1.0, 0.72, 0.42); strip.spread = math.radians(110)
-    so = bpy.data.objects.new("pl_strip", strip); sc.collection.objects.link(so)
-    so.location = (cx, ty + 0.01, tz - 0.026)
-    so.rotation_euler = (math.radians(-28), 0, 0)
+    fr = 0.008
+    box("frame_b", (cx - PW / 2 - fr, RY1 - 0.055, pz0 - fr), (cx + PW / 2 + fr, RY1, pz0), m_steel, 0.0015)
+    box("frame_t", (cx - PW / 2 - fr, RY1 - 0.055, pz0 + PH), (cx + PW / 2 + fr, RY1, pz0 + PH + fr), m_steel, 0.0015)
+    box("frame_l", (cx - PW / 2 - fr, RY1 - 0.055, pz0), (cx - PW / 2, RY1, pz0 + PH), m_steel, 0.0015)
+    box("frame_r", (cx + PW / 2, RY1 - 0.055, pz0), (cx + PW / 2 + fr, RY1, pz0 + PH), m_steel, 0.0015)
+    # the panel's own cool light falling into the room (the screen is emissive but small in the bake; this carries its spill)
+    sp = bpy.data.lights.new("panel_spill", "AREA"); sp.shape = "RECTANGLE"; sp.size = PW * 0.9; sp.size_y = PH * 0.9
+    sp.energy = PANEL_SPILL_W; sp.color = (0.78, 0.86, 1.0); sp.spread = math.radians(150)
+    spo = bpy.data.objects.new("panel_spill", sp); sc.collection.objects.link(spo)
+    spo.location = (cx, RY1 - 0.07, pz0 + PH / 2); spo.rotation_euler = (-math.pi / 2, 0, 0)
+    spo.visible_camera = False; spo.visible_glossy = False
 
-    # furniture (Poly Haven, CC0)
-    cab, _ = import_model("modern_wooden_cabinet", (cx + 0.1, RY1 - 0.30, floor), 0.0)
-    cab_top = floor + 0.68
-    chair, _ = import_model("mid_century_lounge_chair", (cx + 1.55, RY1 - 1.95, floor), math.radians(-140))
-    st, _ = import_model("side_table_01", (cx + 2.25, RY1 - 1.05, floor), math.radians(8))
-    import_model("book_encyclopedia_set_01", (cx - 0.62, RY1 - 0.30, cab_top), math.radians(4))
-    import_model("ceramic_vase_03", (cx + 2.25, RY1 - 1.05, floor + 0.551), 0.4)
-    import_model("potted_plant_02", (cx - 2.05, RY1 - 0.75, floor), 1.1, 1.25)
-    import_model("office_notepads", (cx + 0.15, RY1 - 0.33, cab_top), math.radians(-6), 0.55)
-    import_model("round_spectacles", (cx + 0.52, RY1 - 0.40, cab_top + 0.001), math.radians(200))
-    import_model("brass_vase_01", (cx - 1.02, RY1 - 0.28, cab_top), 0.3)
-    # a rug that takes the lamp's pool
-    m_rug = pbr("rug", "wool_boucle", 2.2, tint=(0.42, 0.075, 0.06), gain=1.0, rough_mul=1.0, normal=1.3, sat=0.3)
-    box("rug", (cx - 1.5, 1.7, floor), (cx + 1.5, 4.6, floor + 0.012), m_rug, 0.004)
+    # furniture of our own: a long low oak sideboard on a recessed plinth, with a shadow gap under its top
+    m_oak = pbr("oak", "oak_veneer_01", 1.3, tint=(0.34, 0.22, 0.14), gain=0.85, rough_mul=0.85, rough_add=0.04, normal=0.6)
+    SBW, SBD, SBH = 2.88, 0.44, 0.46
+    sy0 = RY1 - 0.02 - SBD
+    box("sideboard_plinth", (cx - SBW / 2 + 0.06, sy0 + 0.05, floor), (cx + SBW / 2 - 0.06, RY1 - 0.04, floor + 0.07), m_steel, 0.002)
+    box("sideboard_body", (cx - SBW / 2, sy0, floor + 0.07), (cx + SBW / 2, RY1 - 0.02, floor + SBH - 0.03), m_oak, 0.003)
+    box("sideboard_top", (cx - SBW / 2 - 0.01, sy0 - 0.012, floor + SBH - 0.018), (cx + SBW / 2 + 0.01, RY1 - 0.02, floor + SBH), m_oak, 0.003)
+    for k in range(1, 5):                     # door lines on the page's pitch
+        xd = cx - SBW / 2 + k * (SBW / 5)
+        box("sideboard_gap%d" % k, (xd - 0.002, sy0 - 0.001, floor + 0.08), (xd + 0.002, sy0 + 0.004, floor + SBH - 0.035), m_steel)
+    cab_top = floor + SBH
+    import_model("ceramic_vase_03", (cx - 1.08, RY1 - 0.26, cab_top), 0.4)
+    import_model("office_notepads", (cx + 0.92, RY1 - 0.27, cab_top), math.radians(-6), 0.55)
+    import_model("potted_plant_02", (cx - 2.02, RY1 - 0.55, floor), 1.1, 1.0)
+    # a plain dark wool rug
+    m_rug = pbr("rug", "wool_boucle", 0.35, tint=(0.085, 0.08, 0.078), gain=1.0, rough_mul=1.0, normal=0.6, sat=0.0)
+    box("rug", (cx - 1.7, 1.5, floor), (cx + 1.7, 4.9, floor + 0.012), m_rug, 0.004)
 
-    # the lamp: brass stem, linen shade, a real bulb inside
-    lx, ly, lz = cx + 0.98, RY1 - 0.30, cab_top
-    lathe("lamp_base", [(0.0, 0.0), (0.085, 0.0), (0.085, 0.012), (0.03, 0.022), (0.011, 0.03), (0.011, 0.34), (0.016, 0.345), (0.016, 0.37), (0.0, 0.37)], 48, m_brass).location = (lx, ly, lz)
-    m_shade, nt = new_mat("shade")
-    mp = mapped(nt, (5, 2.2, 1), 0, "Generated")
-    lin = tex(nt, os.path.join(CACHE, "textures", "rough_linen", "Diffuse.jpg")); nt.links.new(mp.outputs[0], lin.inputs["Vector"])
-    lnor = tex(nt, os.path.join(CACHE, "textures", "rough_linen", "nor_gl.jpg"), "Non-Color"); nt.links.new(mp.outputs[0], lnor.inputs["Vector"])
-    nm = N(nt, "ShaderNodeNormalMap"); nt.links.new(lnor.outputs[0], nm.inputs["Color"])
-    b = N(nt, "ShaderNodeBsdfPrincipled")
-    mul = N(nt, "ShaderNodeMixRGB", blend_type="MULTIPLY"); mul.inputs[0].default_value = 1.0; mul.inputs[2].default_value = (1.0, 0.86, 0.66, 1)
-    nt.links.new(lin.outputs[0], mul.inputs[1]); nt.links.new(mul.outputs[0], b.inputs["Base Color"])
-    nt.links.new(nm.outputs[0], b.inputs["Normal"])
-    b.inputs["Roughness"].default_value = 0.85
-    # the shade glows from the bulb behind it: warm, brighter towards the middle, the weave showing
+    # the one warm source: a slim standing light of our own, a lit vertical bar on a steel foot, right of the panel
+    lx, ly = cx + 1.86, RY1 - 0.22
+    box("lamp_foot", (lx - 0.09, ly - 0.09, floor), (lx + 0.09, ly + 0.09, floor + 0.012), m_steel, 0.002)
+    box("lamp_stem", (lx - 0.012, ly + 0.004, floor + 0.012), (lx + 0.012, ly + 0.024, floor + 1.92), m_steel, 0.002)
+    m_bar, nt = new_mat("lamp_bar")
     tc = N(nt, "ShaderNodeTexCoord"); sep = N(nt, "ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Generated"], sep.inputs[0])
-    ramp = N(nt, "ShaderNodeMapRange"); ramp.inputs["From Min"].default_value = 0.0; ramp.inputs["From Max"].default_value = 1.0
-    cur = N(nt, "ShaderNodeMath", operation="SUBTRACT"); cur.inputs[1].default_value = 0.42
-    ab = N(nt, "ShaderNodeMath", operation="ABSOLUTE"); nt.links.new(sep.outputs["Z"], cur.inputs[0]); nt.links.new(cur.outputs[0], ab.inputs[0])
-    fall = N(nt, "ShaderNodeMapRange"); fall.inputs["From Min"].default_value = 0.0; fall.inputs["From Max"].default_value = 0.6
-    fall.inputs["To Min"].default_value = 1.0; fall.inputs["To Max"].default_value = 0.35
+    d = N(nt, "ShaderNodeMath", operation="SUBTRACT"); d.inputs[1].default_value = 0.5; nt.links.new(sep.outputs["Z"], d.inputs[0])
+    ab = N(nt, "ShaderNodeMath", operation="ABSOLUTE"); nt.links.new(d.outputs[0], ab.inputs[0])
+    fall = N(nt, "ShaderNodeMapRange"); fall.inputs["From Min"].default_value = 0.25; fall.inputs["From Max"].default_value = 0.5
+    fall.inputs["To Min"].default_value = 1.0; fall.inputs["To Max"].default_value = 0.25
     nt.links.new(ab.outputs[0], fall.inputs["Value"])
-    em = N(nt, "ShaderNodeMixRGB", blend_type="MULTIPLY"); em.inputs[0].default_value = 1.0
-    em.inputs[2].default_value = (1.0, 0.56, 0.24, 1)
-    nt.links.new(lin.outputs[0], em.inputs[1])
-    nt.links.new(em.outputs[0], b.inputs["Emission Color"])
-    es = N(nt, "ShaderNodeMath", operation="MULTIPLY"); es.inputs[1].default_value = 5.0
-    nt.links.new(fall.outputs[0], es.inputs[0]); nt.links.new(es.outputs[0], b.inputs["Emission Strength"])
-    out(nt, b)
-    shade = lathe("lamp_shade", [(0.19, 0.33), (0.155, 0.61)], 96, m_shade)
-    shade.location = (lx, ly, lz)
-    sol = shade.modifiers.new("solid", "SOLIDIFY"); sol.thickness = 0.003
-    bulb = bpy.data.lights.new("bulb", "POINT"); bulb.energy = 620.0; bulb.color = (1.0, 0.60, 0.30); bulb.shadow_soft_size = 0.045
-    bo = bpy.data.objects.new("bulb", bulb); sc.collection.objects.link(bo); bo.location = (lx, ly, lz + 0.46)
+    es = N(nt, "ShaderNodeMath", operation="MULTIPLY"); es.inputs[1].default_value = LAMP_BAR_GLOW; nt.links.new(fall.outputs[0], es.inputs[0])
+    e = N(nt, "ShaderNodeEmission"); e.inputs["Color"].default_value = (1.0, 0.62, 0.34, 1); nt.links.new(es.outputs[0], e.inputs["Strength"])
+    out(nt, e)
+    bar = box("lamp_bar", (lx - 0.010, ly - 0.004, floor + 0.42), (lx + 0.010, ly + 0.004, floor + 1.88), m_bar)
+    bar.visible_diffuse = False; bar.visible_glossy = True
+    lb = bpy.data.lights.new("lamp_light", "AREA"); lb.shape = "RECTANGLE"; lb.size = 0.02; lb.size_y = 1.46
+    lb.energy = LAMP_W; lb.color = (1.0, 0.62, 0.34); lb.spread = math.radians(170)
+    lbo = bpy.data.objects.new("lamp_light", lb); sc.collection.objects.link(lbo)
+    lbo.location = (lx, ly - 0.012, floor + 1.15); lbo.rotation_euler = (math.pi / 2, 0, 0)
+    lbo.visible_camera = False
 
     # camera
     cam = bpy.data.cameras.new("cam"); cam.lens = LENS; cam.sensor_width = SENSOR; cam.sensor_fit = "HORIZONTAL"
@@ -440,11 +425,11 @@ def build(door_rect, door_png, panel_png, quality="preview", res=(1920, 1080), s
 # the view: reflections, the door, the brass. Lightmap sizes are for final quality; preview divides them.
 LM_SIZE = {"floor": 2048, "back": 2048, "left": 1024, "right": 1024, "ceil": 512, "front_inside": 512, "trim": 2048, "rug": 512}
 LM_DEFAULT = 512
-NO_BAKE = ("wall_front", "door_", "jamb_", "threshold", "hinge", "panel", "frame_", "plight", "plarm", "lamp_", "brass_vase", "round_spectacles")
+NO_BAKE = ("wall_front", "door_", "jamb_", "threshold", "hinge", "panel", "frame_", "lamp_", "sideboard_gap", "sideboard_plinth")
 
 
 # surfaces whose reflections matter keep a live glossy layer; the rest are matte and show baked light only
-GLOSSY = ("floor", "modern_wooden_cabinet", "mid_century", "side_table", "ceramic_vase")
+GLOSSY = ("floor", "sideboard_body", "sideboard_top", "ceramic_vase")
 
 
 def _clean_lightmap(img):
@@ -491,7 +476,7 @@ def _lm_size(ob, div):
     for k, v in LM_SIZE.items():
         if ob.name.startswith(k):
             n = v
-    if any(ob.name.startswith(k) for k in ("modern_wooden_cabinet_body", "mid_century")):
+    if ob.name.startswith("sideboard_"):
         n = 1024
     return max(64, n // div)
 

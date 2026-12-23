@@ -10,8 +10,8 @@ with open(os.path.join(HERE, "easing.add.json")) as _f:
     _ADD = json.load(_f)
 for _kind in ("bezier", "spring"):
     for _name, _v in _ADD[_kind].items():
-        if _name in _E.CURVES[_kind]:
-            raise SystemExit("easing name already defined by the set: " + _name)
+        if _name in _E.CURVES[_kind] and _E.CURVES[_kind][_name] != _v:      # the set has since adopted these names: same value is fine
+            raise SystemExit("easing name defined differently by the set: " + _name)
         _E.CURVES[_kind][_name] = _v
 
 USED = set()          # every curve name asked for, so a check can prove nothing unnamed was used

@@ -80,7 +80,9 @@ def cursor_state(t):
     vx, vy = x1 - x0, y1 - y0                      # pixels a frame
     lean = clamp(-vx * 0.42, -15.0, 15.0) + clamp(vy * 0.10, -4.0, 4.0)   # leans into the move
     press = E.spring("press", t, T.CLICK) - E.spring("press", t, T.RELEASE) if t >= T.CLICK else 0.0
-    vis = E.seg(t, T.CURSOR_IN, T.CURSOR_IN + 6, "arrive")
+    vis = E.seg(t, T.CURSOR_IN, T.CURSOR_IN + 6, "arrive") * (1.0 - E.seg(t, T.CURSOR_OUT[0], T.CURSOR_OUT[1], "settle-out"))
+    if vis <= 0.0:
+        return None                                # its job ends as the door opens; it belongs to the page, not the room
     sp = clamp(math.hypot(vx, vy) / 46.0)
     return dict(x=r3(x), y=r3(y), rot=r3(lean), sx=r3(1.0 - 0.13 * press - 0.035 * sp), sy=r3(1.0 - 0.13 * press + 0.05 * sp),
                 vis=r3(vis), lift=r3(1.0 - 0.8 * clamp(press)))
@@ -133,20 +135,20 @@ def panel_state(t):
     texts = dict(title=B["title"])
     for i, it in enumerate(B["items"]):
         texts["h%d" % i] = it["head"]; texts["b%d" % i] = it["body"]
-    prog, caret, done_at = {}, None, 0.0
+    prog, caret, done_at = {k: 1.0 for k in T.PANEL_READY}, None, 0.0
     for key, start in T.PANEL_SEQ:
         n = len(texts[key])
         shown = clamp((t - start) * T.PANEL_CHARS_PER_FRAME / n) if t >= start else 0.0
         prog[key] = round(math.floor(shown * n + 1e-6) / n, 4)       # whole glyphs only
         if t >= start:
-            caret = key
+            caret = key                                              # one writing head: the latest line begun
         done_at = max(done_at, start + n / T.PANEL_CHARS_PER_FRAME)
     if t > done_at + 30:
         caret = None
-    items = [dict(n=r3(E.seg(t, dict(T.PANEL_SEQ)["h%d" % i] - 10, dict(T.PANEL_SEQ)["h%d" % i] + 2, "arrive")),
+    starts = dict(T.PANEL_SEQ)
+    items = [dict(n=1.0 if ("h%d" % i) in T.PANEL_READY else r3(E.seg(t, starts["h%d" % i] - 10, starts["h%d" % i] + 2, "arrive")),
                   head=prog["h%d" % i], body=prog["b%d" % i]) for i in range(3)]
-    stats = [r3(E.seg(t, T.LAND + 20 + 40 * i, T.LAND + 34 + 40 * i, "arrive")) for i in range(3)]
-    return dict(title=prog["title"], items=items, stats=stats, caret=caret, foot=r3(E.seg(t, done_at + 6, done_at + 24, "arrive")))
+    return dict(title=prog["title"], items=items, stats=[1.0, 1.0, 1.0], caret=caret, foot=r3(E.seg(t, done_at + 6, done_at + 24, "arrive")))
 
 
 def state(t):

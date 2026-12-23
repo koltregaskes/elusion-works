@@ -60,15 +60,29 @@ HOLD_BEFORE_CLICK = (bar(2, 4) + 20, bar(3) - 1)   # the thought before the clic
 CLICK = bar(3)                   # press, on the downbeat
 RELEASE = CLICK + 5
 DOOR_START = CLICK + 8           # the latch; from here the frame is a lens looking at a wall
+CURSOR_OUT = (DOOR_START + 6, DOOR_START + 22)   # the pointer lets go as the door swings
 DOOR_OPEN_DEG = 96.0
 DOLLY = (CLICK + 24, bar(4, 3) + 20)
 LAND = bar(4, 3) + 20
-CAM_END = dict(dx=0.10, y=0.90, up=1.32)     # metres: right of the door's centre line, into the room, above the floor
+CAM_END = dict(dx=0.0, y=1.50, up=1.25)     # metres: right of the door's centre line, into the room, above the floor
 PANEL_TYPE_START = bar(4, 2)
-PANEL_CHARS_PER_FRAME = 0.9
 # the panel: (key, start frame) in reading order; the title leads, each line follows on a semiquaver
-PANEL_SEQ = [("title", bar(4, 2)), ("h0", LAND), ("b0", LAND + 20), ("h1", LAND + 40), ("b1", LAND + 60),
-             ("h2", LAND + 80), ("b2", LAND + 100)]
+# The brief was written overnight: its title and first item are there when the door opens. One writing head
+# then writes the rest, one line after another, at a pace a reader can follow.
+PANEL_CHARS_PER_FRAME = 0.5
+PANEL_READY = ("title", "h0", "b0")
+def _panel_seq():
+    import json, os
+    br = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "content.json")))["brief_room"]
+    texts = {}
+    for i, it in enumerate(br["items"]):
+        texts["h%d" % i] = it["head"]; texts["b%d" % i] = it["body"]
+    seq, f = [], LAND - 2 * BEAT
+    for k in ("h1", "b1", "h2", "b2"):
+        seq.append((k, int(f)))
+        f = int(f + len(texts[k]) / PANEL_CHARS_PER_FRAME + 0.999) + 14
+    return seq
+PANEL_SEQ = _panel_seq()
 
 HOLDS = ()                       # (frame, source frame) pairs for the finishing pass; holds here are identical by construction
 REVIEW_CROPS = ((0.39, 0.39), (0.62, 0.30))

@@ -109,6 +109,8 @@ def main():
 
     # ---- plan every frame
     plan, jobs = {}, {}
+    # every cache is keyed on the source that can change it: the set, the layout, the page
+    set_rev = key([open(os.path.join(HERE, n)).read() for n in ("room.py", "layout.py", "fetch_assets.py")] + [a.quality, a.samples])
     page_rev = key([open(os.path.join(HERE, "ui", n)).read() for n in ("index.html", "ui.css", "ui.js", "data.js")])
     def want(state, clip=None, alpha=False, d=None):
         k = key([page_rev, state, clip, alpha, d or dsf])
@@ -136,7 +138,7 @@ def main():
             p["panel"] = want(dict(layer="panel", panel=st["panel"]), dict(x=0, y=0, width=1600, height=1000), False, 2)
             mv = [(s["cam"], s["door"], s["door_scale"]) for s in subs if s["mode"] == "3d"]
             p["blur"] = any(m != mv[0] for m in mv)
-            p["geo"] = key([st["cam"], st["door"], st["door_scale"], p["blur"], [m for m in mv] if p["blur"] else 0])
+            p["geo"] = key([set_rev, st["cam"], st["door"], st["door_scale"], p["blur"], [m for m in mv] if p["blur"] else 0])
         plan[f] = p
     door_state = dict(layer="door", door="brief", clear=True, tiles=dict(brief=dict(hover=1)))
     r = L.TILES["brief"]
@@ -154,7 +156,7 @@ def main():
         import bpy, room
         any_panel = plan[f3d[0]]["panel"]
         S = room.build(L.TILES["brief"], door_png, any_panel, quality=a.quality, res=(W, H), samples=a.samples or (24 if final else 10))
-        room.bake(S, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a.out))), "..", "cache", "rooms-launch", "lm-" + a.quality), a.quality)
+        room.bake(S, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a.out))), "..", "cache", "rooms-launch", "lm-%s-%s" % (a.quality, set_rev)), a.quality)
         sc = S["scene"]; sc.cycles.use_adaptive_sampling = False
         fpx = (W / 2) / L.TAN_H
         def to_screen(pt, cam):
