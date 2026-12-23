@@ -1,4 +1,5 @@
 // Hypocentre: state, the event table, and the two presenters that put live rows into the 3D scene.
+import { createPalette, fuzzy } from './palette.js';
 import { createScene, depthColour, DEPTH_RAMP, CAM_DIR } from './scene.js';
 import { Spring, unit, cross, dot, norm, qmul, qnorm, qaxis, qbasis, slerp, qangle, m3v, qmat3, RAD, EARTH_KM } from './math.js';
 import { occluded } from './solid.js';
@@ -225,11 +226,12 @@ function writeUrl() {
   if (next !== location.pathname + location.search + location.hash) history.replaceState(null, '', next);
 }
 function readUrl() {
-  const q = (params.get('q') || '').split('_').map(Number); if (q.length === 4 && q.every(Number.isFinite) && Math.hypot(...q) > 0.5) view.q = qnorm(q);
   const z = +params.get('z'); if (z > 0 && z < 6) view.zoom.set(z);
   const at = id => store.id.indexOf(id);
   for (const id of (params.get('d') || '').split('.')) { const i = at(id); if (i >= 0) pull(i, { animate: false }); }
   const e = at(params.get('e') || ''); if (e >= 0) setCursor(e, { focus: false });
+  // The saved turn of the Earth is applied last: selecting an event would otherwise turn the Earth to face it.
+  const q = (params.get('q') || '').split('_').map(Number); if (q.length === 4 && q.every(Number.isFinite) && Math.hypot(...q) > 0.5) { view.q = qnorm(q); view.qTarget = null; }
   urlReady = true;
 }
 
@@ -460,6 +462,36 @@ addEventListener('keydown', e => {
   else if (e.key === '+' || e.key === '=') { view.zoom.target = Math.min(4.5, view.zoom.target + 0.5); invalidate(); }
   else if (e.key === '-' || e.key === '_') { view.zoom.target = Math.max(0, view.zoom.target - 0.5); invalidate(); }
 });
+// ---------- command palette ----------
+const HOME_Q = () => qnorm(qmul(qaxis([1, 0, 0], 8 * RAD), qaxis([0, 1, 0], -(150 + 64) * RAD)));
+const most = pick => { let b = -1; for (let i = 0; i < store.n; i++) if (b < 0 || pick(i) > pick(b)) b = i; return b; };
+const goTo = i => { if (i >= 0) setCursor(i); };
+const palette = createPalette({
+  commands: () => [
+    cursor >= 0 && !pinned.has(cursor) && { title: 'Send the selected earthquake to its depth', key: 'Enter', run: () => pull(cursor, { animate: false }) },
+    cursor >= 0 && pinned.has(cursor) && { title: 'Bring the selected earthquake back to the table', key: 'Esc', run: () => recall(cursor) },
+    pinned.size > 0 && { title: 'Bring every earthquake back to the table', run: () => { for (const i of [...pinned.keys()]) recall(i); } },
+    { title: view.stretch.target > 0.5 ? 'Show the true depth scale' : 'Stretch the outer 700\u00a0km to 3\u00d7', key: 'S', run: toggleScale },
+    { title: view.cut ? 'Close the cutaway' : 'Open the cutaway', key: 'C', run: () => { view.cut = !view.cut; invalidate(); } },
+    { title: 'Go to the deepest earthquake', keepsFocus: true, run: () => goTo(most(i => store.depth[i])) },
+    { title: 'Go to the largest earthquake', keepsFocus: true, run: () => goTo(most(i => store.mag[i] || 0)) },
+    { title: 'Go to the latest earthquake', keepsFocus: true, run: () => goTo(most(i => store.time[i])) },
+    { title: 'Zoom in', key: '+', run: () => { view.zoom.target = Math.min(4.5, view.zoom.target + 0.5); invalidate(); } },
+    { title: 'Zoom out', key: '\u2212', run: () => { view.zoom.target = Math.max(0, view.zoom.target - 0.5); invalidate(); } },
+    { title: 'Reset the view', run: () => { view.zoom.target = 0; view.q = HOME_Q(); invalidate(); } },
+  ].filter(Boolean),
+  // Places are searched off the same rows the table shows; the best eight are offered.
+  search: q => { const out = []; for (let i = 0; i < store.n; i++) { const m = fuzzy(q, store.place[i]); if (m) out.push({ i, m }); }
+    return out.sort((a, b) => b.m.score - a.m.score).slice(0, 8).map(({ i, m }) => ({ title: store.place[i], m, keepsFocus: true,
+      hint: `M\u00a0${Number.isFinite(store.mag[i]) ? store.mag[i].toFixed(1) : '\u2013'} \u00b7 ${store.depth[i] < 100 ? store.depth[i].toFixed(1) : Math.round(store.depth[i])}\u00a0km`, run: () => goTo(i) })); },
+});
+addEventListener('keydown', e => {
+  if (e.isComposing) return;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { palette.toggle(); e.preventDefault(); }
+  else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { palette.show(); e.preventDefault(); }
+});
+document.getElementById('palOpen').addEventListener('click', e => palette.show(e.currentTarget));
+
 // A double click sends a row to its depth; it should not also select the word under the pointer.
 rowsEl.addEventListener('mousedown', e => { if (e.detail > 1) e.preventDefault(); });
 scroller.addEventListener('scroll', invalidate, { passive: true });

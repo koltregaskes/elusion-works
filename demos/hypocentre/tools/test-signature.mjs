@@ -23,7 +23,7 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
   {
     const want = await page.evaluate(async () => { const h = window.hypocentre; let deep = 0; for (let i = 0; i < h.store.n; i++) if (h.store.depth[i] > h.store.depth[deep]) deep = i;
       h.setCursor(5, { focus: false }); h.pull(deep, { animate: false }); h.view.zoom.set(0.8); h.view.q = [0.1, -0.9, 0.05, 0.42].map((v, _, a) => v / Math.hypot(...a)); h.invalidate();
-      await new Promise(r => setTimeout(r, 1200)); return { url: location.href, cursor: h.store.id[5], deep: h.store.id[deep], q: h.view.q }; });
+      h.view.qTarget = null; for (let k = 0; k < 100 && h.busy; k++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 900)); return { url: location.href, cursor: h.store.id[5], deep: h.store.id[deep], q: h.view.q }; });
     const p2 = await ctx.newPage(); await p2.goto(want.url); await settle(p2);
     const got = await p2.evaluate(() => { const h = window.hypocentre, sel = document.querySelector('.row[aria-selected="true"]'); return { cursor: sel && sel.id.slice(3), pinned: [...h.pinned.keys()].map(i => h.store.id[i]), zoom: h.view.zoom.target, q: h.view.q, mode: h.mode }; });
     const qd = Math.max(...got.q.map((v, k) => Math.abs(v - want.q[k])));
@@ -33,6 +33,30 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     check('an address without state opens the default view (control)', plain.pinned === 0 && plain.zoom === 0, JSON.stringify(plain));
     await p2.close();
     await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
+  }
+
+  // Command palette: focus stays on the input while the highlight moves, a command acts, and Escape gives focus back.
+  if (!v.touch) {
+    await page.evaluate(() => window.hypocentre.setCursor(3)); await settle(page);
+    await page.keyboard.press('Control+k');
+    const p1 = await page.evaluate(() => { const i = document.getElementById('palInput'); return { open: !document.querySelector('.pal-back').hidden, focus: document.activeElement === i, active: i.getAttribute('aria-activedescendant'), options: document.querySelectorAll('.pal-item').length }; });
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+    const p2 = await page.evaluate(() => { const i = document.getElementById('palInput'), a = document.getElementById(i.getAttribute('aria-activedescendant')); return { focus: document.activeElement === i, active: i.getAttribute('aria-activedescendant'), selected: a && a.getAttribute('aria-selected'), count: document.querySelectorAll('.pal-item[aria-selected="true"]').length }; });
+    check('the palette opens on Ctrl K with focus in its input, and arrows move the highlight without moving focus', p1.open && p1.focus && p1.active === 'pal-0' && p1.options >= 6 && p2.focus && p2.active === 'pal-2' && p2.selected === 'true' && p2.count === 1, JSON.stringify({ p1, p2 }));
+    await page.keyboard.press('Escape');
+    const p3 = await page.evaluate(() => ({ closed: document.querySelector('.pal-back').hidden, back: document.activeElement === window.hypocentre.rows[3] }));
+    check('Escape closes the palette and returns focus to the row that had it', p3.closed && p3.back, JSON.stringify(p3));
+    await page.keyboard.press('/'); await page.keyboard.type('deepest'); await page.keyboard.press('Enter'); await settle(page);
+    const p4 = await page.evaluate(() => { const h = window.hypocentre; let deep = 0; for (let i = 0; i < h.store.n; i++) if (h.store.depth[i] > h.store.depth[deep]) deep = i; const sel = document.querySelector('.row[aria-selected="true"]'); return { closed: document.querySelector('.pal-back').hidden, onDeepest: sel === h.rows[deep], focused: document.activeElement === h.rows[deep] }; });
+    check('typing a command and pressing Enter runs it: the cursor and focus land on the deepest earthquake', p4.closed && p4.onDeepest && p4.focused, JSON.stringify(p4));
+    await page.keyboard.press('Control+k'); await page.keyboard.type('zzqx');
+    const p5 = await page.evaluate(() => ({ options: document.querySelectorAll('.pal-item').length, said: document.querySelector('.pal-none').textContent, active: document.getElementById('palInput').hasAttribute('aria-activedescendant') }));
+    check('a search with no result says so and offers a way on', p5.options === 0 && /Nothing matches/.test(p5.said) && /Alaska/.test(p5.said) && !p5.active, JSON.stringify(p5));
+    await page.keyboard.press('Escape'); await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
+  } else {
+    await page.tap('#palOpen'); const t1 = await page.evaluate(() => { const b = document.getElementById('palOpen').getBoundingClientRect(); return { open: !document.querySelector('.pal-back').hidden, focus: document.activeElement === document.getElementById('palInput') }; });
+    check('on touch the Search button opens the palette', t1.open && t1.focus, JSON.stringify(t1));
+    await page.keyboard.press('Escape'); await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
   }
 
   // Straight after load, before anything else has touched the table, and at five scroll positions: no row may be drawn

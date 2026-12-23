@@ -148,3 +148,25 @@ kbd + kbd { margin-inline-start: 0; }
 /* Canvas mode: a row that is not drawable (beyond the margin around the list viewport) must not paint into the table's
    own texture. It stays in the document, focusable and findable. */
 [data-mode="canvas"] #rows .row:not([drawable]) { opacity: 0; }
+
+/* Command palette. It appears at once: it is opened from the keyboard, and keyboard actions are not animated. */
+.pal-open { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 2px; min-block-size: 28px; padding: 0 4px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--fg-2); font: 400 12px/1 var(--sans); cursor: pointer; position: relative; }
+.pal-open::before { content: ""; position: absolute; inset: -8px -4px; } /* 44 px target */
+.pal-open:active { transform: scale(0.97); } .pal-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { .pal-open:hover { color: var(--fg); border-color: var(--fg-3); } }
+.pal-back { position: fixed; inset: 0; z-index: 20; display: grid; justify-items: center; align-content: start; padding: min(14vh, 120px) 12px 12px; background: oklch(0.10 0.02 265 / 0.6); }
+.pal-back[hidden] { display: none; }
+.pal { inline-size: min(560px, 100%); max-block-size: min(70vh, 520px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-solid); box-shadow: 0 1px 2px oklch(0 0 0 / 0.5), 0 24px 60px -12px oklch(0 0 0 / 0.7); overflow: hidden; }
+.pal-input { inline-size: 100%; min-block-size: 52px; padding: 0 18px; border: 0; border-block-end: 1px solid var(--line-soft); background: none; color: var(--fg); font: 400 16px/1.2 var(--sans); outline: none; caret-color: var(--accent); }
+.pal-input::placeholder { color: var(--fg-3); opacity: 1; }
+.pal-input:focus-visible { box-shadow: inset 0 -2px 0 var(--focus); }
+.pal-list { margin: 0; padding: 6px; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; position: relative; }
+.pal-group { padding: 8px 12px 4px; color: var(--fg-3); font: 500 10.5px/1.2 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.pal-item { display: flex; align-items: center; gap: 10px; min-block-size: 38px; padding: 0 12px; border-radius: 8px; color: var(--fg-2); font-size: 14px; cursor: pointer; }
+.pal-item[aria-selected="true"] { background: var(--raise); color: var(--fg); box-shadow: inset 2px 0 0 var(--accent); }
+.pal-title { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal-title mark { background: none; color: var(--accent); }
+.pal-hint { color: var(--fg-3); font: 400 12px/1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pal-none { margin: 0; padding: 0 18px; color: var(--fg-2); font-size: 13.5px; line-height: 1.45; text-wrap: balance; } .pal-none:not(:empty) { padding-block: 14px 18px; }
+@media (pointer: coarse) { .pal-item { min-block-size: 44px; } }
+@media (max-width: 760px) { .pal-open { padding-inline: 9px; } .pal-open kbd { display: none; } .pal-back { padding-block-start: 10px; } }
