@@ -18,6 +18,23 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
   await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
   check('page runs in the requested mode', await page.evaluate(() => window.hypocentre.mode) === mode);
 
+  // The address is the state: set up a view, wait for the address to be written, open that address in a new page and
+  // compare. A control address without the parameters must open the default view instead.
+  {
+    const want = await page.evaluate(async () => { const h = window.hypocentre; let deep = 0; for (let i = 0; i < h.store.n; i++) if (h.store.depth[i] > h.store.depth[deep]) deep = i;
+      h.setCursor(5, { focus: false }); h.pull(deep, { animate: false }); h.view.zoom.set(0.8); h.view.q = [0.1, -0.9, 0.05, 0.42].map((v, _, a) => v / Math.hypot(...a)); h.invalidate();
+      await new Promise(r => setTimeout(r, 1200)); return { url: location.href, cursor: h.store.id[5], deep: h.store.id[deep], q: h.view.q }; });
+    const p2 = await ctx.newPage(); await p2.goto(want.url); await settle(p2);
+    const got = await p2.evaluate(() => { const h = window.hypocentre, sel = document.querySelector('.row[aria-selected="true"]'); return { cursor: sel && sel.id.slice(3), pinned: [...h.pinned.keys()].map(i => h.store.id[i]), zoom: h.view.zoom.target, q: h.view.q, mode: h.mode }; });
+    const qd = Math.max(...got.q.map((v, k) => Math.abs(v - want.q[k])));
+    check('opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth', /[?&]e=/.test(want.url) && got.cursor === want.cursor && got.pinned.length === 1 && got.pinned[0] === want.deep && Math.abs(got.zoom - 0.8) < 0.01 && qd < 0.002 && got.mode === mode, JSON.stringify({ url: want.url.split('?')[1], got: { ...got, q: undefined }, qd }));
+    await p2.goto(want.url.split('?')[0] + (mode === 'overlay' ? '?hic=0' : '')); await settle(p2);
+    const plain = await p2.evaluate(() => ({ pinned: window.hypocentre.pinned.size, zoom: window.hypocentre.view.zoom.target }));
+    check('an address without state opens the default view (control)', plain.pinned === 0 && plain.zoom === 0, JSON.stringify(plain));
+    await p2.close();
+    await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
+  }
+
   // Straight after load, before anything else has touched the table, and at five scroll positions: no row may be drawn
   // twice (once as its own texture and once left behind in the table's texture). Down the time column there must be
   // one band of text per row height, never more. Runs at every viewport, phone included.

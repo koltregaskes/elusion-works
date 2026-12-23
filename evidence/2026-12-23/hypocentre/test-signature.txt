@@ -1,4 +1,6 @@
 ok   [canvas 1440x900@1] page runs in the requested mode
+ok   [canvas 1440x900@1] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
+ok   [canvas 1440x900@1] an address without state opens the default view (control)
 ok   [canvas 1440x900@1] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [canvas 1440x900@1] arrow keys move focus to the row and the row is visibly highlighted
 ok   [canvas 1440x900@1] moving the cursor does not re-rasterise the table
@@ -20,6 +22,8 @@ ok   [canvas 1440x900@1] Escape returns the same element to its row, hit-testabl
 ok   [canvas 1440x900@1] the card was really painted where it was hit-tested
 ok   [canvas 1440x900@1] no console or page errors
 ok   [canvas 1440x900@2] page runs in the requested mode
+ok   [canvas 1440x900@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
+ok   [canvas 1440x900@2] an address without state opens the default view (control)
 ok   [canvas 1440x900@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [canvas 1440x900@2] arrow keys move focus to the row and the row is visibly highlighted
 ok   [canvas 1440x900@2] moving the cursor does not re-rasterise the table
@@ -41,6 +45,8 @@ ok   [canvas 1440x900@2] Escape returns the same element to its row, hit-testabl
 ok   [canvas 1440x900@2] the card was really painted where it was hit-tested
 ok   [canvas 1440x900@2] no console or page errors
 ok   [canvas 390x844@2] page runs in the requested mode
+ok   [canvas 390x844@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
+ok   [canvas 390x844@2] an address without state opens the default view (control)
 ok   [canvas 390x844@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [canvas 390x844@2] the card is the tagged row element itself, not a copy
 ok   [canvas 390x844@2] the element lives inside the canvas and is drawn by it
@@ -58,6 +64,8 @@ ok   [canvas 390x844@2] Escape returns the same element to its row, hit-testable
 ok   [canvas 390x844@2] the card was really painted where it was hit-tested
 ok   [canvas 390x844@2] no console or page errors
 ok   [overlay 1440x900@1] page runs in the requested mode
+ok   [overlay 1440x900@1] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
+ok   [overlay 1440x900@1] an address without state opens the default view (control)
 ok   [overlay 1440x900@1] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [overlay 1440x900@1] arrow keys move focus to the row and the row is visibly highlighted
 ok   [overlay 1440x900@1] after wheel scrolling, the row under a point is the row the scroll offset says
@@ -77,6 +85,8 @@ ok   [overlay 1440x900@1] Escape returns the same element to its row, hit-testab
 ok   [overlay 1440x900@1] the card was really painted where it was hit-tested
 ok   [overlay 1440x900@1] no console or page errors
 ok   [overlay 1440x900@2] page runs in the requested mode
+ok   [overlay 1440x900@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
+ok   [overlay 1440x900@2] an address without state opens the default view (control)
 ok   [overlay 1440x900@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [overlay 1440x900@2] arrow keys move focus to the row and the row is visibly highlighted
 ok   [overlay 1440x900@2] after wheel scrolling, the row under a point is the row the scroll offset says
@@ -96,6 +106,8 @@ ok   [overlay 1440x900@2] Escape returns the same element to its row, hit-testab
 ok   [overlay 1440x900@2] the card was really painted where it was hit-tested
 ok   [overlay 1440x900@2] no console or page errors
 ok   [overlay 390x844@2] page runs in the requested mode
+ok   [overlay 390x844@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
+ok   [overlay 390x844@2] an address without state opens the default view (control)
 ok   [overlay 390x844@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
 ok   [overlay 390x844@2] the card is the tagged row element itself, not a copy
 ok   [overlay 390x844@2] the element is an ordinary element outside any canvas
@@ -113,4 +125,4 @@ ok   [overlay 390x844@2] Escape returns the same element to its row, hit-testabl
 ok   [overlay 390x844@2] the card was really painted where it was hit-tested
 ok   [overlay 390x844@2] no console or page errors
 
-114/114 checks passed
+126/126 checks passed

@@ -210,8 +210,31 @@ function labelRect(l) {
 }
 const overlap = (a, b, pad = 4) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
 
+// ---------- the address is the state ----------
+// The selected event, the events sent to depth, the depth scale, the cut, the zoom and the turn of the Earth are kept in
+// the address, so a reload or a shared link opens the same view. Written with replaceState once things have come to rest.
+let urlTimer = 0, urlReady = false;
+function writeUrl() {
+  if (!urlReady) return;
+  const u = new URLSearchParams(location.search);
+  const put = (k, v) => { if (v == null || v === '') u.delete(k); else u.set(k, v); };
+  put('e', cursor >= 0 ? store.id[cursor] : ''); put('d', [...pinned.keys()].map(i => store.id[i]).join('.'));
+  put('true', view.stretch.target === 0 ? '1' : ''); put('cut', view.cut ? '' : '0');
+  put('z', view.zoom.target > 0.01 ? view.zoom.target.toFixed(2) : ''); put('q', view.q.map(v => v.toFixed(3)).join('_'));
+  const next = location.pathname + (u.size ? '?' + u : '') + location.hash;
+  if (next !== location.pathname + location.search + location.hash) history.replaceState(null, '', next);
+}
+function readUrl() {
+  const q = (params.get('q') || '').split('_').map(Number); if (q.length === 4 && q.every(Number.isFinite) && Math.hypot(...q) > 0.5) view.q = qnorm(q);
+  const z = +params.get('z'); if (z > 0 && z < 6) view.zoom.set(z);
+  const at = id => store.id.indexOf(id);
+  for (const id of (params.get('d') || '').split('.')) { const i = at(id); if (i >= 0) pull(i, { animate: false }); }
+  const e = at(params.get('e') || ''); if (e >= 0) setCursor(e, { focus: false });
+  urlReady = true;
+}
+
 // ---------- drawing ----------
-function invalidate() { dirty = true; if (HIC) canvas.requestPaint(); else if (!raf) raf = requestAnimationFrame(frame); }
+function invalidate() { dirty = true; if (!urlTimer) urlTimer = setTimeout(() => { urlTimer = 0; writeUrl(); }, 350); if (HIC) canvas.requestPaint(); else if (!raf) raf = requestAnimationFrame(frame); }
 let raf = 0;
 
 function step(now) {
@@ -492,6 +515,7 @@ async function boot() {
   ingest(feed); buildRows(); scene.setPoints(store.lon, store.lat, store.depth, store.mag); refreshStates();
   // Start looking at the western Pacific, where the deepest slabs are.
   view.q = qnorm(qmul(qaxis([1, 0, 0], 8 * RAD), qaxis([0, 1, 0], -(150 + 64) * RAD)));
+  readUrl();
   document.documentElement.dataset.ready = '1'; invalidate();
 }
 // A small surface for tests and the capture harness; not used by the page itself.
