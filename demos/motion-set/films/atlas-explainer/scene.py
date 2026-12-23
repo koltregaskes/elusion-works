@@ -448,6 +448,20 @@ def leader_end(it):
     return min(max(it["x"], it["box"][0] + 5), it["box"][2] - 5), min(max(it["y"], it["box"][1] + 4), it["box"][3] - 4)
 
 
+WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"]
+
+
+def finding():
+    """The end card's sentence, worked out from the fixture: the three countries that appear in most of the
+    busiest pairs, and how many of the pairs include at least one of them."""
+    import collections
+    cnt = collections.Counter(cd for l in LINKS for cd in (l["a"], l["b"]))
+    top = [cd for cd, _ in sorted(cnt.items(), key=lambda kv: (-kv[1], min(i for i, l in enumerate(LINKS) if kv[0] in (l["a"], l["b"]))))[:3]]
+    k = sum(1 for l in LINKS if l["a"] in top or l["b"] in top)
+    nm = [("the " if C[cd]["name"].startswith("United") else "") + C[cd]["name"] for cd in top]
+    return ("%s of the %s busiest pairs include" % (WORDS[k].capitalize(), WORDS[len(LINKS)]), "%s, %s or %s." % tuple(nm))
+
+
 # ---------------------------------------------------------------- one frame
 CAPTIONS = [
     # (first frame shown, last frame shown, line 1, line 2)
@@ -748,8 +762,11 @@ def draw_frame(f, scale=1.0):
         L.draw(c, log, "note3", "small", "between two countries.", 20, CHART_X0, 848, INK["sepia_hi"], na)
         L.draw(c, log, "loc:t", "italic", "Where each bar lay on the map", 20, LOC_C[0], LOC_C[1] - LOC_R * np.sqrt(2) - 12, INK["sepia_hi"], na, align="centre")
         ta = seg(f, T.S["chart"][0] + 24, T.S["chart"][0] + 50, "even")
-        L.draw(c, log, "tag1", "title", "See where the news happened,", 46, CHART_X0, 150, INK["bone"], 1.0, reveal=ta)
-        L.draw(c, log, "tag2", "title", "and how it connects.", 46, CHART_X0, 206, INK["bone"], 1.0, reveal=seg(f, T.S["chart"][0] + 36, T.S["chart"][0] + 60, "even"))
+        f1, f2 = finding()
+        L.draw(c, log, "tag1", "title", f1, 40, CHART_X0, 132, INK["bone"], 1.0, reveal=ta)
+        L.draw(c, log, "tag2", "title", f2, 40, CHART_X0, 182, INK["bone"], 1.0, reveal=seg(f, T.S["chart"][0] + 22, T.S["chart"][0] + 46, "even"))
+        L.draw(c, log, "tag3", "italic", "News Atlas: see where the news happened, and how it connects.", 24, CHART_X0, 230, INK["sepia_hi"],
+               seg(f, T.S["chart"][0] + 40, T.S["chart"][0] + 58, "drift"))
 
     # ---- credit: on screen from the first second to the last
     fo = seg(f, 40, 70, "drift")
