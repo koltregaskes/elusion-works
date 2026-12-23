@@ -163,6 +163,26 @@ def sheets(path, outdir, tag, crops=((0.5, 0.5),), worst=None):
     return made
 
 
+def value_masses(rgb8):
+    """Where the light sits, measured in Oklab lightness (a grey-scale made from HSL hides the gap
+    between a blue and a yellow of the same nominal brightness). Returns the share of the frame in
+    shadow, middle and light masses and the share that is strongly coloured. A number to look at
+    beside the frame, not a pass or fail."""
+    c = rgb8.astype(np.float32) / 255.0
+    lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    l = 0.4122214708 * lin[..., 0] + 0.5363325363 * lin[..., 1] + 0.0514459929 * lin[..., 2]
+    m = 0.2119034982 * lin[..., 0] + 0.6806995451 * lin[..., 1] + 0.1073969566 * lin[..., 2]
+    s_ = 0.0883024619 * lin[..., 0] + 0.2817188376 * lin[..., 1] + 0.6299787005 * lin[..., 2]
+    l, m, s_ = np.cbrt(l), np.cbrt(m), np.cbrt(s_)
+    L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s_
+    A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s_
+    B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s_
+    C = np.hypot(A, B)
+    return dict(shadow_share=round(float((L < 0.30).mean()), 3), middle_share=round(float(((L >= 0.30) & (L < 0.70)).mean()), 3),
+                light_share=round(float((L >= 0.70).mean()), 3), coloured_share=round(float((C > 0.10).mean()), 3),
+                warm_of_coloured=round(float(((C > 0.10) & (B > 0)).sum() / max(1, (C > 0.10).sum())), 3))
+
+
 def verdicts(pic, aud, syn, is_clip=False, one_frame=None):
     """one_frame: for a drawn film, (frames measured, faults found) from that film's own proven
     one-frame fault scan. It then stands in for the two render-noise checks, which are tuned for
