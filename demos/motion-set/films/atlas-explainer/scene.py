@@ -37,15 +37,18 @@ C = FX["countries"]
 
 # ---------------------------------------------------------------- layout (pixels at 1920 x 1080)
 COL_X = 72
-MAP_C = (1182.0, 512.0)
-GLOBE_R = 428.0
-HAMMER_R = 236.0
-REST = dict(lon0=20.0, lat0=52.0)             # where the globe comes to rest
-HAMMER_LON0 = 11.0                            # oblique: the centre keeps its latitude, so the cut runs down the Pacific
-                                              # from 50 N and the line over the Arctic is not broken
-LOC_C = (1296.0, 922.0); LOC_R = 76.0         # the world map as a locator beside the chart
-INSET = dict(x=1504.0, y=738.0, w=380.0, h=290.0, lon0=41.9, lat0=33.4, km=1950.0)
-ROW_Y0, ROW_DY = 352.0, 70.0
+GLOBE_C = (1120.0, 506.0)
+GLOBE_R = 450.0
+HAMMER_C = (1225.0, 455.0)
+HAMMER_R = 226.0
+# where the globe comes to rest: chosen for the story, so that both ends of every line lie well inside the disc
+# (the United States and China, the two farthest, are at 0.83 and 0.82 of the radius; at 52 N they were at 0.90)
+REST = dict(lon0=20.0, lat0=70.0)
+HAMMER_LON0, HAMMER_LAT0 = 11.0, 52.0         # oblique: the cut runs down the Pacific from 50 N, so the line over
+                                              # the Arctic is not broken
+LOC_C = (1262.0, 896.0); LOC_R = 84.0         # the world map as a locator beside the chart
+INSET = dict(x=1504.0, y=770.0, w=380.0, h=258.0, lon0=41.9, lat0=33.4, km=1950.0)
+ROW_Y0, ROW_DY = 352.0, 52.0
 CHART_X0 = 520.0
 CHART_PX = 1.38                               # pixels per event
 BAR_W = 16.0
@@ -110,13 +113,14 @@ def main_view(f):
     a, b = T.UNROLL
     if f < a:
         t = seg(f, T.S["plate"][0], T.S["places"][0] + 20, "drift")
-        return proj.View(-78.0 + (REST["lon0"] + 78.0) * t, 12.0 + (REST["lat0"] - 12.0) * t, 1.0, 1.0, GLOBE_R, *MAP_C)
+        return proj.View(-78.0 + (REST["lon0"] + 78.0) * t, 12.0 + (REST["lat0"] - 12.0) * t, 1.0, 1.0, GLOBE_R, *GLOBE_C)
     tau = seg(f, a, b, "unfurl")
     fa, fb = T.FOLD
     sh = seg(f, fa, fa + 108, "drift") if f >= fa else 0.0
     R = E.lerp(E.lerp(GLOBE_R, HAMMER_R, tau), LOC_R, sh)
-    return proj.View(E.lerp(REST["lon0"], HAMMER_LON0, tau), REST["lat0"], 1 - 0.5 * tau, 1 - 0.5 * tau, R,
-                     E.lerp(MAP_C[0], LOC_C[0], sh), E.lerp(MAP_C[1], LOC_C[1], sh))
+    cx, cy = E.lerp(GLOBE_C[0], HAMMER_C[0], tau), E.lerp(GLOBE_C[1], HAMMER_C[1], tau)
+    return proj.View(E.lerp(REST["lon0"], HAMMER_LON0, tau), E.lerp(REST["lat0"], HAMMER_LAT0, tau), 1 - 0.5 * tau, 1 - 0.5 * tau, R,
+                     E.lerp(cx, LOC_C[0], sh), E.lerp(cy, LOC_C[1], sh))
 
 
 def fade(f, a, b, n=10, m=10):
@@ -437,23 +441,22 @@ def draw_frame(f, scale=1.0):
         c.restore()
 
     # ---- circles: events placed at a city or landmark, area in proportion
-    circ_a = 1.0 - 0.72 * seg(f, T.link_start(0) - 16, T.link_start(0) + 20, "drift")
-    circ_a *= 1 - sh
+    circ_a = 1.0 - seg(f, T.link_start(0) - 30, T.link_start(0) - 10, "drift")
     if circ_a > 0.003 and cum.sum() > 0:
         x, y, m = view.pt(CELLS[:, 0], CELLS[:, 1])
         r = circle_r(cum, view)
         edge = np.clip(m / 0.10, 0, 1)
-        fill = paint(INK["bone"], 1.0); ring = paint(INK["bone"], 1.0, 1.0)
+        fill = paint(INK["mark"], 1.0); ring = paint(INK["halo"], 1.0, 1.0)
         for j in np.argsort(-cum):
             if cum[j] <= 0 or m[j] <= 0:
                 continue
             a = circ_a * edge[j]
             rr = float(r[j])
             if rr < 1.6:                 # a handful of events: a stipple dot
-                fill.setAlphaf(float(a * 0.62)); c.drawCircle(float(x[j]), float(y[j]), max(rr * 0.8, 0.6), fill)
-            else:                        # an open ring, lightly tinted, so rings can overlap and still be read
-                fill.setAlphaf(float(a * 0.07)); c.drawCircle(float(x[j]), float(y[j]), rr, fill)
-                ring.setAlphaf(float(a * 0.9)); ring.setStrokeWidth(1.0 if rr < 8 else 1.25)
+                fill.setAlphaf(float(a * 0.8)); c.drawCircle(float(x[j]), float(y[j]), max(rr * 0.8, 0.6), fill)
+            else:                        # a filled disc with a ring of the ground's colour; largest first, so small ones lie on top
+                fill.setAlphaf(float(a * (0.86 if rr < 8 else 0.74))); c.drawCircle(float(x[j]), float(y[j]), rr, fill)
+                ring.setAlphaf(float(a * 0.95)); ring.setStrokeWidth(1.0 if rr < 8 else 1.4)
                 c.drawCircle(float(x[j]), float(y[j]), rr, ring)
 
     # ---- the enlarged inset (frame, ground, coast) arrives just before the first line
@@ -472,7 +475,7 @@ def draw_frame(f, scale=1.0):
         c.restore()
         c.drawRect(R_, paint(INK["bone"], 0.8, 1.4))
         c.restore()
-        L.draw(c, log, "inset:title", "italic", "Enlarged: Gaza to Tehran", 20, INSET["x"], INSET["y"] - 10, INK["bone"], 0.85 * ins_a)
+        L.draw(c, log, "inset:title", "italic", "Enlarged. Each line ends at the place named", 20, INSET["x"], INSET["y"] - 10, INK["bone"], 0.85 * ins_a)
         # scale bar: 500 km at the centre of the inset
         bw = 500.0 / (INSET["km"] / INSET["w"])
         bx, by = INSET["x"] + INSET["w"] - bw - 14, INSET["y"] + INSET["h"] - 14
@@ -532,8 +535,8 @@ def draw_frame(f, scale=1.0):
         cut = max(2, int(round(link_on[i] * (n - 1))) + 1)
         seen = pts[:cut]
         c.drawPath(path_of([seen]), paint(col, 1.0, w0 + (BAR_W - w0) * kw, skia.Paint.kButt_Cap if kw >= 1 else skia.Paint.kRound_Cap))
-        tracks.append(dict(id=l["id"], colour=PAL["links"][l["id"]], drawn=round(float(link_on[i]), 4),
-                           pts=[[round(float(v), 2) for v in pts[j]] for j in (0, n // 4, n // 2, 3 * n // 4, n - 1)]))
+        tracks.append(dict(id=l["id"], colour=PAL["links"][l["id"]], drawn=round(float(link_on[i]), 4), w=round(float(w0 + (BAR_W - w0) * kw), 2),
+                           pts=[[round(float(v), 2) for v in pts[j]] for j in np.linspace(0, n - 1, 33).round().astype(int)]))
 
     # ---- lettering on the map
     rest_globe = T.S["places"][0] + 20 <= f < T.UNROLL[0]
@@ -551,7 +554,7 @@ def draw_frame(f, scale=1.0):
             c.drawCircle(float(it["x"]), float(it["y"]), 3.6, paint(INK["bone"], ca_))
             if it["leader"]:
                 bx_ = min(max(it["x"], it["box"][0]), it["box"][2]); by_ = min(max(it["y"], it["box"][1] + 4), it["box"][3] - 4)
-                c.drawLine(float(it["x"]), float(it["y"]), float(bx_), float(by_), paint(INK["bone"], 0.7 * ca_, 0.9))
+                c.drawLine(float(it["x"]), float(it["y"]), float(bx_), float(by_), paint(INK["bone"], 0.95 * ca_, 1.3))
             L.draw(c, log, it["id"], "caps", it["text"], 24, it["lx"], it["ly"], INK["bone"], ca_, align=it["align"], halo=INK["halo"])
     cm = fade(f, T.UNROLL[1] + 4, fa - 4, 14, 10)
     if cm > 0:
@@ -559,7 +562,7 @@ def draw_frame(f, scale=1.0):
             c.drawCircle(float(it["x"]), float(it["y"]), 3.6, paint(INK["bone"], cm))
             if it["leader"]:
                 bx_ = min(max(it["x"], it["box"][0]), it["box"][2]); by_ = min(max(it["y"], it["box"][1] + 4), it["box"][3] - 4)
-                c.drawLine(float(it["x"]), float(it["y"]), float(bx_), float(by_), paint(INK["bone"], 0.7 * cm, 0.9))
+                c.drawLine(float(it["x"]), float(it["y"]), float(bx_), float(by_), paint(INK["bone"], 0.95 * cm, 1.3))
             L.draw(c, log, it["id"], "caps", it["text"], 24, it["lx"], it["ly"], INK["bone"], cm, align=it["align"], halo=INK["halo"])
     if ins_a > 0:
         done = set()
@@ -571,7 +574,10 @@ def draw_frame(f, scale=1.0):
                 x, y, _ = IV.pt(np.array([C[cd]["lon"]]), np.array([C[cd]["lat"]]))
                 c.drawCircle(float(x[0]), float(y[0]), 3.4, paint(INK["bone"], ins_a))
                 dx, dy, al = INSET_LABEL[cd]
-                L.draw(c, log, "inset:" + cd, "text", C[cd]["place"], 21, x[0] + dx, y[0] + dy, INK["bone"], ins_a, align=al, halo=INK["halo"])
+                w1 = L.run("caps", C[cd]["name"], 20).width; w2 = L.run("italic", C[cd]["place"], 20).width
+                x0 = x[0] + dx - (w1 + 9 + w2 if al == "right" else (w1 + 9 + w2) / 2 if al == "centre" else 0)
+                L.draw(c, log, "inset:" + cd, "caps", C[cd]["name"], 20, x0, y[0] + dy, INK["bone"], ins_a, halo=INK["halo"])
+                L.draw(c, log, "inset:p:" + cd, "italic", C[cd]["place"], 20, x0 + w1 + 9, y[0] + dy, INK["sepia_hi"], ins_a, halo=INK["halo"])
     wa = max(fade(f, 50, T.UNROLL[0] - 8, 30, 14), fade(f, T.UNROLL[1] + 6, fa - 2, 16, 10))
     if wa > 0:
         for name, lat, lo0, lo1 in WATER:
@@ -629,12 +635,12 @@ def draw_frame(f, scale=1.0):
         L.draw(c, log, "ticks:l", "small", "events coded each quarter-hour", 20, COL_X, 674, INK["sepia_hi"], da)
 
     # circle legend
-    cl = fade(f, T.DAY0 - 8, fa + 6, 10, 12)
+    cl = fade(f, T.DAY0 - 8, T.link_start(0) - 14, 10, 12)
     if cl > 0:
-        lx, ly = 488.0, 950.0
+        lx, ly = COL_X, 950.0
         for n in (3000, 1000, 100):
             rr = float(circle_r(n, view))
-            c.drawCircle(lx + 30, ly - rr, rr, paint(INK["bone"], 0.85 * cl, 1.0))
+            c.drawCircle(lx + 30, ly - rr, rr, paint(INK["mark"], 0.74 * cl)); c.drawCircle(lx + 30, ly - rr, rr, paint(INK["halo"], 0.95 * cl, 1.2))
             yy = ly - {3000: 56, 1000: 30, 100: 4}[n]
             c.drawLine(lx + 30, ly - 2 * rr, lx + 78, yy - 6, paint(INK["sepia"], 0.7 * cl, 0.8))
             L.draw(c, log, "cleg:%d" % n, "small", fmt(n), 20, lx + 84, yy, INK["sepia_hi"], cl)
@@ -649,6 +655,8 @@ def draw_frame(f, scale=1.0):
         y = row_y(i)
         c.drawLine(COL_X, y, COL_X + 40, y, paint(LINK_COL[l["id"]], a, max(3.0, link_width(i)), skia.Paint.kButt_Cap))
         L.draw(c, log, "legend:" + l["id"], "text", NAMES[l["id"]], 24, COL_X + 54, y + 8, INK["bone"], a)
+        L.draw(c, log, "legend:n:" + l["id"], "figures", fmt(l["n"]), 24, CHART_X0 - 12, y + 8, INK["bone"],
+               a * (1 - (seg(f, T.fold_start(i), T.fold_start(i) + 20, "drift") if in_fold else 0.0)), align="right")
         if IN_INSET[i]:
             L.draw(c, log, "legend:in:" + l["id"], "italic", "enlarged map", 20, COL_X + 54 + L.run("text", NAMES[l["id"]], 24).width + 14, y + 8,
                    INK["sepia_hi"], a * (1 - seg(f, fa, fa + 24, "drift")))
@@ -658,15 +666,14 @@ def draw_frame(f, scale=1.0):
         c.drawLine(COL_X, y, COL_X + 40, y, paint(INK["grey"], 0.8 * oa, 1.2, skia.Paint.kButt_Cap))
         L.draw(c, log, "key:other", "text", "Grey lines: the next %d pairs," % len(FX["context_links"]), 20, COL_X + 54, y + 7, INK["sepia_hi"], oa)
         L.draw(c, log, "key:other2", "text", "of %s others" % fmt(META["other_links_pairs"]), 20, COL_X + 54, y + 33, INK["sepia_hi"], oa)
-    lw = fade(f, T.link_start(0) - 8, fa + 20, 12, 20)
+    lw = fade(f, T.link_start(0) + 2, fa + 20, 12, 20)
     if lw > 0:
-        kx = 818.0
-        L.draw(c, log, "key:w", "small", "Line width", 20, kx, 886, INK["sepia_hi"], lw)
+        kx = COL_X
+        L.draw(c, log, "key:w", "small", "Line width", 20, kx, 872, INK["sepia_hi"], lw)
         for q, n in enumerate((800, 400, 200)):
-            yy = 906.0 + q * 18
-            c.drawLine(kx, yy, kx + 44, yy, paint(INK["bone"], 0.8 * lw, LINE_W * n / LINKS[0]["n"], skia.Paint.kButt_Cap))
-        L.draw(c, log, "key:w2", "small", "800 events", 20, kx + 54, 913, INK["sepia_hi"], lw)
-        L.draw(c, log, "key:w3", "small", "200", 20, kx + 54, 949, INK["sepia_hi"], lw)
+            yy = 898.0 + q * 25
+            c.drawLine(kx, yy, kx + 40, yy, paint(INK["bone"], 0.85 * lw, LINE_W * n / LINKS[0]["n"], skia.Paint.kButt_Cap))
+            L.draw(c, log, "key:w:%d" % n, "small", "%d events" % n if q == 0 else "%d" % n, 20, kx + 54, yy + 7, INK["sepia_hi"], lw)
 
     # ---- chart furniture: axis, grid and values arrive with the bars
     if in_fold:
@@ -680,9 +687,8 @@ def draw_frame(f, scale=1.0):
             va = seg(f, T.fold_start(i) + T.FOLD_TRAVEL - 4, T.fold_start(i) + T.FOLD_TRAVEL + 8, "drift")
             L.draw(c, log, "value:" + l["id"], "figures", fmt(l["n"]), 24, CHART_X0 + l["n"] * CHART_PX + 12, row_y(i) + 8, INK["bone"], va)
         na = seg(f, T.S["chart"][0] - 10, T.S["chart"][0] + 10, "drift")
-        L.draw(c, log, "note1", "small", "The %d busiest of %s pairs of countries: %s of the day's" % (len(LINKS), fmt(META["cross_border_pairs"]), fmt(META["top_links_events"])),
-               17, CHART_X0, 912, INK["sepia_hi"], na)
-        L.draw(c, log, "note2", "small", "%s events between two countries." % fmt(META["cross_border"]), 20, CHART_X0, 936, INK["sepia_hi"], na)
+        L.draw(c, log, "note1", "small", "The %d busiest of %s pairs of countries:" % (len(LINKS), fmt(META["cross_border_pairs"])), 20, CHART_X0, 796, INK["sepia_hi"], na)
+        L.draw(c, log, "note2", "small", "%s of the day's %s events between two countries." % (fmt(META["top_links_events"]), fmt(META["cross_border"])), 20, CHART_X0, 822, INK["sepia_hi"], na)
         L.draw(c, log, "loc:t", "italic", "Where each bar lay on the map", 20, LOC_C[0], LOC_C[1] - LOC_R * np.sqrt(2) - 12, INK["sepia_hi"], na, align="centre")
         ta = seg(f, T.S["chart"][0] + 24, T.S["chart"][0] + 50, "even")
         L.draw(c, log, "tag1", "title", "See where the news happened,", 46, CHART_X0, 150, INK["bone"], 1.0, reveal=ta)
@@ -703,7 +709,7 @@ def draw_frame(f, scale=1.0):
     return np.clip(out, 0, 1), log, tracks
 
 
-INSET_LABEL = {"ISR": (-12, -14, "centre"), "PSE": (6, 26, "left"), "IRQ": (0, 28, "centre"), "IRN": (8, -14, "right")}
+INSET_LABEL = {"ISR": (-40, -16, "left"), "PSE": (-40, 30, "left"), "IRQ": (0, 30, "centre"), "IRN": (8, -16, "right")}
 
 
 def inset_ground(scale):

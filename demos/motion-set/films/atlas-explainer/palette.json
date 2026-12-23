@@ -1,11 +1,11 @@
 {
- "_note": "Inks for text and furniture, and one hue per story line. A hue belongs to a link by its id, never by its rank. The eight hues are the order validated for adjacent rows on this ground; the review re-runs the colour-blind check on the order the chart shows them in.",
+ "_note": "Inks for text and furniture, and one hue per story line. A hue belongs to a link by its id, never by its rank. The eight hues are assigned so that lines that sit next to each other (adjacent chart rows, the three lines in the enlarged inset, the two near-parallel lines to the United States) are far apart under simulated colour blindness; the review re-runs that check.",
  "inks": {
   "ground": "#0c0f15", "sea": "#0a1622", "land": "#261f17", "waterline": "#7d93a6", "halo": "#0c1118",
-  "bone": "#ece3cf", "coast": "#b9ad94", "sepia": "#8f8674", "sepia_hi": "#b5ab96", "water": "#8fa6b8", "brass": "#c8a05a", "grey": "#9a968c"
+  "bone": "#ece3cf", "coast": "#b9ad94", "sepia": "#8f8674", "sepia_hi": "#b5ab96", "water": "#8fa6b8", "brass": "#c8a05a", "mark": "#e3c27a", "grey": "#9a968c"
  },
  "links": {
-  "ISR-USA": "#338ced", "ISR-PSE": "#e76624", "IRN-USA": "#00a888", "IRN-ISR": "#d28e05",
-  "CHN-USA": "#e24d8b", "RUS-UKR": "#0aac23", "GBR-USA": "#9887ef", "IRN-IRQ": "#eb6263"
+  "ISR-USA": "#338ced", "ISR-PSE": "#12b5a0", "IRN-USA": "#3f8f2a", "IRN-ISR": "#7a5ce6",
+  "CHN-USA": "#d0305a", "RUS-UKR": "#d28e05", "GBR-USA": "#c0569f", "IRN-IRQ": "#d9541a"
  }
 }
