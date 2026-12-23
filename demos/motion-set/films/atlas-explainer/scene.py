@@ -209,11 +209,21 @@ def map_ground(view, scale, clip_rect=None):
     km = geo.sample(km_t, lon, lat)
     px = km / (proj.EARTH_KM / (view.R * scale)) / scale         # distance offshore in output pixels at 1920 wide
     sea = 1.0 - land
+    # generalised by scale: fewer waterlines as a pixel covers more ground
+    kmpp = proj.EARTH_KM / view.R
     lines = np.zeros_like(px)
-    for d, a in ((3.2, 0.34), (7.0, 0.24), (11.6, 0.16), (17.0, 0.10), (23.2, 0.06)):
-        lines += a * np.exp(-((px - d) / 0.62) ** 2)
-    tint = np.exp(-px / 9.0) * 0.5                                # the sea is a little lighter against the shore
-    col = (np.array(INK["sea"], np.float32) * (1 + tint)[..., None]) * sea[..., None] + np.array(INK["land"], np.float32) * land[..., None]
+    for (d, a_), thr in zip(((3.2, 0.30), (7.0, 0.22), (11.6, 0.15), (17.0, 0.10), (23.2, 0.06)), (90.0, 45.0, 22.0, 11.0, 8.0)):
+        wgt = float(np.clip((thr - kmpp) / (0.25 * thr), 0.0, 1.0))
+        if wgt > 0:
+            lines += wgt * a_ * np.exp(-((px - d) / 0.62) ** 2)
+    # sea: deep offshore, building in tone and colour to the coast
+    shelf = 0.62 * np.exp(-px / 10.0) + 0.38 * np.exp(-px / 46.0)
+    sea_c = np.array(INK["sea"], np.float32) + (np.array(INK["sea_shelf"], np.float32) - np.array(INK["sea"], np.float32)) * shelf[..., None]
+    # land: a lighter band along the coast falling to a deeper interior (screen-space, so it holds at any scale)
+    inl = ndimage.gaussian_filter(land, 7.0 * scale)
+    rim = np.clip((1.0 - inl) * 2.0, 0.0, 1.0)
+    land_c = np.array(INK["land"], np.float32) + (np.array(INK["land_rim"], np.float32) - np.array(INK["land"], np.float32)) * rim[..., None]
+    col = sea_c * sea[..., None] + land_c * land[..., None]
     col = col + (np.array(INK["waterline"], np.float32) - col) * (lines * sea)[..., None]
     # alpha: the visible world, anti-aliased from the outline polygon
     ms = skia.Surface(w, h); mc = ms.getCanvas(); mc.clear(skia.ColorTRANSPARENT)
