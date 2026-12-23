@@ -146,6 +146,8 @@ class Page:
     def array(self):
         """Premultiplied RGBA float image at delivery size."""
         a = self.surface.toarray(colorType=skia.kRGBA_8888_ColorType).astype(np.float32) / 255.0
+        a[..., :3] *= a[..., 3:4]                # the read-back is straight alpha; without this every soft edge over the
+                                                 # sky was added on top of it and came out brighter than both its colours
         s = self.ss
         if s > 1:
             a = a.reshape(self.h, s, self.w, s, 4).mean(axis=(1, 3))
