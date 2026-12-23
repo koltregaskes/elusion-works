@@ -21,6 +21,24 @@ The door swing has not been seen in motion since the room changed, and no final-
 The last harness run on the old swing failed `no_pops` and `no_fireflies`; the causes were addressed (blur sub-frames
 follow distance, rug removed, one picture path per frame) but not re-measured.
 
+## Open review points on the landing frame (received before the pause, worst first)
+
+1. The wall panel reads as a flat overlay: give it an edge, a few millimetres of depth and a shadow gap, and let its
+   cool light fall on the sideboard top and the wall. Not done.
+2. The left third is pure black: lift the room enough to read the wall plane and corner. Not done (the plant is removed).
+3. The vase touches the panel's lower edge: move it clear or remove it. Not done.
+4. The lower third of the panel is empty at the still frame: hold the still when item three lands, or recompose. Not done.
+5. A hard dark column beside the standing light's glow looks like a bake error: check it in the final bake. Not checked.
+6. Small objects on the sideboard read as smudges: done, they are removed.
+
+Do these before step 1 below. The board in `STORYBOARD.md` is agreed as written.
+
+## Continuous integration
+
+The failed checks reported on the pull request ran on an older commit, before the render page was marked noindex.
+At the current head the indexable pages match the sitemap when compared locally; the runs on newer commits were still
+queued at the pause, so this is not yet confirmed by CI.
+
 ## Next three steps, in order
 
 1. Render the landing frame at final quality and judge it as a still (panel first, lamp second):
