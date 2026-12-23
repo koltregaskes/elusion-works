@@ -116,3 +116,7 @@ kbd + kbd { margin-inline-start: 0; }
   .row.is-out.flip { padding: 11px 26px 14px 12px; } .row.is-out.flip::before { inset: 4px 18px 7px 4px; }
   .mark { font-size: 22px; }
 }
+
+/* Data credits: a quiet last line of the desk, always on screen. */
+.desk-foot { flex-wrap: wrap; row-gap: 7px; }
+.credit { flex: 1 0 100%; margin: 0; color: var(--fg-3); font: 400 10.5px/1.35 var(--sans); }

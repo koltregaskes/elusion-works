@@ -8,6 +8,15 @@ find-in-page.
 Status: work in progress on a branch. Nothing here is live. The page currently runs on a marked fixture, not on
 live data (see Data).
 
+## Why this concept and not another
+
+The strongest alternative considered was a time-first instrument: a scrubbable seismogram wall where a day of
+waveforms is the interface and the globe is secondary. It would show motion and teach more about how events are
+detected, but it needs waveform archives that cannot be served from a static site without third-party requests,
+and a list beside a chart is a familiar pattern that needs no new browser capability. The depth desk wins because
+depth is the dimension every flat earthquake map throws away, the open feed already carries it for every event,
+and putting the live table row itself at that depth is something a page could not do before HTML-in-Canvas.
+
 ## What is being claimed, and how it is checked
 
 | Claim | Check |

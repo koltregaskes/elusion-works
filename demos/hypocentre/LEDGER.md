@@ -17,3 +17,5 @@ Made for this demo:
 - All shaders, the noise texture (generated at start-up), layout, styles and code.
 
 Not used: any globe texture, icon set or artwork from another product.
+
+The plate boundary and Natural Earth credits are shown on the page, in the last line of the table panel.
