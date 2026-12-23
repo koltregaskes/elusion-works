@@ -57,7 +57,7 @@ html[data-theme="light"] .ew-spotlight { mix-blend-mode: multiply; opacity: 0.6;
   top: calc(var(--scroll, 0) * 100%);
   transform: translateY(-50%);
   font-family: "IBM Plex Mono", monospace;
-  font-size: 9px; letter-spacing: 0.18em;
+  font-size: 12px; letter-spacing: 0.18em;
   color: var(--copper);
   white-space: nowrap;
 }
@@ -143,7 +143,7 @@ html[data-theme="light"] .ew-spotlight { mix-blend-mode: multiply; opacity: 0.6;
   -webkit-text-fill-color: transparent;
 }
 .ew-stat-label {
-  font-family: "IBM Plex Mono", monospace; font-size: 10px;
+  font-family: "IBM Plex Mono", monospace; font-size: 12px;
   letter-spacing: 0.18em; text-transform: uppercase; color: var(--fg-3);
 }
 /* Per-plate scroll-driven entry */
