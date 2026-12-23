@@ -1,0 +1,517 @@
+"""Picture for the ink titles. Renders frames f%04d.png (16-bit) from timeline.py.
+
+    python scene.py -- --quality final --frames 0-719 --scale 100 --out DIR [--jobs 4]
+
+Layers and their clocks: the camera, the page transform, the sky and the moon move on every frame
+(ones). Everything drawn by the pen (line boil, the walker, drawn-on reveals, type reveals) reads
+T.drawn(frame) and so changes only every second frame (twos). --freeze camera|drawn holds one of
+the two clocks still so the other can be counted on its own."""
+import argparse, json, math, os, struct, sys, zlib
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import ink, world, figure, sky, typeset      # noqa: E402
+import timeline as T                          # noqa: E402
+from ease import ease, seg, lerp, spring      # noqa: E402
+
+W, H = ink.W, ink.H
+CREAM = ink.rgb("#f6e7c4")
+NIGHT = ink.rgb("#15123c")           # the page, and the top of the sky: the same colour
+SPOT = ink.rgb("#0b0a1a")
+SEA = [ink.rgb(c) for c in ("#131a4d", "#3b2468", "#8a2f6e")]
+MATS = dict(stone=["#f0703c", "#8c2a62", "#2c1d56"], lamp=["#ffd66b"] * 3)
+WALK_Z = 19.0
+WALK_X0 = 60.0
+SPEED = 0.8 / (T.STEP / T.FPS)       # metres a second: 0.8 m a step
+FREEZE = dict(camera=None, drawn=None)
+
+
+def style(**kw):
+    a = dict(ink="#0a0a16", haze="#7a2f78", light=world.LIGHT, fog_d=1500.0, ref_z=260.0, fog_max=0.8)
+    a.update(kw)
+    return ink.Style(MATS, **a)
+
+
+def fc(f):
+    """Camera clock."""
+    return f if FREEZE["camera"] is None else FREEZE["camera"]
+
+
+def fd(f):
+    """Drawing clock: on twos."""
+    return T.drawn(f if FREEZE["drawn"] is None else FREEZE["drawn"])
+
+
+def walker_x(f):
+    return WALK_X0 + SPEED * fd(f) / T.FPS
+
+
+def pose(f):
+    return (fd(f) // 2) % figure.POSES
+
+
+_W = {}
+
+
+def solids(kind):
+    if kind not in _W:
+        if kind == "near":
+            _W[kind] = world.viaduct(-5, 10) + world.viaduct_far(11, 64) + world.far_strip(64.5 * world.BAY, 420 * world.BAY)
+        elif kind == "far":
+            _W[kind] = world.viaduct_far(-110, 60) + world.far_strip(-520 * world.BAY, -110.5 * world.BAY)
+        elif kind == "waves":
+            n = 3200
+            r = [ink.rnd(9001, i) for i in range(4 * n)]
+            x = np.array(r[0:n]) * 5200 - 900; z = 40 + np.array(r[n:2 * n]) ** 1.7 * 3200
+            L = (5 + 22 * np.array(r[2 * n:3 * n])) * (1 + z / 500.0)
+            _W[kind] = np.stack([np.stack([x, 0 * x, z], 1), np.stack([x + L, 0 * x, z], 1)], 1)
+        elif kind == "stars":
+            n = 170
+            az = np.array([ink.rnd(77, i) for i in range(n)]) * 2 * math.pi
+            el = np.radians(9 + 55 * np.array([ink.rnd(78, i) for i in range(n)]) ** 1.3)
+            _W[kind] = (np.stack([np.cos(el) * np.cos(az), np.sin(el), np.cos(el) * np.sin(az)], 1),
+                        np.array([0.8 + 0.9 * ink.rnd(79, i) ** 3 for i in range(n)]))
+    return _W[kind]
+
+
+# ---------------------------------------------------------------- cameras
+def cam_corridor(f):
+    e = ease("drift", fc(f) / 159.0)
+    x = lerp(36.0, 22.0, e)
+    return ink.Cam((x, world.FLOOR + 2.6, 4.0), (x + 100.0, world.FLOOR + 5.6, 7.0), fov=54.0)
+
+
+def walker_point(f, h=0.0):
+    return np.array([walker_x(f), world.FLOOR + h, WALK_Z])
+
+
+def cam_outside(f):
+    ff = min(fc(f), 399)
+    e = seg(ff, T.OUTSIDE_PULL[0], T.OUTSIDE_PULL[1], "pull-back")
+    d = (ff - 160) / 239.0
+    xw = WALK_X0 + SPEED * 160 / T.FPS
+    p0 = np.array([xw - 10.0, world.FLOOR + 4.0, 82.0]); t0 = np.array([xw + 7.0, world.FLOOR + 6.5, WALK_Z])
+    p1 = np.array([xw - 380.0, 96.0, 800.0]); t1 = np.array([xw + 210.0, 176.0, 0.0])
+    pos = lerp(p0, p1, e) + np.array([-26.0, 3.0, 34.0]) * d
+    return ink.Cam(pos, lerp(t0, t1, e), fov=lerp(30.0, 40.0, e))
+
+
+LINE_Y = 790.0
+
+
+def cam_world(f):
+    ff = min(fc(f), T.HOLD[0])
+    e = seg(ff, T.SHRINK[0], T.HOLD[0], "ritardando")
+    xw = WALK_X0 + SPEED * 400 / T.FPS
+    pos = np.array([xw + 5200.0, 70.0, 1750.0]) + np.array([60.0, 6.0, 150.0]) * (e - 1.0)
+    fov = 25.0
+    focal = (H / 2) / math.tan(math.radians(fov) / 2)
+    pitch = math.atan((LINE_Y - H / 2) / focal)
+    d = np.array([xw - 3400.0 - pos[0], 0.0, -pos[2]]); d /= np.linalg.norm(d)
+    return ink.Cam(pos, pos + d * math.cos(pitch) + np.array([0, 1.0, 0]) * math.sin(pitch), fov=fov)
+
+
+def sub_cam(cam, rect, s, crop=(0.0, 0.0)):
+    """The same camera seen through a panel: the native 1920x1080 frame scaled by s, with native
+    point `crop` at the panel's top left corner."""
+    c = ink.Cam.__new__(ink.Cam)
+    c.__dict__.update(cam.__dict__)
+    c.focal = cam.focal * s
+    c.shift = (rect[0] + s * (W / 2 - crop[0]) - W / 2 + cam.shift[0] * s, rect[1] + s * (H / 2 - crop[1]) - H / 2 + cam.shift[1] * s)
+    return c
+
+
+# ---------------------------------------------------------------- pieces of a view
+def draw_stars(page, cam, amount=1.0, f=0):
+    D, R = solids("stars")
+    pc = D @ cam.R.T
+    ok = pc[:, 2] > 0.05
+    p2 = cam.proj(pc * 1e6)
+    n = int(len(D) * amount)
+    for i in np.where(ok)[0]:
+        if i < n and -5 < p2[i, 0] < W + 5 and -5 < p2[i, 1] < H + 5:
+            page.dot(p2[i, 0], p2[i, 1], R[i], CREAM)
+
+
+def draw_sea(page, cam, k=1.0, waves=True, st=None, x0=-10, x1=None):
+    """Flat sea in three bands that tighten towards the horizon; pen marks for the swell."""
+    x1 = W + 10 if x1 is None else x1
+    yh = sky.horizon_y(cam)
+    ys = [yh, yh + cam.focal * math.tan(math.radians(0.32 * k)), yh + cam.focal * math.tan(math.radians(1.15 * k))]
+    page.fill([(x0, ys[2] - 1), (x1, ys[2] - 1), (x1, max(H, ys[2]) + 4000), (x0, max(H, ys[2]) + 4000)], SEA[0], seal=0)
+    if k > 0.02:
+        page.fill([(x0, ys[1]), (x1, ys[1]), (x1, ys[2]), (x0, ys[2])], SEA[1], seal=0)
+        page.fill([(x0, ys[0]), (x1, ys[0]), (x1, ys[1]), (x0, ys[1])], SEA[2], seal=0)
+    if waves:
+        S = solids("waves")
+        A = cam.to_cam(S[:, 0]); B = cam.to_cam(S[:, 1])
+        ok = (A[:, 2] > 5) & (B[:, 2] > 5)
+        a2 = cam.proj(A); b2 = cam.proj(B)
+        ln = np.hypot(*(a2 - b2).T)
+        mark = ink.rgb("#4a56b8")
+        for i in np.where(ok & (ln > 3.0) & (a2[:, 1] > ys[2] + 2))[0]:
+            if max(a2[i, 0], b2[i, 0]) < -20 or min(a2[i, 0], b2[i, 0]) > W + 20 or a2[i, 1] > H + 10:
+                continue
+            col = ink.mix(SEA[0], mark, min(1.0, (ln[i] - 3.0) / 10.0) * 0.9)
+            page.line(np.array([a2[i], b2[i]]), max(ink.MIN_W, 1.7 * (st.wscale if st else 1)), col, 4000 + i, cyc=max(1.0, ln[i] / 45.0), taper=(0.55, 0.45))
+
+
+def draw_items(page, cam, st, items):
+    for s in world.paint_order(items, cam):
+        if isinstance(s, world.Sprite):
+            s.fn()
+        else:
+            if s.tags.get("rank", 0) >= 1 and s.tags.get("bay") is not None:      # cheap cull: far behind the camera
+                pass
+            ink.draw_solid(page, cam, s, st)
+
+
+def walker_sprite(page, cam, f, st, halo=True):
+    def fn():
+        p = cam.to_cam(np.array([walker_point(f), walker_point(f, 2.3)]))
+        if p[0, 2] < cam.near:
+            return
+        q = cam.proj(p)
+        h = q[0, 1] - q[1, 1]
+        # which way the walk reads on screen
+        ahead = cam.proj(cam.to_cam(walker_point(f)[None] + np.array([[1.0, 0, 0]])))[0]
+        facing = 1 if ahead[0] >= q[0, 0] else -1
+        if h < 7.0:                                   # too small to draw: the lamp alone carries him
+            if halo:
+                page.disc(q[0, 0], q[1, 1], 6.5, ink.rgb("#ff9d4a"))
+            page.disc(q[0, 0], q[1, 1], 2.6, figure.LAMP)
+            return
+        figure.walker(page, q[0, 0], q[0, 1], h, pose(f), facing=facing, lamp_halo=None)
+    return world.Sprite(walker_x(f), 4.25, fn)
+
+
+def view_outside(page, bg, cam, f, st, rect=None, detail="near", sky_k=1.0):
+    """The viaduct from outside, through `cam`, optionally inside a clip rectangle."""
+    paste_sky(bg, cam, rect, sky_k)
+    draw_stars(page, cam, f=f)
+    draw_sea(page, cam, st=st)
+    draw_items(page, cam, st, solids(detail) + [walker_sprite(page, cam, f, st)])
+    # cables between the mast tops: the thinnest line in the picture, in front of the sky
+    if detail == "near":
+        for i in range(-5, 10):
+            P = world.cable_points(i)
+            pc = cam.to_cam(P)
+            if (pc[:, 2] < cam.near).any():
+                continue
+            w, col = st.pen("det", float(pc[:, 2].mean()))
+            p2 = cam.proj(pc)
+            if np.hypot(*(p2[-1] - p2[0])) > 30:
+                page.line(p2, w, col, ink.key("cable", i), cyc=3.0, wob=0.6, taper=(1, 1))
+
+
+def view_corridor(page, bg, cam, f, st, rect=None):
+    paste_sky(bg, cam, rect, 1.0)
+    draw_stars(page, cam, f=f)
+    draw_sea(page, cam, waves=False, st=st)
+    draw_items(page, cam, st, [s for s in solids("near")] + [walker_sprite(page, cam, f, st)])
+
+
+def paste_sky(bg, cam, rect, k=1.0):
+    g = sky.gradient(cam, yh=sky.horizon_y(cam))
+    if rect is None:
+        bg[:] = g
+    else:
+        x0, y0, x1, y1 = [int(round(v)) for v in rect]
+        x0 = max(0, x0); y0 = max(0, y0); x1 = min(W, x1); y1 = min(H, y1)
+        if x1 > x0 and y1 > y0:
+            bg[y0:y1, x0:x1] = g[y0:y1, x0:x1]
+
+
+# ---------------------------------------------------------------- cards
+def caption(page, f, span, lines, x, y, align="left"):
+    """A caption box in the panel: border first, then each line whole. Still for its whole life."""
+    a, b = span
+    d = fd(f)
+    if not (a <= f <= b):
+        return
+    sizes = (46.0, 34.0)
+    tr = (0.16, 0.30)
+    lay = [typeset.layout(t, "credit", sz, k)[1] for t, sz, k in zip(lines, sizes, tr)]
+    bw = max(lay) + 64; bh = 150.0
+    if align == "right":
+        x = x - bw
+    page.fill([(x, y), (x + bw, y), (x + bw, y + bh), (x, y + bh)], SPOT, seal=0)
+    P = np.array([(x, y), (x + bw, y), (x + bw, y + bh), (x, y + bh), (x, y)])
+    for i in range(4):
+        page.line(P[i:i + 2], 3.0, CREAM, ink.key("cap", lines[0], i), over=(2.5, 2.5), boil=0)
+    if d >= a + 4:
+        typeset.draw(page, lines[0], "credit", sizes[0], x + 32, y + 68, CREAM, tr[0])
+    if d >= a + 8:
+        typeset.draw(page, lines[1], "credit", sizes[1], x + 32, y + 118, ink.rgb("#ffb347"), tr[1])
+
+
+# ---------------------------------------------------------------- the three shots
+def shot_corridor(page, bg, f):
+    st = style(fog_d=420.0, ref_z=40.0, fog_max=0.86)
+    view_corridor(page, bg, cam_corridor(f), f, st)
+    caption(page, f, T.CARD1, T.CARD1_TEXT, 120.0, 96.0)
+
+
+def shot_outside(page, bg, f):
+    st = style()
+    view_outside(page, bg, cam_outside(f), f, st)
+    caption(page, f, T.CARD2, T.CARD2_TEXT, W - 120.0, 96.0, align="right")
+
+
+PANELS = dict(                       # page coordinates; the live panel is the native frame
+    live=(0, 0, 1920, 1080),
+    left=(-1010, 0, -70, 1080),
+    right=(1990, 0, 2930, 1080),
+    top1=(-1010, -1160, 760, -70),
+    top2=(830, -1160, 2930, -70),
+)
+S_PAGE = 0.46
+S_END = 0.0035
+
+
+def page_xf(f):
+    """Scale of the page and where its anchor (bottom centre of the live panel) sits on screen."""
+    ff = fc(f)
+    e1 = seg(ff, T.PAGE_OUT[0], T.PAGE_OUT[1], "glide")
+    e2 = seg(ff, T.SHRINK[0], T.SHRINK[1], "pull-back")
+    s = math.exp(lerp(0.0, math.log(S_PAGE), e1) + lerp(0.0, math.log(S_END / S_PAGE), e2))
+    cw = cam_world(f)
+    foot = cw.proj(cw.to_cam(np.array([[walker_x(400), 0.0, world.but_z(0)]])))[0]
+    ax = lerp(W / 2, foot[0], e2)
+    ay = lerp(H, LINE_Y, e1)
+    return s, ax, ay
+
+
+def to_screen(xf, x, y):
+    s, ax, ay = xf
+    return ax + s * (x - 960.0), ay + s * (y - 1080.0)
+
+
+def shot_world(page, bg, f):
+    ff = fc(f); d = fd(f)
+    xf = page_xf(f)
+    s = xf[0]
+    st = style(fog_d=9000.0, ref_z=2500.0, fog_max=0.72, haze="#6a2a72")
+    cw = cam_world(f)
+    # --- the wide world, behind the page
+    kf = seg(ff, T.FLOOD[0], T.FLOOD[1], "glide")
+    if ff >= T.FLOOD[0]:
+        k = max(kf, 1e-3)
+        stops = [(e_ * k, c) for e_, c in sky.STOPS]
+        bg[:] = sky.gradient(cw, stops=stops)
+    else:
+        bg[:] = NIGHT.astype(np.float32)
+    if ff >= T.FLOOD[0]:
+        draw_stars(page, cw, amount=seg(d, T.FLOOD[0] + 20, T.FLOOD[1], "even"))
+        # the moon clears the horizon at the vanishing point
+        em = seg(ff, T.MOON[0], T.MOON[1], "moonrise")
+        vp = cw.proj(cw.to_cam(np.array([[-1e7, 300.0, 0.0]])))[0]
+        R = 250.0
+        mx, my = vp[0] + 150.0, LINE_Y + R + 30 - em * (R * 1.52)
+        if em > 0:
+            draw_moon(page, mx, my, R)
+        draw_sea(page, cw, k=max(kf, 1e-3), waves=False)
+        if kf > 0.5:
+            glitter(page, mx, d, kf)
+    # the line: it was the border of a panel, and it is the horizon
+    if ff >= T.LINE_ANT[0]:
+        x0, _ = to_screen(xf if ff < T.SHRINK[0] else page_xf(T.SHRINK[0]), 0, 1080)
+        x1, _ = to_screen(xf if ff < T.SHRINK[0] else page_xf(T.SHRINK[0]), 1920, 1080)
+        back = 46.0 * ease("recoil", min(1.0, (ff - T.LINE_ANT[0]) / float(T.LINE_ANT[1] - T.LINE_ANT[0])))
+        run = seg(ff, T.LINE_RUN[0], T.LINE_RUN[1], "ink-run")
+        xl = lerp(x0 + back, -60.0, run); xr = lerp(x1 - back, W + 60.0, run)
+        xs = np.linspace(xl, xr, 60)
+        page.line(np.stack([xs, np.full_like(xs, LINE_Y)], 1), 3.0, CREAM, 424242, u=np.clip((xs + 60) / (W + 120), 0, 1), cyc=22.0,
+                  taper=(0.8, 0.8), boil=d // 2)
+    # the far viaduct inks itself outward from the walker, a bay at a time, on twos
+    if d >= T.WORLD_INK[0]:
+        r = ease("gather-in", min(1.0, (d - T.WORLD_INK[0]) / float(T.WORLD_INK[1] - T.WORLD_INK[0])))
+        iw = walker_x(400) / world.BAY
+        near_n = 2 + r * 60; far_n = 2 + r * 640
+        items = [s_ for s_ in solids("far") if -far_n <= s_.tags["bay"] - iw <= near_n]
+        draw_items(page, cw, st, items + ([walker_sprite(page, cw, f, st)] if s < 0.02 else []))
+    # --- the page, in front
+    if s > S_END * 1.05:
+        draw_page(page, bg, f, xf)
+    # --- the title
+    title(page, f)
+
+
+def draw_moon(page, mx, my, R):
+    page.disc(mx, my, R, ink.rgb("#ffd9a0"))
+    # flat maria and a terminator shadow, then one pen line round the limb
+    for i, (a, rr, sx, sy) in enumerate([(0.6, 0.42, 0.30, 0.18), (2.4, 0.55, 0.22, 0.12), (3.9, 0.35, 0.26, 0.2), (5.1, 0.62, 0.14, 0.1), (1.5, 0.72, 0.1, 0.08)]):
+        cx, cy = mx + math.cos(a) * rr * R, my - math.sin(a) * rr * R
+        t = np.linspace(0, 2 * math.pi, 40)
+        wob = 1 + 0.12 * ink.vnoise(t * 1.6 + i * 9, 55 + i)
+        page.fill(np.stack([cx + sx * R * np.cos(t) * wob, cy + sy * R * np.sin(t) * wob], 1), ink.rgb("#f79a6a"), seal=0)
+    t = np.linspace(0, 2 * math.pi, 240)
+    page.line(np.stack([mx + R * np.cos(t), my + R * np.sin(t)], 1), 2.6, ink.rgb("#7a2f52"), 9191, cyc=60.0, closed=True, boil=0)
+
+
+def glitter(page, mx, d, kf):
+    """The moon's road on the water: short flat strokes, redrawn on twos."""
+    n = int(70 * (kf - 0.5) * 2)
+    b = d // 2
+    for i in range(n):
+        yy = LINE_Y + 10 + 270 * ink.rnd(600, i) ** 1.5
+        spread = 30 + (yy - LINE_Y) * 0.9
+        x = mx + (ink.rnd(601, i) - 0.5) * 2 * spread + 4 * ink.vnoise(np.array([b * 0.37 + i]), 3)[0]
+        L = 10 + 46 * ink.rnd(602, i) * (0.4 + (yy - LINE_Y) / 270)
+        page.line(np.array([(x - L / 2, yy), (x + L / 2, yy)]), 2.0, ink.rgb("#ff8f3a"), 7000 + i, cyc=1.0, taper=(0.5, 0.5), boil=b)
+
+
+def draw_page(page, bg, f, xf):
+    s = xf[0]
+    d = fd(f)
+    views = dict(
+        live=(lambda pg, c, st: view_outside(pg, bg, c, f, st, rect=R), cam_outside(399), (0.0, 0.0), 1.0, None),
+        left=(lambda pg, c, st: view_corridor(pg, bg, c, 158, st, rect=R), cam_corridor(159), (640.0, 0.0), 1.0, dict(fog_d=420.0, ref_z=40.0, fog_max=0.86)),
+        top1=(lambda pg, c, st: view_outside(pg, bg, c, 398, st, rect=R), ink.Cam((walker_x(400) + 90, 10.0, 460.0), (walker_x(400) - 160, 250.0, 0.0), fov=58.0), (75.0, 0.0), 1.0, None),
+        top2=(lambda pg, c, st: view_outside(pg, bg, c, 398, st, rect=R), ink.Cam((walker_x(400) - 150, 470.0, 150.0), (walker_x(400) + 500, 300.0, 0.0), fov=46.0), (0.0, 0.0), 1920.0 / 2100.0 * 1.0938, None),
+    )
+    for name, rect in PANELS.items():
+        x0, y0 = to_screen(xf, rect[0], rect[1]); x1, y1 = to_screen(xf, rect[2], rect[3])
+        R = (x0, y0, x1, y1)
+        if x1 < 0 or x0 > W or y1 < 0 or y0 > H:
+            continue
+        wpx = x1 - x0
+        page.c.save()
+        page.c.clipRect(__import__("skia").Rect(float(x0), float(y0), float(x1), float(y1)), True)
+        if wpx < 46.0 or name == "right":
+            if name == "right" and wpx >= 46.0:
+                lamp_closeup(page, bg, R, s)
+            else:
+                page.fill([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], ink.rgb("#5a2468"), seal=0)
+        else:
+            fn, cam, crop, z, stkw = views[name]
+            st = style(**(stkw or {}))
+            st.wscale = max(0.5, (s * z) ** 0.5)
+            saved = page.boil
+            if name != "live":
+                page.boil = 0                      # a printed panel: a held cel
+            fn(page, sub_cam(cam, R, s * z, crop), st)
+            page.boil = saved
+        page.c.restore()
+        if wpx >= 9.0:
+            P = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)])
+            for i in range(4):
+                page.line(P[i:i + 2], 3.0, CREAM, ink.key("border", name, i), over=(2.0, 2.0), boil=0, cyc=max(1.0, 3 * s / S_PAGE))
+        else:
+            page.disc(0.5 * (x0 + x1), 0.5 * (y0 + y1), max(1.6, wpx / 2), figure.LAMP)
+
+
+def lamp_closeup(page, bg, R, s):
+    """The third panel: the lamp, close. Flat shapes and a few lines."""
+    x0, y0, x1, y1 = R
+    w = x1 - x0; h = y1 - y0
+    xi0, yi0, xi1, yi1 = [int(round(v)) for v in R]
+    bg[max(0, yi0):max(0, min(H, yi1)), max(0, xi0):max(0, min(W, xi1))] = ink.rgb("#231a55").astype(np.float32)
+    cx, cy = x0 + 0.56 * w, y0 + 0.52 * h
+    page.disc(cx, cy, 0.46 * w, ink.rgb("#522372"))
+    page.disc(cx, cy, 0.30 * w, ink.rgb("#a5307f"))
+    page.disc(cx, cy, 0.17 * w, ink.rgb("#ff8f3a"))
+    page.disc(cx, cy, 0.085 * w, figure.LAMP)
+    lw = max(ink.MIN_W, 0.016 * w)
+    page.line(np.array([(cx, cy - 0.085 * w), (cx, y0 + 0.16 * h)]), lw, SPOT, 31, boil=0)
+    page.line(np.array([(x0 + 0.1 * w, y1), (x0 + 0.34 * w, y0 + 0.1 * h), (cx - 0.02 * w, y0 + 0.13 * h), (cx + 0.02 * w, y0 + 0.165 * h)]), lw * 2.2, SPOT, 32, boil=0, cyc=3)
+    t = np.linspace(0, 2 * math.pi, 60)
+    page.line(np.stack([cx + 0.085 * w * np.cos(t), cy + 0.085 * w * np.sin(t)], 1), lw, SPOT, 33, closed=True, boil=0, cyc=6)
+    for i in range(9):                                # short rays, drawn
+        a = 0.5 + i * 2 * math.pi / 9
+        page.line(np.array([(cx + 0.115 * w * math.cos(a), cy + 0.115 * w * math.sin(a)), (cx + (0.15 + 0.03 * (i % 2)) * w * math.cos(a), cy + (0.15 + 0.03 * (i % 2)) * w * math.sin(a))]),
+                  lw, SPOT, 40 + i, boil=0)
+
+
+def title(page, f):
+    d = fd(f)
+    if d < T.TITLE_LETTERS[0]:
+        return
+    n = (d - T.TITLE_LETTERS[0]) // 2 + 1
+    total = typeset.count(T.TITLE[0]) + typeset.count(T.TITLE[1])
+    n = total if d >= T.TITLE_ON else min(n, total)
+    n0 = typeset.count(T.TITLE[0])
+    size = 250.0
+    x = 118.0
+    typeset.draw(page, T.TITLE[0], "title", size, x, 300.0, CREAM, tracking=0.035, upto=min(n, n0))
+    if n > n0:
+        typeset.draw(page, T.TITLE[1], "title", size, x, 300.0 + 232.0, CREAM, tracking=0.035, upto=n - n0)
+
+
+SHOT_FN = dict(corridor=shot_corridor, outside=shot_outside, world=shot_world)
+
+
+def render(f, ss=2):
+    """One frame as float RGB (H, W, 3)."""
+    page = ink.Page(ss)
+    page.boil = fd(f) // 2
+    bg = np.zeros((H, W, 3), np.float32)
+    f_src = dict(T.HOLDS).get(f, f)
+    name = T.shot_at(f_src)[0]
+    page.boil = fd(f_src) // 2
+    SHOT_FN[name](page, bg, f_src)
+    a = page.array()
+    return a[..., :3] + bg * (1.0 - a[..., 3:4])
+
+
+def write_png16(path, img):
+    """Minimal 16-bit RGB PNG writer (no extra dependency)."""
+    a = (np.clip(img, 0, 1) * 65535.0 + 0.5).astype(">u2")
+    h, w, _ = a.shape
+    raw = np.concatenate([np.zeros((h, 1), np.uint8), np.ascontiguousarray(a).view(np.uint8).reshape(h, w * 6)], axis=1).tobytes()
+
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    with open(path, "wb") as fh:
+        fh.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 16, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 3)) + chunk(b"IEND", b""))
+
+
+def _job(args):
+    f, out, ss, scale = args
+    path = os.path.join(out, "f%04d.png" % f)
+    if os.path.exists(path):
+        return f
+    img = render(f, ss)
+    if scale != 100:
+        k = 100 // scale
+        img = img.reshape(H // k, k, W // k, k, 3).mean(axis=(1, 3))
+    write_png16(path + ".tmp", img)
+    os.replace(path + ".tmp", path)
+    return f
+
+
+def main():
+    argv = sys.argv[1:]
+    if "--" in argv:
+        argv = argv[argv.index("--") + 1:]
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--quality", default="preview", choices=["preview", "final"])
+    ap.add_argument("--frames", default="0-%d" % (T.DURATION - 1))
+    ap.add_argument("--scale", type=int, default=0)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--jobs", type=int, default=0)
+    ap.add_argument("--freeze", default="", help="camera:FRAME or drawn:FRAME, to count one clock on its own")
+    a = ap.parse_args(argv)
+    if a.freeze:
+        k, v = a.freeze.split(":"); FREEZE[k] = int(v)
+    first, last = [int(v) for v in a.frames.split("-")]
+    scale = a.scale or (100 if a.quality == "final" else 50)
+    ss = 2 if a.quality == "final" else 1
+    os.makedirs(a.out, exist_ok=True)
+    jobs = [(f, a.out, ss, scale) for f in range(first, last + 1)]
+    n = a.jobs or min(4, os.cpu_count() or 1)
+    if n > 1 and len(jobs) > 1:
+        import multiprocessing as mp
+        with mp.get_context("spawn").Pool(n) as pool:
+            for i, f in enumerate(pool.imap_unordered(_job, jobs, chunksize=2)):
+                if i % 24 == 0:
+                    print("frame", f, "(%d of %d)" % (i + 1, len(jobs)), flush=True)
+    else:
+        for j in jobs:
+            _job(j)
+    json.dump(dict(min_line_width=ink.STATS["min_w"]), open(os.path.join(a.out, "stats.json"), "w"))
+
+
+if __name__ == "__main__":
+    main()
