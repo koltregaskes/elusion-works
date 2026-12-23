@@ -163,15 +163,43 @@ def sheets(path, outdir, tag, crops=((0.5, 0.5),), worst=None):
     return made
 
 
-def verdicts(pic, aud, syn, is_clip=False):
+def value_masses(rgb8):
+    """Where the light sits, measured in Oklab lightness (a grey-scale made from HSL hides the gap
+    between a blue and a yellow of the same nominal brightness). Returns the share of the frame in
+    shadow, middle and light masses and the share that is strongly coloured. A number to look at
+    beside the frame, not a pass or fail."""
+    c = rgb8.astype(np.float32) / 255.0
+    lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    l = 0.4122214708 * lin[..., 0] + 0.5363325363 * lin[..., 1] + 0.0514459929 * lin[..., 2]
+    m = 0.2119034982 * lin[..., 0] + 0.6806995451 * lin[..., 1] + 0.1073969566 * lin[..., 2]
+    s_ = 0.0883024619 * lin[..., 0] + 0.2817188376 * lin[..., 1] + 0.6299787005 * lin[..., 2]
+    l, m, s_ = np.cbrt(l), np.cbrt(m), np.cbrt(s_)
+    L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s_
+    A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s_
+    B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s_
+    C = np.hypot(A, B)
+    return dict(shadow_share=round(float((L < 0.30).mean()), 3), middle_share=round(float(((L >= 0.30) & (L < 0.70)).mean()), 3),
+                light_share=round(float((L >= 0.70).mean()), 3), coloured_share=round(float((C > 0.10).mean()), 3),
+                warm_of_coloured=round(float(((C > 0.10) & (B > 0)).sum() / max(1, (C > 0.10).sum())), 3))
+
+
+def verdicts(pic, aud, syn, is_clip=False, one_frame=None):
+    """one_frame: for a drawn film, (frames measured, faults found) from that film's own proven
+    one-frame fault scan. It then stands in for the two render-noise checks, which are tuned for
+    path-tracing noise and fire on a hard drawn line under a moving camera. Rendered films pass
+    nothing and are judged by the render-noise checks exactly as before."""
     F = FLOOR; v = {}
     v["resolution"] = pic["width"] >= F["min_width"] and pic["height"] >= F["min_height"]
     v["constant_frame_rate"] = bool(pic["constant_frame_rate"])
     v["no_black_frames"] = not pic["black_frames"]
     v["no_frozen_frames"] = not pic["identical_neighbour_frames"]
     v["no_global_flicker"] = pic.get("flicker_global_max", 1.0) <= F["flicker_global"]
-    v["no_pops"] = pic.get("pop_blocks", 1) <= F["pop_blocks_allowed"]
-    v["no_fireflies"] = pic["fireflies"] <= F["fireflies_allowed"]
+    if one_frame is None:
+        v["no_pops"] = pic.get("pop_blocks", 1) <= F["pop_blocks_allowed"]
+        v["no_fireflies"] = pic["fireflies"] <= F["fireflies_allowed"]
+    else:
+        measured, faults = one_frame
+        v["no_one_frame_faults"] = int(measured) > 0 and len(faults) == 0      # nothing measured is a fail
     v["audio_present"] = bool(aud.get("present"))
     if aud.get("present"):
         v["loudness"] = abs(aud["integrated_lufs"] - F["lufs_target"]) <= F["lufs_tolerance"]
@@ -185,13 +213,14 @@ def verdicts(pic, aud, syn, is_clip=False):
     return v
 
 
-def review(delivery, outdir, tag, mix_wav=None, transients_wav=None, cues_json=None, fps=24, crops=((0.5, 0.5),), allowed_black=()):
+def review(delivery, outdir, tag, mix_wav=None, transients_wav=None, cues_json=None, fps=24, crops=((0.5, 0.5),), allowed_black=(), one_frame=None):
     pic = picture_checks(delivery, allowed_black)
     aud = audio_checks(delivery)
     syn = sync_checks(delivery, mix_wav, transients_wav, cues_json, fps) if mix_wav else None
     imgs = sheets(delivery, outdir, tag, crops, worst=pic.get("pop_worst_frame"))
-    v = verdicts(pic, aud, syn)
-    rep = dict(file=os.path.basename(delivery), floor=FLOOR, picture=pic, audio=aud, sync=syn, verdicts=v,
+    v = verdicts(pic, aud, syn, one_frame=one_frame)
+    rep = dict(file=os.path.basename(delivery), floor=FLOOR, drawn_film=one_frame is not None,
+               one_frame=None if one_frame is None else dict(frames_measured=int(one_frame[0]), faults=list(one_frame[1])[:30]), picture=pic, audio=aud, sync=syn, verdicts=v,
                all_measured_checks_pass=all(v.values()), sheets=[os.path.basename(i) for i in imgs],
                note="Numbers only. Whether it looks or sounds good is not decided here.")
     json.dump(rep, open(os.path.join(outdir, tag + "-review.json"), "w"), indent=1)

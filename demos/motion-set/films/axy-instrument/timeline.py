@@ -88,3 +88,6 @@ HERO_SWEEP = (488, 568)
 cue(480, "impact")
 cue(488, "sweep", length=80)
 cue(568, "tick")
+
+# finishing: grain sits in the lit areas and thins out towards black
+FINISH = {"grain_floor": 0.12, "grain": 0.0065}
