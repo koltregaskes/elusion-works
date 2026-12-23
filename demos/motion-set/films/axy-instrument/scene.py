@@ -521,12 +521,13 @@ def build_lens(rig):
     ox = enamel("oxblood", (0.085, 0.004, 0.009), seed=3.3)
     gl = glass("glass")
     # coatings: each surface returns its own colour, as on a real multi-coated lens
-    coat = {k: glass("coat_%s" % k, film=v, film_ior=1.85) for k, v in
+    coat = {k: glass("coat_%s" % k, film=v, film_ior=1.70) for k, v in
             (("amber", 240.0), ("magenta", 310.0), ("green", 350.0), ("gold", 420.0), ("violet", 520.0), ("cyan", 600.0))}
     edge_black = paint("ground_edge", (0.008, 0.008, 0.008), 0.7)
-    blade_mat, _nt, _b, _o = new_mat("iris_blade")      # satin blue-black, so the iris reads through the glass
-    _b.inputs["Base Color"].default_value = (0.055, 0.065, 0.10, 1); _b.inputs["Roughness"].default_value = 0.42
-    _b.inputs["Coat Weight"].default_value = 0.6; _b.inputs["Coat Roughness"].default_value = 0.22
+    # iris blades: blued spring steel, brushed along each blade. Three finishes in rotation and a
+    # few degrees of lean, so each blade takes the light differently and the fan reads through the glass
+    blade_mats = [metal("blade_%d" % i, c, rough=r, aniso=0.6, turn=1.4, smudge=0.06, seed=11.0 + i)
+                  for i, (c, r) in enumerate((((0.20, 0.23, 0.33), 0.30), ((0.16, 0.18, 0.27), 0.38), ((0.24, 0.26, 0.34), 0.34)))]
     brass_shoulder = metal("brass_shoulder", (0.78, 0.51, 0.19), rough=0.36, aniso=0.9, turn=2.2, smudge=0.14, seed=5.5)
     cream = paint("cream_paint", (0.82, 0.74, 0.58), 0.45)
     ink = paint("black_fill", (0.01, 0.01, 0.01), 0.5)
@@ -612,8 +613,8 @@ def build_lens(rig):
         faces.append(tuple(range(len(verts))))
         bl = mesh_object("blade_%d" % k, verts, faces, None)
         bl.parent = piv
-        bl.rotation_euler = (math.radians(1.2), 0, 0)
-        add(bl, blade_mat)
+        bl.rotation_euler = (math.radians(3.4), 0, math.radians(0.0))
+        add(bl, blade_mats[k % 3])
         blades.append(bl)
     PARTS["_blades"] = blades
 
@@ -681,6 +682,10 @@ def build_lens(rig):
             if prev:
                 df.append((prev[0], prev[1], pts[1], pts[0]))
             prev = pts
+    if os.environ.get("AXY_DEBUG_NO_GLASS"):         # look-development aid: see the mechanism without the elements
+        for ob in bpy.data.objects:
+            if ob.name.endswith("_glass"):
+                ob.hide_render = True
     dust = mesh_object("dust", dv, df, rig, sharp_deg=180)
     dm = paint("dust", (0.55, 0.52, 0.48), 0.9)
     dust.data.materials.append(dm)
@@ -746,7 +751,7 @@ def aperture_at(frame):
     a, b = T.IRIS_CLOSE
     if frame < a:
         return 17.5
-    return E.lerp(17.5, 3.2, E.seg(frame, a, b, "glide"))
+    return E.lerp(17.5, 6.0, E.seg(frame, a, b, "glide"))
 
 
 # camera and light choreography per shot --------------------------------------
@@ -797,7 +802,9 @@ def shot_state(frame):
         lights["key_loc"] = Vector((kx, -0.10, 0.30))
         lights["key_aim"] = Vector((kx * 0.55 + 0.02, 0.0, 0.0))
         lights["key_gain"] = 1.5
-        lights["rim_gain"] = 2.4
+        lights["rim_gain"] = 1.6
+        # back kicker: a thin warm line along the top of the rear barrel, so it leaves the dark
+        lights["kick_loc"] = Vector((-0.80, 0.45, 0.30)); lights["kick_aim"] = Vector((0.0, 0.0, 0.0)); lights["kick_gain"] = 0.55
         lights["fill_gain"] = 2.2
         lights["top_gain"] = 1.3
         lights["front_gain"] = 2.0
@@ -912,7 +919,7 @@ def build_scene(quality):
 
     # glint: tall strip ahead of the lens on the far side of the axis, placed where the front
     # element can mirror it to the camera; every coated surface returns it in its own colour
-    L["glint"] = panel("glint_strip", 0.11, 0.62, softbox_mat("glint_mat", 46.0, (1.0, 0.97, 0.93), edge=0.10, core=0.18))
+    L["glint"] = panel("glint_strip", 0.11, 0.62, softbox_mat("glint_mat", 75.0, (1.0, 0.97, 0.93), edge=0.10, core=0.18))
 
     cam_data = bpy.data.cameras.new("cam")
     cam = bpy.data.objects.new("cam", cam_data); sc.collection.objects.link(cam); sc.camera = cam
@@ -987,12 +994,12 @@ def apply_frame(frame, rig, parts, L, cam, focus, key=True):
     aim(L["rim"], (0.02, 0.30, -0.10), (0.04, 0, 0))
     aim(L["fill"], (0.25, -0.55, -0.12), (0.04, 0, 0))
     aim(L["top"], (0.0, 0.05, 0.75), (0.04, 0, 0))
-    aim(L["kick"], (-0.35, -0.25, 0.16), (0.04, 0, 0))
+    aim(L["kick"], lg.get("kick_loc", Vector((-0.35, -0.25, 0.16))), lg.get("kick_aim", Vector((0.04, 0, 0))))
     aim(L["front"], (0.80, -0.30, 0.42), (0.07, 0, 0))
     aim(L["card"], lg.get("card_loc", Vector((0.20, -0.50, -0.02))), lg.get("card_aim", Vector((0.04, 0, 0))))
     aim(L["glint"], lg.get("glint_loc", Vector((0.95, 0.30, 0.06))), (0.07, 0, 0))
     aim(L["cool"], lg.get("cool_loc", Vector((-0.30, -0.22, -0.02))), lg.get("cool_aim", Vector((0.04, 0, 0))))
-    for nm, gain in (("key", lg["key_gain"]), ("rim", lg["rim_gain"]), ("fill", lg["fill_gain"]), ("top", lg["top_gain"]), ("front", lg["front_gain"]), ("cool", lg["cool_gain"]), ("glint", lg.get("glint_gain", 0.0)), ("card", lg.get("card_gain", 0.0))):
+    for nm, gain in (("key", lg["key_gain"]), ("rim", lg["rim_gain"]), ("fill", lg["fill_gain"]), ("top", lg["top_gain"]), ("front", lg["front_gain"]), ("cool", lg["cool_gain"]), ("glint", lg.get("glint_gain", 0.0)), ("card", lg.get("card_gain", 0.0)), ("kick", lg.get("kick_gain", 1.0))):
         node = [n for n in L[nm].data.materials[0].node_tree.nodes if n.type == "MATH" and n.operation == "MULTIPLY" and not n.inputs[1].is_linked][-1]
         if "base" not in node:
             node["base"] = node.inputs[1].default_value
