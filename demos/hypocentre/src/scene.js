@@ -169,6 +169,8 @@ void main() {
   c.xy += aCorner * size * 2.0 / uRes * c.w;
   // On the surface a swarm of small events should read as a haze and the few large ones should stand out of it.
   vWeight = aState > 0.5 ? 1.0 : smoothstep(1.0, 4.5, aMag);
+  // A selected mark on or beside a cut face is drawn whole: a small bias toward the eye keeps the face from halving it.
+  if (aState > 0.5) c.z -= 0.004 * c.w;
   gl_Position = c; vUv = aCorner; vKm = aLLD.z; vState = aState; vSize = size;
 }`;
 const POINT_FS = `#version 300 es
