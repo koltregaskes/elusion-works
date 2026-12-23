@@ -33,6 +33,16 @@ of 10 for this reason above all.
 Smaller open items: the walker is hard to find in the title card; lamp reflections at the bottom
 of the title card read as a dotted line; `RIGHTS.md` and the pull request text need a refresh.
 
+## Title card notes received before the pause (not started)
+
+- The boxed title reads as a label on the sky; make the title part of the world. Rough three
+  versions on one sheet before choosing: painted along the parapet in perspective; large letters
+  standing in the water, reflections first; cut out of the sky bands. An independent read picks.
+- Letter the small line with the same weight and confidence as the pier outlines, or use one line.
+- Give the sky right of the viaduct one quiet second anchor.
+- Show the strobe answer as a three second clip (frames 200 to 272), not a still.
+- The accessibility checks on the pull request fail at several heads; not yet looked into.
+
 ## Commands
 
     python3 demos/motion-set/films/ink-titles/make.py --quality final --tag final5 --no-cadence
