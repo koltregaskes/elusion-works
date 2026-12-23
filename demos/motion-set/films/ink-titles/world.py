@@ -208,8 +208,8 @@ def deck(i):
             out.append(box("post%s%d_%d" % (nm, i, j), (px - 1.0, y1, z - 1.0), (px + 1.0, y2, z + 1.0), mat="stone",
                            tags=dict(wob_unit=6.0, bay=i + (j + 0.5) * POST / BAY - 0.5, rank=rk, fine=True)))
     # a pane behind the posts: clear when the posts are drawn, filled in when they are held as one tone
-    out.append(Solid("pane%d" % i, [(a, y1, -HALF), (b, y1, -HALF), (b, y2, -HALF), (a, y2, -HALF)], [(0, 1, 2, 3)], mat="stone",
-                     tags=dict(wob_unit=6.0, bay=i, rank=4.05, two_sided=True, no_line_faces=(0,), face_tone={0: 2}, alpha=0.0)))
+    out.append(Solid("pane%d" % i, [(a, y1, HALF + 1.0), (b, y1, HALF + 1.0), (b, y2, HALF + 1.0), (a, y2, HALF + 1.0)], [(0, 1, 2, 3)], mat="stone",
+                     tags=dict(wob_unit=6.0, bay=i, rank=4.45, two_sided=True, no_line_faces=(0,), face_tone={0: 2}, alpha=0.0)))
     # the far row of posts never sees the sun
     for s in out:
         if s.name.startswith("postb"):

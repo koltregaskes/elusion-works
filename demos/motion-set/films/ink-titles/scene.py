@@ -102,6 +102,7 @@ def solids(kind):
 # ---------------------------------------------------------------- cameras
 CORR = dict(lead0=15.0, lead1=18.0, eye=2.3, z=12.0, aim_y=5.2, aim_z=33.0, fov=52.0)
 CARD1_POS = (120.0, 830.0)
+CARD2_POS = (W - 120.0, 850.0)
 
 
 def cam_corridor(f):
@@ -231,7 +232,7 @@ def draw_clouds(page, cam, amount=1.0, k=1.0):
         page.fill(p2, sky.at(el * 0.30 * k - 0.3), seal=0)
 
 
-def draw_sea(page, cam, k=1.0, waves=True, st=None, x0=-10, x1=None, refl=None):
+def draw_sea(page, cam, k=1.0, waves=True, st=None, x0=-10, x1=None, refl=None, keep=None):
     """Flat sea in three bands that tighten towards the horizon; pen marks for the swell."""
     x1 = W + 10 if x1 is None else x1
     yh = sky.horizon_y(cam)
@@ -246,7 +247,8 @@ def draw_sea(page, cam, k=1.0, waves=True, st=None, x0=-10, x1=None, refl=None):
     if refl:
         rs = style(); rs.fog_max = 0.0
         for s_ in world.paint_order(solids(refl), cam):
-            ink.draw_solid(page, cam, s_, rs, lines=False)
+            if keep is None or keep(s_):
+                ink.draw_solid(page, cam, s_, rs, lines=False)
     if refl:                                              # the reflections are broken by the swell into bands that thin with distance
         rows = solids("swell")                            # fixed on the water: they travel with it under any camera
         for j, (z, segs) in enumerate(rows):
@@ -328,7 +330,7 @@ def walker_sprite(page, cam, f, st, halo=True):
     return world.Sprite(walker_x(f), rank, fn)
 
 
-HELD = dict(on=True, full=0.20, none=1.0 / 3.0)
+HELD = dict(on=True, full=0.27, none=1.0 / 3.0)
 GALLERY = ("post", "beam", "lamp", "cord")
 
 
@@ -364,12 +366,14 @@ def hold_gallery(items, cam, cam_prev, st):
         if bay not in ks:
             ks[bay] = 1.0 if cam_prev is None else held_k(bay_share(cam_prev, cam, bay))
         k = ks[bay]
+        z = max(cam.near, float(cam.to_cam(s_.cen[:1])[0, 2]))
+        band = 0.5 * (st.fill("stone", s_.n[0], z, 1) + st.fill("stone", s_.n[0], z, 2))   # posts and gaps, averaged
         if s_.name.startswith("pane"):
             s_.tags["alpha"] = 1.0 - k
+            s_.tags["tone_k"] = 0.0; s_.tags["tone_to"] = band
         else:
-            z = max(cam.near, float(cam.to_cam(s_.cen[:1])[0, 2]))
             s_.tags["tone_k"] = k
-            s_.tags["tone_to"] = st.fill("stone", s_.n[0], z, 2)
+            s_.tags["tone_to"] = band
     return ks
 
 
@@ -399,6 +403,7 @@ def view_corridor(page, bg, cam, f, st, rect=None):
     draw_stars(page, cam, f=f)
     draw_clouds(page, cam)
     draw_sea(page, cam, waves=False, st=st)
+    hold_gallery(solids("near"), cam, None, st)            # from inside, every post is drawn
     inside = [s_ for s_ in solids("near") if 4.0 <= s_.tags.get("rank", 0) < 5.0 and s_.name[:2] not in ("ff", "fr", "fp")]
     draw_items(page, cam, st, inside + [walker_sprite(page, cam, f, st)])
 
@@ -458,7 +463,7 @@ def shot_corridor(page, bg, f):
 def shot_outside(page, bg, f):
     st = style()
     view_outside(page, bg, cam_outside(f), f, st, cam_prev=cam_outside(f - 1 if f > 160 else f + 1))
-    caption(page, f, T.CARD2, T.CARD2_TEXT, W - 120.0, 96.0, align="right")
+    caption(page, f, T.CARD2, T.CARD2_TEXT, *CARD2_POS, align="right")
 
 
 PANELS = dict(                       # page coordinates; the live panel is the native frame
@@ -508,7 +513,10 @@ def shot_world(page, bg, f):
         draw_stars(page, cw, amount=seg(d, T.FLOOD[0] + 20, T.FLOOD[1], "even"))
         if kf > 0.35:
             draw_clouds(page, cw, amount=0.45 * seg(d, T.FLOOD[0] + 36, T.FLOOD[1], "even"), k=kf * END["sky"])
-        draw_sea(page, cw, k=max(kf, 1e-3), waves=False, refl="refl_far" if d >= T.WORLD_INK[1] else None)
+        rr = ease("gather-in", min(1.0, max(0.0, (d - T.WORLD_INK[0]) / float(T.WORLD_INK[1] - T.WORLD_INK[0]))))
+        iw0 = walker_x(400) / world.BAY                   # the water takes each pier's reflection as the pier is inked
+        draw_sea(page, cw, k=max(kf, 1e-3), waves=False, refl="refl_far" if d >= T.WORLD_INK[0] else None,
+                 keep=lambda s_: -(2 + rr * 60) <= s_.tags.get("bay", 0) - iw0 <= 2 + rr * 640)
     # the line: it was the border of a panel, and it is the horizon
     if ff >= T.LINE_ANT[0]:
         x0, _ = to_screen(xf if ff < T.SHRINK[0] else page_xf(T.SHRINK[0]), 0, 1080)
@@ -530,6 +538,10 @@ def shot_world(page, bg, f):
             P = cw.to_cam(np.array([[bx, 0.0, 0.0], [bx + world.BAY, 0.0, 0.0]]))
             gap = abs(np.diff(cw.proj(P)[:, 0])[0]) if P[:, 2].min() > cw.near + 1 else 99.0
             s_.tags["line_k"] = min(1.0, max(0.0, (gap - 5.0) / 13.0))
+            if s_.name.startswith(("fb", "fw", "but", "wall", "pier", "arch")):
+                # closer together than a pen can separate, the piers become one flat tone that runs on to the horizon
+                s_.tags["tone_k"] = min(1.0, max(0.0, (gap - 7.0) / 14.0))
+                s_.tags["tone_to"] = st.fill("stone", s_.n[0], max(cw.near, float(cw.to_cam(s_.cen[:1])[0, 2])), 1)
         draw_items(page, cw, st, items + ([walker_sprite(page, cw, f, st)] if s < 0.02 else []))
         draw_lamps(page, cw, seg(d, T.LAMPS[0], T.LAMPS[1], "gather-in"), d)
     # --- the page, in front
@@ -592,7 +604,7 @@ def draw_page(page, bg, f, xf):
             if name == "right" and wpx >= 46.0:
                 lamp_closeup(page, bg, R, s)
             else:
-                page.fill([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], ink.rgb("#5a2468"), seal=0)
+                page.fill([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], ink.rgb("#2c1d56"), seal=0)
         else:
             fn, cam, crop, z, stkw = views[name]
             st = style(**(stkw or {}))
@@ -647,7 +659,10 @@ def title(page, f):
         return
     x, y = TITLE_BOX
     s1, s2 = 50.0, 132.0
-    w1 = typeset.layout(T.TITLE[0], "hand", s1, 0.42)[1]; w2 = typeset.layout(T.TITLE[1], "hand", s2, 0.05)[1]
+    w2 = typeset.layout(T.TITLE[1], "hand", s2, 0.05)[1]
+    w0 = typeset.layout(T.TITLE[0], "hand", s1, 0.0)[1]
+    tr1 = 0.55                                             # the small line is spaced wide and centred on the large one
+    w1 = typeset.layout(T.TITLE[0], "hand", s1, tr1)[1]
     bw = max(w1, w2) + 84.0; bh = 262.0
     k = ink.key("cap", "title")
     j = lambda i: (ink.rnd(k, i) - 0.5) * 6.0
@@ -663,13 +678,13 @@ def title(page, f):
     n = (d - T.TITLE_LETTERS[0]) // 2 + 1
     n0 = typeset.count(T.TITLE[0]); total = n0 + typeset.count(T.TITLE[1])
     n = total if d >= T.TITLE_ON else min(n, total)
-    typeset.draw(page, T.TITLE[0], "hand", s1, x + 44, y + 78, ink.rgb("#ffb347"), 0.42, upto=min(n, n0), weight=1.0)
+    typeset.draw(page, T.TITLE[0], "hand", s1, x + 44 + 0.5 * (w2 - w1), y + 78, ink.rgb("#ffb347"), tr1, upto=min(n, n0), weight=1.0)
     if n > n0:
         typeset.draw(page, T.TITLE[1], "hand", s2, x + 40, y + 212, CREAM, 0.05, upto=n - n0, weight=2.2)
 
 
 CARD_RECTS = dict(card1=caption(None, 0, T.CARD1, T.CARD1_TEXT, *CARD1_POS, rect_only=True),
-                  card2=caption(None, 0, T.CARD2, T.CARD2_TEXT, W - 120.0, 96.0, align="right", rect_only=True))
+                  card2=caption(None, 0, T.CARD2, T.CARD2_TEXT, *CARD2_POS, align="right", rect_only=True))
 SHOT_FN = dict(corridor=shot_corridor, outside=shot_outside, world=shot_world)
 
 

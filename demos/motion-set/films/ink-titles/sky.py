@@ -6,7 +6,7 @@ import ink
 
 STOPS = [(-2.0, "#ffb347"), (0.0, "#ff8f3a"), (1.6, "#f0506a"), (5.0, "#a5307f"), (10.0, "#522372"), (19.0, "#231a55"), (42.0, "#15123c")]
 _D = {}
-BANDS = [-0.6, 0.45, 1.15, 2.1, 3.3, 4.9, 7.0, 9.8, 13.6, 18.5, 26.0, 36.0]      # band edges, degrees above the horizon
+BANDS = [-0.6, 0.9, 2.6, 5.6, 10.5, 19.0, 34.0]                # band edges, degrees above the horizon
 
 
 def dither(h, w):
