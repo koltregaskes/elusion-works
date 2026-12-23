@@ -1,0 +1,194 @@
+{
+ "file": "gate2-hinge.mp4",
+ "floor": {
+  "min_width": 1920,
+  "min_height": 1080,
+  "black_mean": 0.004,
+  "flicker_global": 0.015,
+  "pop_block": 0.045,
+  "pop_blocks_allowed": 0,
+  "firefly_delta": 0.3,
+  "fireflies_allowed": 0,
+  "lufs_target": -14.0,
+  "lufs_tolerance": 0.5,
+  "true_peak_max": -1.0,
+  "silence_db": -60.0,
+  "silence_seconds": 0.25,
+  "sync_frames": 1.0
+ },
+ "picture": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 60.0,
+  "constant_frame_rate": true,
+  "pix_fmt": "yuv420p",
+  "codec": "h264",
+  "frames": 180,
+  "duration_s": 3.0,
+  "black_frames": [],
+  "identical_neighbour_frames": [],
+  "flicker_global_max": 0.007082377406024061,
+  "flicker_global_frame": 148,
+  "pop_blocks": 517,
+  "pop_block_max_d2": 0.5491853952407837,
+  "pop_worst_frame": 158,
+  "pop_frames": [
+   48,
+   50,
+   51,
+   52,
+   115,
+   118,
+   119,
+   120,
+   121,
+   122,
+   123,
+   124,
+   125,
+   126,
+   127,
+   128,
+   129,
+   130,
+   131,
+   132
+  ],
+  "firefly_frames": [
+   [
+    36,
+    1
+   ],
+   [
+    37,
+    2
+   ],
+   [
+    38,
+    1
+   ],
+   [
+    39,
+    4
+   ],
+   [
+    40,
+    2
+   ],
+   [
+    41,
+    2
+   ],
+   [
+    42,
+    2
+   ],
+   [
+    43,
+    2
+   ],
+   [
+    44,
+    1
+   ],
+   [
+    78,
+    1
+   ],
+   [
+    79,
+    1
+   ],
+   [
+    81,
+    2
+   ],
+   [
+    82,
+    1
+   ],
+   [
+    83,
+    8
+   ],
+   [
+    84,
+    6
+   ],
+   [
+    85,
+    4
+   ],
+   [
+    86,
+    9
+   ],
+   [
+    87,
+    10
+   ],
+   [
+    88,
+    15
+   ],
+   [
+    89,
+    13
+   ]
+  ],
+  "fireflies": 287,
+  "mean_luma_min": 0.10231175273656845,
+  "mean_luma_max": 0.1641082465648651
+ },
+ "audio": {
+  "present": true,
+  "silences": [],
+  "integrated_lufs": -14.1,
+  "true_peak_dbtp": -1.6,
+  "lra_lu": 20.0
+ },
+ "sync": {
+  "hard_cues": 2,
+  "cue_onsets": [
+   {
+    "frame": 320,
+    "kind": "press",
+    "error_frames": 0.004
+   },
+   {
+    "frame": 328,
+    "kind": "latch",
+    "error_frames": 0.006
+   }
+  ],
+  "worst_cue_error_frames": 0.006,
+  "delivery_audio_offset_frames": 0.0
+ },
+ "verdicts": {
+  "resolution": true,
+  "constant_frame_rate": true,
+  "no_black_frames": true,
+  "no_frozen_frames": true,
+  "no_global_flicker": true,
+  "no_pops": false,
+  "no_fireflies": false,
+  "audio_present": true,
+  "loudness": true,
+  "true_peak": true,
+  "no_silence": true,
+  "sync_cues": true,
+  "sync_delivery": true
+ },
+ "all_measured_checks_pass": false,
+ "sheets": [
+  "gate2-hinge-contact.jpg",
+  "gate2-hinge-crop200-0-f030.jpg",
+  "gate2-hinge-crop200-0-f090.jpg",
+  "gate2-hinge-crop200-0-f150.jpg",
+  "gate2-hinge-crop200-1-f030.jpg",
+  "gate2-hinge-crop200-1-f090.jpg",
+  "gate2-hinge-crop200-1-f150.jpg",
+  "gate2-hinge-backtoback-f158.jpg"
+ ],
+ "note": "Numbers only. Whether it looks or sounds good is not decided here."
+}

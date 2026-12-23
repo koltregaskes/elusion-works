@@ -1,0 +1,21 @@
+{
+  "_note": "Curves and springs this film adds to the set's lib/easing.json. Same format. Films refer to curves by name only; nothing here is a library default.",
+  "bezier": {
+    "door-swing":    [0.32, 0.0, 0.12, 1.0],
+    "dolly-in":      [0.55, 0.0, 0.18, 1.0],
+    "cursor-travel": [0.62, 0.0, 0.22, 1.0],
+    "cursor-drift":  [0.40, 0.0, 0.50, 1.0],
+    "anticipate":    [0.30, 0.0, 0.70, 1.0],
+    "arrive":        [0.10, 0.80, 0.20, 1.0],
+    "light-up":      [0.20, 0.60, 0.20, 1.0],
+    "type-on":       [0.25, 0.10, 0.25, 1.0]
+  },
+  "spring": {
+    "press":      {"stiffness": 1400.0, "damping": 46.0},
+    "hover":      {"stiffness": 520.0,  "damping": 32.0},
+    "cursor-set": {"stiffness": 380.0,  "damping": 21.0},
+    "tile-in":    {"stiffness": 300.0,  "damping": 24.0},
+    "latch":      {"stiffness": 700.0,  "damping": 20.0},
+    "door":       {"stiffness": 46.0,   "damping": 9.6}
+  }
+}
