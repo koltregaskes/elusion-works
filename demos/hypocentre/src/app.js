@@ -114,6 +114,9 @@ function measure() {
   canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
   const L = view.layout.desk;
   desk.style.width = L.w + 'px'; desk.style.height = L.h + 'px';
+  // The list shows whole rows only: its height is the largest whole number of rows that fits, so no row is sliced by the footer.
+  { const sk = $('skeleton'), head = grid.querySelector('.cols'), rowH = parseFloat(getComputedStyle(desk).getPropertyValue('--row')) || 30;
+    const fit = Math.max(rowH, Math.floor((grid.clientHeight - head.offsetHeight) / rowH) * rowH) + 'px'; scroller.style.blockSize = fit; sk.style.blockSize = fit; }
   if (!HIC) { desk.style.left = L.x + 'px'; desk.style.top = L.y + 'px'; }
   invalidate();
 }

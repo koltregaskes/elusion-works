@@ -193,3 +193,7 @@ kbd + kbd { margin-inline-start: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; } }
 .lab.tick.on-light { color: oklch(0.26 0.07 55 / 0.92); }
 .lab.stack { padding: 1px 2px 1px 5px; font-size: 9.5px; line-height: 1.15; letter-spacing: 0.02em; } .lab.stack small { font-size: 9px; }
+/* In a card the time is data: it is never cut short. The place name may be. */
+.row.is-out .c-time { overflow: visible; text-overflow: clip; min-inline-size: max-content; }
+@media (max-width: 760px) { .row.is-out { max-inline-size: 240px; } }
+.grid > .scroller, .grid > .skeleton-rows { align-self: start; }

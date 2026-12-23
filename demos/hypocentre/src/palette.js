@@ -5,6 +5,9 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 // Subsequence match. Returns null, or a score (higher is better) and the matched positions for highlighting.
 export function fuzzy(query, text) {
   const q = query.toLowerCase(), t = text.toLowerCase(); if (!q) return { score: 0, at: [] };
+  // A run of the typed letters as they stand wins over scattered letters, and a run at the start of a word wins most.
+  let run = -1; for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + 1)) { if (i === 0 || /[\s,(-]/.test(t[i - 1])) { run = i; break; } if (run < 0) run = i; }
+  if (run >= 0) return { score: 100 + q.length * 6 + (run === 0 || /[\s,(-]/.test(t[run - 1]) ? 20 : 0) - t.length * 0.01, at: Array.from(q, (_, k) => run + k) };
   const at = []; let j = 0, score = 0, last = -2;
   for (let i = 0; i < t.length && j < q.length; i++) {
     if (t[i] !== q[j]) continue;

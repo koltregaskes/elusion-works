@@ -40,9 +40,11 @@ for (const v of VIEWS) for (const mode of modes) {
   // The same view at true scale, for comparison: S switches the depth scale and the note beside the globe says which is on.
   await page.keyboard.press('s'); await page.waitForTimeout(700); await shot('03b-true-depth-scale');
   await page.keyboard.press('s'); await page.waitForTimeout(700);
-  const rowBox = await page.locator('.row').nth(1).boundingBox();
-  if (rowBox && !v.touch) { await page.mouse.dblclick(rowBox.x + 200, rowBox.y + rowBox.height / 2); await page.waitForTimeout(1100); }
-  else { await page.evaluate(() => window.hypocentre.pull(1)); await page.waitForTimeout(1100); }
+  // A second row, sent with a double click on a row that is in view (the third from the top of the list as it stands).
+  const second = await page.evaluate(() => { const s = document.getElementById('scroller').getBoundingClientRect(), rh = window.hypocentre.rows[0].offsetHeight; const x = s.left + 200, y = s.top + rh * 2.5, r = document.elementFromPoint(x, y)?.closest('.row'); return r && !r.classList.contains('is-out') ? { x, y, i: +r.dataset.i } : null; });
+  if (second && !v.touch) await page.mouse.dblclick(second.x, second.y); else await page.evaluate(i => window.hypocentre.pull(i), second ? second.i : 1);
+  await page.waitForTimeout(400); await settle(page);
+  if (await page.evaluate(() => window.hypocentre.pinned.size) !== 2) throw new Error('capture: the second row was not sent to depth');
   await shot('04-second-row-flown');
   // Turn the globe so the first card passes behind rock.
   const g = await page.evaluate(() => window.hypocentre.view.layout.globe);
