@@ -1,0 +1,39 @@
+{
+ "file": "final-quality frame f0330.png",
+ "floor": {
+  "group": 0.05,
+  "focal_step": 0.2
+ },
+ "bands_holding_90pc": 7,
+ "largest_masses": [
+  {
+   "L": "0.30-0.35",
+   "share": 0.234
+  },
+  {
+   "L": "0.40-0.45",
+   "share": 0.22
+  },
+  {
+   "L": "0.20-0.25",
+   "share": 0.131
+  },
+  {
+   "L": "0.35-0.40",
+   "share": 0.117
+  }
+ ],
+ "L_p01": 0.156,
+ "L_p50": 0.344,
+ "L_p99": 0.688,
+ "focal": {
+  "box": [
+   702,
+   278,
+   44,
+   40
+  ],
+  "step_L": 0.208,
+  "passes": true
+ }
+}
