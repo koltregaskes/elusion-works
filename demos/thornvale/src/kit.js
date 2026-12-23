@@ -4,7 +4,7 @@
 import * as THREE from '../../_shared/three-r187/build/three.webgpu.js';
 import { GLTFLoader } from '../../_shared/three-r187/addons/loaders/GLTFLoader.js';
 import {
-  Fn, vec2, vec3, float, uniform, texture, uv, positionWorld, positionLocal, normalMap, clamp, mix, step, hash, floor,
+  Fn, vec2, vec3, float, uniform, texture, uv, positionWorld, positionLocal, positionGeometry, normalMap, clamp, mix, step, hash, floor,
   sin, instancedBufferAttribute, attribute, smoothstep, fract, dot, vec4, cameraPosition, normalize, pow, max, mx_noise_float,
 } from '../../_shared/three-r187/build/three.tsl.js';
 
@@ -63,16 +63,18 @@ export function pbr(set, { tint = [1, 1, 1], uvScale = set.uvScale, normalScale 
   if (weather > 0) {
     const macro = mx_noise_float(positionWorld.mul(0.11)).mul(0.5).add(0.5);
     const blotch = mx_noise_float(positionWorld.mul(vec3(0.9, 0.35, 0.9))).mul(0.5).add(0.5);
-    // height above the piece's own base (pieces are modelled standing on y = 0)
-    grime = smoothstep(1.4, 0.0, positionLocal.y.sub(blotch.mul(0.9))).mul(weather);
+    // height above the piece's own base: the template geometry, before instancing
+    // (positionLocal is already the placed position here, so it never reached the ground band)
+    grime = smoothstep(0.0, 1.4, positionGeometry.y.sub(blotch.mul(0.9))).oneMinus().mul(weather);
     base = base.mul(mix(float(0.86), float(1.1), macro));
     base = mix(base, base.mul(vec3(0.5, 0.52, 0.42)), grime.mul(0.75));
   }
   m.colorNode = base.mul(wetDarken);
   m.roughnessNode = clamp(mix(orm.g, orm.g.mul(0.55), env.wet).add(grime.mul(0.1)), 0.05, 1);
   m.metalnessNode = orm.b;
-  m.aoNode = orm.r;
-  m.normalNode = normalMap(texture(set.normal, u), vec2(normalScale));
+  m.aoNode = orm.r.mul(0.55).add(0.45); // screen-space AO is applied as well; full scan AO on top crushed the shade
+  // textures load with flipY = false, so image-up is decreasing v: flip green to match
+  m.normalNode = normalMap(texture(set.normal, u), vec2(normalScale, -normalScale));
   return m;
 }
 
@@ -109,7 +111,7 @@ export function leafMaterial(atlas, cellAttr) {
   m.roughnessNode = float(0.75);
   m.metalnessNode = float(0);
   // wind: sway grows with height above the trunk base
-  const h = positionLocal.y.max(0);
+  const h = positionGeometry.y.max(0); // template height, so sway does not grow with the hill the tree stands on
   const w = env.wind.mul(h.mul(0.012));
   const ph = positionWorld.x.mul(0.05).add(positionWorld.z.mul(0.04));
   const sway = vec3(sin(env.time.mul(1.3).add(ph)).mul(w), 0, sin(env.time.mul(1.1).add(ph.mul(1.3))).mul(w.mul(0.7)));
@@ -143,7 +145,8 @@ function lanternMaterial() {
 }
 
 function waterMaterial() {
-  const m = new THREE.MeshStandardNodeMaterial({ color: 0x06100f, roughness: 0.1, metalness: 0.0, envMapIntensity: 0.3 });
+  const m = new THREE.MeshStandardNodeMaterial({ color: 0x0a1512, roughness: 0.05, metalness: 0.0 });
+  m.aoNode = float(0.3); // occlusion also scales the sky reflection; envMapIntensity has no effect with scene.environment
   // drifting noise ripples (a product of two sines tiled into a visible checkerboard)
   const p = positionWorld.xz.mul(2.2);
   const t = env.time.mul(0.7);

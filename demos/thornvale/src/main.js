@@ -2,7 +2,7 @@
 import * as THREE from '../../_shared/three-r187/build/three.webgpu.js';
 import {
   pass, mrt, output, normalView, velocity, vec2, vec3, float, sample, packNormalToRGB, unpackRGBToNormal, renderOutput,
-  screenUV, length, smoothstep, hash, mix, Fn, Loop, uniform, step, exp, perspectiveDepthToViewZ, cameraNear, cameraFar,
+  screenUV, length, smoothstep, hash, mix, Fn, Loop, uniform, step, exp,
 } from '../../_shared/three-r187/build/three.tsl.js';
 import { ao } from '../../_shared/three-r187/addons/tsl/display/GTAONode.js';
 import { bloom } from '../../_shared/three-r187/addons/tsl/display/BloomNode.js';
@@ -133,6 +133,9 @@ async function boot() {
   const sunUV = uniform(new THREE.Vector2(0.5, 0.5));
   const shaftGain = uniform(0);
   const aspect = uniform(1);
+  // depth-buffer value of a point 9 km away for the scene camera (cameraNear and
+  // cameraFar inside a post pass belong to the full-screen quad, not the scene)
+  const skyDepth = (camera.far * (9000 - camera.near)) / (9000 * (camera.far - camera.near));
   const shafts = Fn(() => {
     const STEPS = 28;
     const toSun = sunUV.sub(screenUV);
@@ -142,8 +145,7 @@ async function boot() {
     const weight = float(1).toVar();
     Loop(STEPS, () => {
       p.addAssign(stride);
-      const z = perspectiveDepthToViewZ(depth.sample(p).r, cameraNear, cameraFar);
-      open.addAssign(step(z, -9000.0).mul(weight)); // beyond 9 km is sky
+      open.addAssign(step(skyDepth, depth.sample(p).r).mul(weight)); // beyond 9 km is sky
       weight.mulAssign(0.955);
     });
     const nearSun = exp(length(toSun.mul(vec2(aspect, 1))).mul(-3.6));
@@ -172,7 +174,7 @@ async function boot() {
     // grade: a soft S-curve for depth in the mid-tones, shadows a touch cool,
     // highlights a touch warm
     const c0 = display.rgb.clamp(0, 1);
-    const c = mix(c0, c0.mul(c0).mul(c0.mul(-2).add(3)), 0.4);
+    const c = mix(c0, c0.mul(c0).mul(c0.mul(-2).add(3)), 0.2);
     const graded = c.mul(vec3(1.02, 1.0, 0.97)).add(vec3(0.004, 0.005, 0.01));
     return vec3(graded.mul(v.mul(0.22).add(0.78)).add(g));
   })();
@@ -266,7 +268,7 @@ async function boot() {
   canvas.addEventListener('click', () => {
     if (state.mode !== 'flyover' && !hero.wasDrag()) tryLock();
   });
-  const TIMES = [[6.6, 'Dawn'], [12.5, 'Midday'], [17.3, 'Golden hour'], [22.5, 'Night']];
+  const TIMES = [[6.6, 'Dawn'], [12.5, 'Midday'], [16.3, 'Golden hour'], [22.5, 'Night']];
   let timeIdx = 2;
   const setTime = (i) => {
     timeIdx = (i + TIMES.length) % TIMES.length;

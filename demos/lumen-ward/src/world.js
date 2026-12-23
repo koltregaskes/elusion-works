@@ -130,7 +130,9 @@ export function addRain(scene, count) {
   const box = vec3(60, 40, 60);
   const cam = uniform(new THREE.Vector3());
   const i = float(instanceIndex);
-  const base = vec3(hash(i), hash(i.add(0.37)), hash(i.add(0.71))).mul(box);
+  // hash() truncates its seed to an integer, so fractional offsets gave three equal
+  // numbers and every streak sat on one diagonal line; offset by whole counts instead
+  const base = vec3(hash(i), hash(i.add(count)), hash(i.add(count * 2))).mul(box);
   const fallen = base.sub(vec3(uTime.mul(3), uTime.mul(26), 0));
   const rel = fallen.sub(cam).mod(box).sub(box.mul(0.5));
   const centre = cam.add(rel);

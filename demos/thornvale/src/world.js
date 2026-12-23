@@ -83,7 +83,7 @@ export class Atmosphere {
     // sun path: rises in the east (+x), sets in the west, south-facing arc
     const dayT = (h - 6) / 12; // 0 sunrise .. 1 sunset
     const elev = Math.sin(dayT * Math.PI) * THREE.MathUtils.degToRad(52);
-    const az = Math.PI * (0.5 + dayT); // east -> south -> west
+    const az = Math.PI * dayT; // sunrise in the east (+x), noon in the south (+z), sunset in the west (-x)
     const dir = this.sunDir.set(Math.cos(az) * Math.cos(elev), Math.sin(elev), Math.sin(az) * Math.cos(elev));
     if (dayT < 0 || dayT > 1) dir.set(Math.cos(az), -0.25, Math.sin(az)).normalize();
     const day = THREE.MathUtils.smoothstep(dir.y, -0.08, 0.12);
@@ -148,18 +148,25 @@ export function terrainMaterial(tex, maskTex) {
   const slope = float(1).sub(normalWorld.y);
   const macro = mx_noise_float(p.mul(0.02)).mul(0.5).add(0.5);
   const fine = mx_noise_float(p.mul(0.12)).mul(0.5).add(0.5);
-  const lay = (set, scale) => {
+  // Native WebGPU allows 16 sampled textures in a fragment stage, and the three
+  // shadow cascades and the environment take four of them. Five layers with three
+  // maps each plus the mask came to about 21, so the ground could fail to draw on
+  // a real GPU. Only the paving, which the camera gets close to, keeps all its
+  // maps: 5 colour + 2 normal + 1 packed map + mask = 9, about 13 with the rest.
+  const FLAT_ORM = vec4(1.0, 0.86, 0.0, 1.0);
+  const FLAT_NORMAL = vec3(0.5, 0.5, 1.0);
+  const lay = (set, scale, { orm = false, normal = false } = {}) => {
     const u = p.div(scale);
-    return { c: texture(set.color, u).rgb, o: texture(set.orm, u), n: texture(set.normal, u).rgb };
+    return { c: texture(set.color, u).rgb, o: orm ? texture(set.orm, u) : FLAT_ORM, n: normal ? texture(set.normal, u).rgb : FLAT_NORMAL };
   };
   const g = lay(tex.grass, tex.grass.metres);
-  // break up the 5 m grass repeat with a second, rotated and larger sample under a noise mask
+  // break up the 2 m grass repeat with a second, rotated and larger sample under a noise mask
   const g2 = texture(tex.grass.color, vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8))).div(13.7)).rgb;
   g.c = mix(g.c, g2, smoothstep(0.3, 0.7, mx_noise_float(p.mul(0.045)).mul(0.5).add(0.5)).mul(0.65));
   const d = lay(tex.dirt, tex.dirt.metres);
   const r = lay(tex.rock, tex.rock.metres * 2);
-  const cb = lay(tex.cobbles, tex.cobbles.metres);
-  const fl = lay(tex.flagstone, tex.flagstone.metres);
+  const cb = lay(tex.cobbles, tex.cobbles.metres, { orm: true, normal: true });
+  const fl = lay(tex.flagstone, tex.flagstone.metres, { normal: true });
   fl.c = fl.c.mul(0.74); // pale granite setts: hold them under the plaster in value
   const wDirt = clamp(M.b.add(smoothstep(0.55, 0.8, macro.mul(0.6).add(fine.mul(0.4))).mul(0.25)), 0, 1);
   const wRock = smoothstep(0.28, 0.5, slope);
@@ -241,14 +248,16 @@ export function addGrass(scene, heightTex, maskTex, { side = 220, cell = 0.32 } 
   const dist = length(xz.sub(cameraPosition.xz));
   const radius = side * cell * 0.5;
   const keep = float(1).sub(mk.a).mul(smoothstep(radius, radius * 0.6, dist));
-  const height = rnd.mul(0.5).add(0.45).mul(keep).mul(step(0.08, keep));
+  const alive = step(0.08, keep);
+  const height = rnd.mul(0.5).add(0.45).mul(keep).mul(alive);
   const yaw = rnd.mul(6.283);
   const t = positionLocal.y;
   const windPh = xz.x.mul(0.21).add(xz.y.mul(0.17)).add(env.time.mul(1.6));
   const bend = sin(windPh).mul(0.25).add(0.3).mul(env.wind).mul(t.mul(t));
-  const lx = positionLocal.x.mul(cos(yaw));
-  const lz = positionLocal.x.mul(sin(yaw));
-  m.positionNode = vec3(xz.x.add(lx).add(bend.mul(0.6)), y0.add(t.mul(height)), xz.y.add(lz).add(bend.mul(0.3)));
+  // a culled blade shrinks to a point, not to a sliver lying on the paving
+  const lx = positionLocal.x.mul(cos(yaw)).mul(alive);
+  const lz = positionLocal.x.mul(sin(yaw)).mul(alive);
+  m.positionNode = vec3(xz.x.add(lx).add(bend.mul(0.6).mul(alive)), y0.add(t.mul(height)), xz.y.add(lz).add(bend.mul(0.3).mul(alive)));
   const xzV = varying(xz);
   const rndV = varying(rnd);
   const dry = smoothstep(0.55, 0.8, mx_noise_float(xzV.mul(0.05)).mul(0.5).add(0.5));
@@ -277,7 +286,9 @@ export function addRain(scene, count) {
   const cam = uniform(new THREE.Vector3());
   const amount = uniform(0);
   const i = float(instanceIndex);
-  const base = vec3(hash(i), hash(i.add(0.37)), hash(i.add(0.71))).mul(box);
+  // hash() truncates its seed to an integer: offset by whole counts, or all three
+  // come out equal and the rain collapses onto one line
+  const base = vec3(hash(i), hash(i.add(count)), hash(i.add(count * 2))).mul(box);
   const fallen = base.sub(vec3(env.time.mul(2.5), env.time.mul(22), 0));
   const rel = fallen.sub(cam).mod(box).sub(box.mul(0.5));
   const centre = cam.add(rel);
