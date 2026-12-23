@@ -249,8 +249,14 @@ def walker_sprite(page, cam, f, st, halo=True):
             page.disc(q[0, 0], q[0, 1] - hh - 1.0, max(1.0, 0.24 * hh), ink.rgb("#0a0a16"))
             page.disc(q[0, 0] + 3.0 * facing, q[1, 1] + 1.0, 2.6, figure.LAMP)
             return
+        if halo and h < 22.0:                         # small in frame: his lamp throws a flat glow so the eye finds him
+            g = min(1.0, (22.0 - h) / 8.0)
+            page.disc(q[0, 0] + 0.45 * h * facing, q[1, 1] + 0.25 * h, 9.0 + 0.9 * h, ink.mix(ink.rgb("#8c2a62"), ink.rgb("#c8387c"), g))
+            page.disc(q[0, 0] + 0.45 * h * facing, q[1, 1] + 0.25 * h, 4.5 + 0.5 * h, ink.rgb("#ff9d4a"))
         figure.walker(page, q[0, 0], q[0, 1], h, pose(f), facing=facing, lamp_halo=None)
-    return world.Sprite(walker_x(f), 4.25, fn)      # he walks the ledge outside the colonnade
+    # he walks the ledge outside the colonnade: seen from outside at deck level or above he is in front of the posts
+    outside_level = cam.pos[2] > WALK_Z and cam.pos[1] >= world.DECK
+    return world.Sprite(walker_x(f), 4.45 if outside_level else 4.25, fn)
 
 
 def view_outside(page, bg, cam, f, st, rect=None, detail="near", sky_k=1.0):
