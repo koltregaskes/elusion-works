@@ -191,12 +191,12 @@ def draw_sea(page, cam, k=1.0, waves=True, st=None, x0=-10, x1=None, refl=None):
             ink.draw_solid(page, cam, s_, rs, lines=False)
     if refl:                                              # the reflections are broken by the swell into bands that thin with distance
         hcam = max(float(cam.pos[1]), 1.0)
-        dist = [70.0 * 1.17 ** j for j in range(38)]
+        dist = [70.0 * 1.10 ** j for j in range(62)]
         yy = [yh + cam.focal * hcam / d_ for d_ in dist]
         for j in range(len(dist) - 1):
             if yy[j] < ys[2] + 1 or yy[j + 1] > H + 20:
                 continue
-            th = max(ink.MIN_W, 0.40 * (yy[j] - yy[j + 1]))
+            th = min(6.5, max(ink.MIN_W, 0.30 * (yy[j] - yy[j + 1])))      # never a fat bar: near water is many thin cuts
             xx = x0 - 200.0 * ink.rnd(6100 + j, 0)
             i = 0
             while xx < x1:
@@ -204,7 +204,7 @@ def draw_sea(page, cam, k=1.0, waves=True, st=None, x0=-10, x1=None, refl=None):
                 g = (14.0 + 70.0 * ink.rnd(6100 + j, 2 * i + 2)) * min(2.0, 0.35 + th / 6.0)
                 xa_, xb_ = max(xx, x0), min(xx + L, x1)
                 if xb_ - xa_ > 6:
-                    page.line(np.array([(xa_, yy[j]), (xb_, yy[j])]), th, SEA[0], 6100 + j * 131 + i, cyc=max(1.0, L / 70.0), taper=(0.25, 0.25), press=0.5)
+                    page.line(np.array([(xa_, yy[j]), (xb_, yy[j])]), th, SEA[0], 6100 + j * 131 + i, cyc=max(1.0, L / 70.0), taper=(0.12, 0.12), press=0.6)
                 xx += L + g; i += 1
     if waves:
         S = solids("waves")
