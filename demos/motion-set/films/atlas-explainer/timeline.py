@@ -23,10 +23,10 @@ SHOTS = [
     ("links",   504,  743,  "events between two countries are lines",      "no cut: first line starts on a beat"),
     ("unroll",  744,  911,  "the globe opens flat so nothing is hidden",   "no cut: continuous change of projection"),
     ("map",     912,  983,  "the whole day on one equal-area map",         "no cut: the map comes to rest"),
-    ("fold",    984,  1103, "the same lines, laid side by side to compare", "no cut: each line straightens into its own bar"),
-    ("chart",   1104, 1271, "what News Atlas is for",                      "no cut: the chart comes to rest"),
+    ("fold",    984,  1175, "the same lines, laid side by side to compare", "no cut: each line straightens into its own bar"),
+    ("chart",   1176, 1343, "what News Atlas is for",                      "no cut: the chart comes to rest"),
 ]
-DURATION = 1272               # 42.4 seconds
+DURATION = 1344               # 44.8 seconds, 56 beats
 S = {n: (a, b) for n, a, b, _, _ in SHOTS}
 
 DAY0 = S["day"][0]                                   # frame at which quarter-hour 0 starts to arrive
@@ -35,11 +35,11 @@ LINK_STAGGER = 24                                    # one line a beat
 LINK_DRAW = 30
 UNROLL = (S["unroll"][0], S["unroll"][1] - 11)       # the projection moves for 156 frames, then settles
 FOLD = (S["fold"][0], S["fold"][1])
-FOLD_STAGGER = 5                                     # frames between one line leaving and the next
-FOLD_TRAVEL = 78
+FOLD_STAGGER = 12                                    # half a beat between one line leaving and the next
+FOLD_TRAVEL = 96                                     # four beats from map to row
 
 # Frames that are exact copies of an earlier frame: the film holds dead still there.
-HOLD_SPANS = [(S["map"][0] + 30, S["map"][1] - 6), (S["chart"][0] + 60, S["chart"][1])]
+HOLD_SPANS = [(S["places"][0] + 40, S["places"][0] + 74), (S["map"][0] + 30, S["map"][1] - 6), (S["chart"][0] + 60, S["chart"][1])]
 HOLDS = tuple((f, a) for a, b in HOLD_SPANS for f in range(a + 1, b + 1))
 BLACK_FRAMES = ()
 REVIEW_CROPS = ((0.62, 0.45), (0.14, 0.55), (0.86, 0.84))
@@ -55,7 +55,7 @@ def link_start(i):
 
 
 def fold_start(i):
-    return FOLD[0] + 6 + i * FOLD_STAGGER
+    return FOLD[0] + 12 + i * FOLD_STAGGER
 
 
 # Sound cues. kind is a patch in sound.py; frame is the picture frame of the onset.

@@ -112,7 +112,7 @@ def main_view(f):
         return proj.View(-78.0 + (REST["lon0"] + 78.0) * t, 12.0 + (REST["lat0"] - 12.0) * t, 1.0, 1.0, GLOBE_R, *MAP_C)
     tau = seg(f, a, b, "unfurl")
     fa, fb = T.FOLD
-    sh = seg(f, fa, fa + 84, "glide") if f >= fa else 0.0
+    sh = seg(f, fa, fa + 108, "drift") if f >= fa else 0.0
     R = E.lerp(E.lerp(GLOBE_R, HAMMER_R, tau), LOC_R, sh)
     return proj.View(E.lerp(REST["lon0"], HAMMER_LON0, tau), REST["lat0"] * (1 - tau), 1 - 0.5 * tau, 1 - 0.5 * tau, R,
                      E.lerp(MAP_C[0], LOC_C[0], sh), E.lerp(MAP_C[1], LOC_C[1], sh))
@@ -301,7 +301,7 @@ def fold_px(i, f, src):
     u = np.linspace(0, 1, len(src))
     k_shape = seg(f, t0, t0 + 0.55 * T.FOLD_TRAVEL, "glide")
     k_turn = seg(f, t0 + 0.10 * T.FOLD_TRAVEL, t0 + 0.80 * T.FOLD_TRAVEL, "glide")
-    k_move = seg(f, t0 + 0.18 * T.FOLD_TRAVEL, t1, "glide")
+    k_move = seg(f, t0 + 0.06 * T.FOLD_TRAVEL, t1, "drift")
     k_len = seg(f, t0 + 0.30 * T.FOLD_TRAVEL, t1, "settle-in")
     a2 = a + (u - a) * k_shape; b2 = b * (1 - k_shape)
     th2 = th * (1 - k_turn)
@@ -370,7 +370,7 @@ def placed_labels(kind, view):
                 pts, _ = link_px(i, view)
                 w = link_width(i) / 2 + 3
                 taken += [(q[0] - w, q[1] - w, q[0] + w, q[1] + w) for q in pts[::2]]
-        res = place(items, taken, 21, "caps")
+        res = place(items, taken, 24, "caps")
     _place_cache[k] = res
     return res
 
@@ -399,7 +399,7 @@ def draw_frame(f, scale=1.0):
     log, tracks = [], []
     fa, fb = T.FOLD
     in_fold = f >= fa
-    sh = seg(f, fa, fa + 84, "glide") if in_fold else 0.0
+    sh = seg(f, fa, fa + 108, "drift") if in_fold else 0.0
     step = T.step_at(f)
     # cumulative counts eased across the three frames of each quarter-hour, exact on its last frame
     sub = min(1.0, max(0.0, (f - T.DAY0 - step * T.STEP + 1) / float(T.STEP))) if T.DAY0 <= f < T.DAY0 + 96 * T.STEP else 0.0
@@ -510,11 +510,11 @@ def draw_frame(f, scale=1.0):
     ca_ = fade(f, T.link_start(0) - 4, T.UNROLL[0] - 6, 14, 12)
     if ca_ > 0:
         for it in placed_labels("countries", main_view(T.link_start(0))):
-            L.draw(c, log, it["id"], "caps", it["text"], 21, it["lx"], it["ly"], INK["bone"], ca_, align=it["align"], halo=INK["halo"])
+            L.draw(c, log, it["id"], "caps", it["text"], 24, it["lx"], it["ly"], INK["bone"], ca_, align=it["align"], halo=INK["halo"])
     cm = fade(f, T.UNROLL[1] + 4, fa - 4, 14, 10)
     if cm > 0:
         for it in placed_labels("countries", main_view(T.UNROLL[1])):
-            L.draw(c, log, it["id"], "caps", it["text"], 21, it["lx"], it["ly"], INK["bone"], cm, align=it["align"], halo=INK["halo"])
+            L.draw(c, log, it["id"], "caps", it["text"], 24, it["lx"], it["ly"], INK["bone"], cm, align=it["align"], halo=INK["halo"])
     if ins_a > 0:
         done = set()
         for i, l in enumerate(LINKS):
@@ -542,6 +542,16 @@ def draw_frame(f, scale=1.0):
         if abs(view.lon0 - REST["lon0"]) < 1e-9 or view.s != 1:
             L.draw(c, log, "projection", "italic", txt, 20, view.cx, yb, INK["sepia_hi"], a, align="centre")
 
+    # ---- the plate's neatline: a fine rule inside a firmer one
+    nl = seg(f, 4, 44, "glide")
+    if nl > 0:
+        for inset_, wd, al in ((26.0, 2.2, 0.55), (34.0, 0.8, 0.5)):
+            r_ = skia.Path(); r_.addRect(skia.Rect.MakeLTRB(inset_, inset_, W - inset_, H - inset_))
+            pm = paint(INK["brass"], al, wd, skia.Paint.kButt_Cap)
+            per = 2 * (W + H - 4 * inset_)
+            pm.setPathEffect(skia.DashPathEffect.Make([per * nl, per], 0.0))
+            c.drawPath(r_, pm)
+
     # ---- left column: cartouche, caption, legend
     L.draw(c, log, "brand", "brand", "News Atlas", 19, COL_X, 86, INK["brass"], seg(f, 8, 26, "drift"))
     c.drawLine(COL_X, 100, COL_X + 396 * seg(f, 10, 50, "glide"), 100, paint(INK["sepia"], 0.7, 1.2, skia.Paint.kButt_Cap))
@@ -551,18 +561,18 @@ def draw_frame(f, scale=1.0):
     for a0, b0, l1, l2 in CAPTIONS:
         a = fade(f, a0, b0, 8, 6)
         if a > 0:
-            L.draw(c, log, "caption1:%d" % a0, "strong", l1, 24, COL_X, 284, INK["bone"], a)
-            L.draw(c, log, "caption2:%d" % a0, "strong", l2, 24, COL_X, 314, INK["bone"], a)
+            L.draw(c, log, "caption1:%d" % a0, "strong", l1, 26, COL_X, 284, INK["bone"], a)
+            L.draw(c, log, "caption2:%d" % a0, "strong", l2, 26, COL_X, 316, INK["bone"], a)
 
     # the day's clock and count
     da = fade(f, T.DAY0 - 8, T.link_start(0) - 24, 8, 10)
     if da > 0:
         hh, mm = divmod(step * 15, 60)
         L.draw(c, log, "clock", "figures", "%02d:%02d" % (hh, mm), 44, COL_X, 420, INK["bone"], da)
-        L.draw(c, log, "clock:u", "small", "UTC", 18, COL_X + 124, 420, INK["sepia_hi"], da)
+        L.draw(c, log, "unit:utc", "small", "UTC", 18, COL_X + 124, 420, INK["sepia_hi"], da)
         L.draw(c, log, "count", "figures", fmt(LOCATED_CUM[step]), 44, COL_X, 486, INK["bone"], da)
-        L.draw(c, log, "count:l1", "text", "events placed at a city or landmark", 20, COL_X, 516, INK["sepia_hi"], da)
-        L.draw(c, log, "count:l2", "text", "of %s coded so far" % fmt(EVENTS_CUM[step]), 20, COL_X, 542, INK["sepia_hi"], da)
+        L.draw(c, log, "sub:count1", "text", "events placed at a city or landmark", 20, COL_X, 516, INK["sepia_hi"], da)
+        L.draw(c, log, "sub:count2", "text", "of %s coded so far" % fmt(EVENTS_CUM[step]), 20, COL_X, 542, INK["sepia_hi"], da)
         # the day as 96 quarter-hour ticks, each as tall as its count
         mx = max(FX["steps"])
         for q in range(96):
@@ -596,13 +606,13 @@ def draw_frame(f, scale=1.0):
     if oa > 0:
         y = row_y(len(LINKS)) - 6
         c.drawLine(COL_X, y, COL_X + 40, y, paint(INK["grey"], 0.8 * oa, 1.2, skia.Paint.kButt_Cap))
-        L.draw(c, log, "legend:other", "text", "Other pairs (next %d shown" % len(FX["context_links"]), 20, COL_X + 54, y + 7, INK["sepia_hi"], oa)
-        L.draw(c, log, "legend:other2", "text", "of %s)" % fmt(META["other_links_pairs"]), 20, COL_X + 54, y + 33, INK["sepia_hi"], oa)
+        L.draw(c, log, "key:other", "text", "Other pairs (next %d shown" % len(FX["context_links"]), 20, COL_X + 54, y + 7, INK["sepia_hi"], oa)
+        L.draw(c, log, "key:other2", "text", "of %s)" % fmt(META["other_links_pairs"]), 20, COL_X + 54, y + 33, INK["sepia_hi"], oa)
     lw = fade(f, T.link_start(0) - 8, fa + 20, 12, 20)
     if lw > 0:
-        L.draw(c, log, "legend:w", "small", "Line width: events between the two", 16, 566 + 300, 978 - 30, INK["sepia_hi"], lw)
+        L.draw(c, log, "key:w", "small", "Line width: events between the two", 16, 566 + 300, 978 - 30, INK["sepia_hi"], lw)
         c.drawLine(566 + 300, 978 - 12, 566 + 340, 978 - 12, paint(INK["bone"], 0.8 * lw, LINE_W, skia.Paint.kButt_Cap))
-        L.draw(c, log, "legend:w2", "small", fmt(LINKS[0]["n"]), 16, 566 + 350, 978 - 7, INK["sepia_hi"], lw)
+        L.draw(c, log, "key:w2", "small", fmt(LINKS[0]["n"]), 16, 566 + 350, 978 - 7, INK["sepia_hi"], lw)
 
     # ---- chart furniture: axis, grid and values arrive with the bars
     if in_fold:

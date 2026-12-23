@@ -35,6 +35,34 @@ def master(frames, first, last, fps, out_mov):
          "-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int", out_mov])
 
 
+def finish_sound(finish, wav, wavn, mov, mp4):
+    """Loudness and peak are judged on the delivered file, not the WAV: the AAC encode lifts peaks a little,
+    so the limiter ceiling is lowered until the delivery itself holds both targets."""
+    import numpy as np
+    from scipy.io import wavfile
+    import synth
+    sr, x = wavfile.read(wav)
+    x = x.astype(np.float64) / (2 ** 31 - 1)
+    ceiling = finish.PEAK_CEILING_DBTP - 0.6
+    m = None
+    for _ in range(12):
+        y = synth.soft_limit(x, ceiling_db=ceiling)
+        wavfile.write(wavn, sr, (np.clip(y, -1, 1) * (2 ** 31 - 1)).astype(np.int32))
+        probe = wavn + ".probe.m4a"
+        run(["ffmpeg", "-v", "error", "-y", "-i", wavn, "-c:a", "aac", "-b:a", "256k", probe])
+        m = finish.measure(probe); os.remove(probe)
+        err = finish.TARGET_LUFS - m["integrated_lufs"]
+        peak_ok = m["true_peak_dbtp"] <= finish.PEAK_CEILING_DBTP - 0.1
+        if abs(err) <= 0.15 and peak_ok:
+            break
+        if not peak_ok:
+            ceiling -= 0.3
+        if abs(err) > 0.15:
+            x = x * 10 ** (err / 20)
+    finish.deliver(mov, wavn, mp4)
+    return finish.measure(mp4)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("film", nargs="?", default="atlas-explainer")
@@ -84,8 +112,7 @@ def main():
         wav = os.path.join(out, "%s.mix%s.raw.wav" % (tag, mix))
         run([sys.executable, os.path.join(HERE, "sound.py"), wav, str(first), str(last), "--mix", mix])
         wavn = os.path.join(out, "%s.mix%s.wav" % (tag, mix))
-        loud[mix] = finish.normalise(wav, wavn)
-        finish.deliver(mov, wavn, os.path.join(out, "%s.mix%s.mp4" % (tag, mix)))
+        loud[mix] = finish_sound(finish, wav, wavn, mov, os.path.join(out, "%s.mix%s.mp4" % (tag, mix)))
     mp4 = os.path.join(out, tag + ".mp4")
     shutil.copyfile(os.path.join(out, tag + ".mixA.mp4"), mp4)
 

@@ -1,7 +1,7 @@
 {
  "_note": "Inks for text and furniture, and one hue per story line. A hue belongs to a link by its id, never by its rank. The eight hues are the order validated for adjacent rows on this ground; the review re-runs the colour-blind check on the order the chart shows them in.",
  "inks": {
-  "ground": "#0c0f15", "sea": "#0a131d", "land": "#1d1a15", "waterline": "#6f7f8c", "halo": "#0c1118",
+  "ground": "#0c0f15", "sea": "#0a1622", "land": "#261f17", "waterline": "#7d93a6", "halo": "#0c1118",
   "bone": "#ece3cf", "sepia": "#8f8674", "sepia_hi": "#b5ab96", "water": "#8fa6b8", "brass": "#c8a05a", "grey": "#9a968c"
  },
  "links": {
