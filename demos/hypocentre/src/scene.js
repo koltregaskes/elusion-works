@@ -50,8 +50,10 @@ vec3 surface(vec3 p, vec3 rd, float t) {
   sea = mix(sea, vec3(0.022, 0.070, 0.190), smoothstep(0.28, 0.55, d));
   sea = mix(sea, vec3(0.085, 0.030, 0.170), smoothstep(0.58, 0.80, d));
   sea *= 0.9 + 0.2 * n2;
-  vec3 ground = mix(vec3(0.270, 0.205, 0.150), vec3(0.470, 0.370, 0.235), smoothstep(0.30, 0.72, n));
-  ground = mix(ground, vec3(0.205, 0.245, 0.170), smoothstep(0.50, 0.75, n2) * (1.0 - smoothstep(0.35, 0.75, abs(e.y))) * 0.55);
+  // Land is painted, not photographed: warm ochre and sienna highlands, deep green where it is wet, in the tropics and the temperate belts.
+  vec3 ground = mix(vec3(0.400, 0.235, 0.110), vec3(0.720, 0.520, 0.250), smoothstep(0.28, 0.74, n));
+  ground = mix(ground, vec3(0.130, 0.330, 0.190), smoothstep(0.42, 0.70, n2) * (1.0 - smoothstep(0.30, 0.80, abs(e.y))) * 0.80);
+  ground = mix(ground, vec3(0.230, 0.400, 0.230), smoothstep(0.55, 0.80, 1.0 - n) * smoothstep(0.55, 0.75, abs(e.y)) * (1.0 - smoothstep(0.80, 0.92, abs(e.y))) * 0.6);
   ground = mix(ground, vec3(0.640, 0.690, 0.720), smoothstep(0.935, 0.985, abs(e.y) + 0.05 * n));
   ground *= 1.0 + 0.25 * (1.0 - smoothstep(0.0, 5.0, sd)); // a paler coastal fringe
   vec3 c = mix(sea, ground, land);
@@ -174,7 +176,7 @@ void main() {
   vec3 a = uRot * aA * 1.0012, b = uRot * aB * 1.0012, m = (a + b) * 0.5;
   vec4 ca = uVP * vec4(a, 1.0), cb = uVP * vec4(b, 1.0);
   vec2 sa = ca.xy / ca.w * uRes, sb = cb.xy / cb.w * uRes, dir = normalize(sb - sa + 1e-6), nrm = vec2(-dir.y, dir.x);
-  float width = (aKind < 0.5 ? 1.15 : aKind < 1.5 ? 2.0 : 1.4) * uPxRatio + 1.0;
+  float width = (aKind < 0.5 ? 0.9 : aKind < 1.5 ? 1.4 : 1.2) * uPxRatio + 1.0;
   vec4 c = mix(ca, cb, aCorner.x);
   c.xy += (nrm * aCorner.y * width + dir * (aCorner.x - 0.5) * 1.0) / uRes * c.w;
   gl_Position = c; vKind = aKind; vAcross = aCorner.y * width;
@@ -187,14 +189,14 @@ precision highp float;
 uniform float uPxRatio;
 in float vKind; in float vGhost; in float vAcross; in float vLimb; out vec4 o;
 void main() {
-  float half_ = (vKind < 0.5 ? 1.15 : vKind < 1.5 ? 2.0 : 1.4) * uPxRatio * 0.5;
+  float half_ = (vKind < 0.5 ? 0.9 : vKind < 1.5 ? 1.4 : 1.2) * uPxRatio * 0.5;
   float a = 1.0 - smoothstep(half_ - 0.5, half_ + 0.5, abs(vAcross) * 0.5);
   vec3 c; float alpha;
   // A section is solid: no map line is drawn across the removed wedge, so nothing reads as lying inside the mantle.
   if (vGhost > 0.5) discard;
-  if (vKind < 0.5) { c = mix(vec3(0.016, 0.022, 0.030), vec3(0.56, 0.84, 0.92), vGhost); alpha = mix(0.80, 0.085, vGhost); }
-  else if (vKind < 1.5) { c = vec3(1.00, 0.30, 0.56); alpha = mix(0.95, 0.42, vGhost); }
-  else if (vKind < 2.5) { c = vec3(1.00, 0.70, 0.30); alpha = mix(0.80, 0.26, vGhost); }
+  if (vKind < 0.5) { c = mix(vec3(0.016, 0.022, 0.030), vec3(0.56, 0.84, 0.92), vGhost); alpha = mix(0.62, 0.085, vGhost); }
+  else if (vKind < 1.5) { c = vec3(0.90, 0.96, 1.00); alpha = mix(0.58, 0.30, vGhost); } // plate boundaries are drawn in a neutral, so no line borrows a colour that means depth
+  else if (vKind < 2.5) { c = vec3(0.78, 0.90, 0.98); alpha = mix(0.62, 0.22, vGhost); }
   else if (vKind < 3.5) { c = vec3(0.86, 0.82, 0.72); alpha = mix(0.65, 0.20, vGhost); }
   else { c = vec3(0.70, 0.62, 0.56); alpha = mix(0.40, 0.10, vGhost); }
   alpha *= vLimb;

@@ -435,12 +435,15 @@ function paint(changed) {
     // until it returns; a card whose hypocentre is behind rock is hidden by that rock.
     const a = scene.project(world), away = r.t > 0.98 && (a.x < -8 || a.x > view.w + 8 || a.y < -8 || a.y > view.h + 8 || (a.x > L.x && a.x < L.x + L.w && a.y > L.y && a.y < L.y + L.h));
     p.away = away; p.hidden = away || (r.t > 0.98 && occluded(scene.cam.eye, world, view.cut));
+    // A dimmed card is not drawn where it would lie under a bright one: only its leader would show, as a stray line.
+    if (p.hidden && !away) for (const o of pinned.values()) if (o !== p && o.rect && o.t.settled && !o.hidden && overlap(r, o.rect, 2)) { p.away = true; break; }
+    const gone = p.away;
     if (HIC) {
       const tex = tiles[p.i] && tiles[p.i].tex;
-      if (tex && !away) scene.drawHtml(tex, r, { alpha: p.hidden ? 0.4 : 1 }); // a card is never cut by the rock: it is whole, and dimmed as a whole while its hypocentre is behind rock
-      place(p.el, away ? -4000 : r.x, away ? -4000 : r.y);
+      if (tex && !gone) scene.drawHtml(tex, r, { alpha: p.hidden ? 0.4 : 1 }); // a card is never cut by the rock: it is whole, and dimmed as a whole while its hypocentre is behind rock
+      place(p.el, gone ? -4000 : r.x, gone ? -4000 : r.y);
     } else {
-      p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = away ? '0' : p.hidden ? '0.4' : '1'; p.el.style.pointerEvents = p.hidden ? 'none' : '';
+      p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = gone ? '0' : p.hidden ? '0.4' : '1'; p.el.style.pointerEvents = p.hidden ? 'none' : '';
     }
   }
   // Labels: in rank order, a label is shown only if it clears every label already placed, every card and the table.
