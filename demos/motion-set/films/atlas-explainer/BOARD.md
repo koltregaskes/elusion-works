@@ -44,7 +44,7 @@ Colour and marks
 - At most eight hues, assigned by link id. Neighbouring rows at least 8 apart (OKLab x100) under simulated deuteranopia and protanopia, at least 15 for normal vision. Text never wears a series colour. One axis.
 
 Cartography and type
-- Orthographic, then one continuous family to Hammer equal-area; Lambert azimuthal equal-area for the inset. Each is named on the plate when at rest.
+- Orthographic, then one continuous family to an oblique Hammer equal-area map (the centre keeps its latitude, so no story line is broken by the edge); Lambert azimuthal equal-area for the inset. Each is named on the plate when at rest.
 - No two pieces of text overlap. Nothing smaller than 15 pixels; title, captions, legend names, values and clock at least 24. Text that must be read moves no more than 3 pixels a frame. Whole glyphs only.
 
 Sound

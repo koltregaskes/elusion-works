@@ -40,7 +40,7 @@ COL_X = 72
 MAP_C = (1182.0, 512.0)
 GLOBE_R = 428.0
 HAMMER_R = 236.0
-REST = dict(lon0=20.0, lat0=40.0)             # where the globe comes to rest
+REST = dict(lon0=20.0, lat0=52.0)             # where the globe comes to rest
 HAMMER_LON0 = 11.0                            # oblique: the centre keeps its latitude, so the cut runs down the Pacific
                                               # from 50 N and the line over the Arctic is not broken
 LOC_C = (1296.0, 922.0); LOC_R = 76.0         # the world map as a locator beside the chart
@@ -246,7 +246,7 @@ def draw_map_lines(c, view, strength=1.0, detail=True):
     eq = [l for kind, val, ll in GRAT if kind == "p" and val == 0 for l in view.lines(ll[:, 0], ll[:, 1])]
     c.drawPath(path_of(eq), paint(INK["sepia"], 0.32 * strength, 0.8))
     ca = coast_arr()
-    c.drawPath(path_of(view.lines(ca[:, 0], ca[:, 1])), paint(INK["bone"], 0.92 * strength, 1.15 if detail else 0.9))
+    c.drawPath(path_of(view.lines(ca[:, 0], ca[:, 1])), paint(INK["coast"], 0.9 * strength, 1.15 if detail else 0.9))
     c.restore()
     c.drawPath(path_of([o], True), paint(INK["bone"], 0.75 * strength, 1.6))
 
@@ -391,7 +391,7 @@ CAPTIONS = [
     (T.S["links"][0] - 26, T.UNROLL[0] - 40, "Each line joins two countries:", "the events between them"),
     (T.UNROLL[0] - 32, T.S["map"][0] - 8, "The globe opens flat,", "so nothing is hidden"),
     (T.S["map"][0], T.FOLD[0] - 36, "One day of news", "on one equal-area map"),
-    (T.FOLD[0] - 28, T.S["chart"][0] - 6, "The same lines, straightened", "and laid side by side"),
+    (T.FOLD[0] - 28, T.S["chart"][0] - 6, "Each line becomes a bar:", "its length is now its count"),
     (T.S["chart"][0] + 2, T.DURATION + 99, "Events between two countries,", "busiest pairs of the day"),
 ]
 
@@ -474,8 +474,13 @@ def draw_frame(f, scale=1.0):
         lam, phi, ok = proj.inverse((edge[:, 0] - IV.cx) / IV.R, -(edge[:, 1] - IV.cy) / IV.R, IV.s, IV.kappa)
         lo, la = proj.unrotate(lam, phi, IV.lon0, IV.lat0)
         c.save(); c.clipPath(outline, doAntiAlias=True)
-        c.drawPath(path_of(view.lines(lo, la)), paint(INK["bone"], 0.75 * ins_a, 1.1))
+        c.drawPath(path_of(view.lines(lo, la)), paint(INK["brass"], 0.95 * ins_a, 1.6))
         c.restore()
+        # leaders from the marked area to the enlarged inset, as on a printed plate
+        ex, ey, em = view.pt(lo, la)
+        for j in (24, 72):
+            if em[j] > 0.02:
+                c.drawLine(float(ex[j]), float(ey[j]), float(edge[j, 0]), float(edge[j, 1]), paint(INK["brass"], 0.55 * ins_a * (1 - sh), 1.0))
 
     # ---- story lines
     for i in sorted(range(len(LINKS)), key=lambda q: -ARCS[q][2]):
@@ -579,7 +584,7 @@ def draw_frame(f, scale=1.0):
         L.draw(c, log, "unit:utc", "small", "UTC", 18, COL_X + 124, 420, INK["sepia_hi"], da)
         L.draw(c, log, "count", "figures", fmt(LOCATED_CUM[step]), 44, COL_X, 486, INK["bone"], da)
         L.draw(c, log, "sub:count1", "text", "events placed at a city or landmark", 20, COL_X, 516, INK["sepia_hi"], da)
-        L.draw(c, log, "sub:count2", "text", "of %s coded so far" % fmt(EVENTS_CUM[step]), 20, COL_X, 542, INK["sepia_hi"], da)
+        L.draw(c, log, "sub:count2", "text", "of %s coded %s" % (fmt(EVENTS_CUM[step]), "so far" if step < 96 else "in the day"), 20, COL_X, 542, INK["sepia_hi"], da)
         # the day as 96 quarter-hour ticks, each as tall as its count
         mx = max(FX["steps"])
         for q in range(96):
@@ -609,7 +614,7 @@ def draw_frame(f, scale=1.0):
         y = row_y(i)
         c.drawLine(COL_X, y, COL_X + 40, y, paint(LINK_COL[l["id"]], a, max(3.0, link_width(i)), skia.Paint.kButt_Cap))
         L.draw(c, log, "legend:" + l["id"], "text", NAMES[l["id"]], 24, COL_X + 54, y + 8, INK["bone"], a)
-    oa = seg(f, T.link_start(len(LINKS)) - 8, T.link_start(len(LINKS)) + 8, "drift")
+    oa = seg(f, T.link_start(len(LINKS)) - 8, T.link_start(len(LINKS)) + 8, "drift") * (1 - seg(f, fa, fa + 24, "drift"))
     if oa > 0:
         y = row_y(len(LINKS)) - 6
         c.drawLine(COL_X, y, COL_X + 40, y, paint(INK["grey"], 0.8 * oa, 1.2, skia.Paint.kButt_Cap))
