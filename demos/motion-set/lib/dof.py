@@ -16,7 +16,7 @@ def coc_radius_px(z, focus, fstop, lens_m, sensor_m, width_px):
     return 0.5 * diam
 
 
-def aperture_kernel(radius, blades=9, rotation=0.35, roundness=0.35, rim=0.12):
+def aperture_kernel(radius, blades=9, rotation=0.35, roundness=0.45, rim=0.30):
     """Nine-bladed, slightly rounded aperture with a faintly brighter rim."""
     if radius < 0.6:
         return np.ones((1, 1), np.float32)
@@ -71,7 +71,17 @@ def lens_blur(rgb, z, focus, fstop, lens_m, sensor_m, max_radius=110.0):
             continue
         a = m.astype(np.float32)
         c = pre * a[..., None]
-        k = aperture_kernel(float(centres[i]))
+        # the lens is not perfectly corrected for colour: red focuses a touch wide, blue a touch tight,
+        # which gives soft discs a faint warm edge behind focus, as on real glass
+        rad = float(centres[i])
+        fr = 0.035 if side < 0 else -0.035
+        ks = [aperture_kernel(rad * (1 + fr)), aperture_kernel(rad), aperture_kernel(rad * (1 - fr)), aperture_kernel(rad)]
+        size = max(q.shape[0] for q in ks)
+        k4 = np.zeros((size, size, 4), np.float32)
+        for ch, q in enumerate(ks):
+            o = (size - q.shape[0]) // 2
+            k4[o:o + q.shape[0], o:o + q.shape[0], ch] = q
+        k = k4
         if k.shape[0] > 1:
             pad = k.shape[0] // 2
             ys, xs = np.where(m)
@@ -80,7 +90,7 @@ def lens_blur(rgb, z, focus, fstop, lens_m, sensor_m, max_radius=110.0):
             sub = np.concatenate([c[y0:y1, x0:x1], a[y0:y1, x0:x1, None]], axis=2)
             # blur the window that can be affected; pad so light near the window edge is not lost
             subp = np.pad(sub, ((pad, pad), (pad, pad), (0, 0)))
-            out = signal.fftconvolve(subp, k[:, :, None], mode="same", axes=(0, 1))[pad:-pad, pad:-pad]
+            out = signal.fftconvolve(subp, k, mode="same", axes=(0, 1))[pad:-pad, pad:-pad]
             cb = np.zeros_like(c); ab = np.zeros_like(a)
             cb[y0:y1, x0:x1] = out[..., :3]; ab[y0:y1, x0:x1] = out[..., 3]
             ab = np.clip(ab, 0, 1); cb = np.maximum(cb, 0)
