@@ -78,6 +78,17 @@ def solids(kind):
             L = (5 + 22 * np.array(r[2 * n:3 * n])) * (1 + z / 500.0)
             dz = (np.array([ink.rnd(9002, i) for i in range(n)]) - 0.5) * L * 0.5          # each dash at its own slant
             _W[kind] = np.stack([np.stack([x, 0 * x, z], 1), np.stack([x + L, 0 * x, z + dz], 1)], 1)
+        elif kind == "swell":                             # rows of dark water at fixed distances from the wall, each broken into lengths
+            rows = []
+            for j in range(64):
+                z = world.WALL_Z + 55.0 * 1.10 ** j
+                segs = []; x = -1400.0 - 300.0 * ink.rnd(6200 + j, 0); i = 0
+                sc = 1.0 + z / 700.0
+                while x < 5600.0:
+                    L = (60.0 + 330.0 * ink.rnd(6200 + j, 2 * i + 1)) * sc; g = (10.0 + 50.0 * ink.rnd(6200 + j, 2 * i + 2)) * sc
+                    segs.append((x, x + L)); x += L + g; i += 1
+                rows.append((z, np.array(segs)))
+            _W[kind] = rows
         elif kind == "stars":
             n = 170
             az = np.array([ink.rnd(77, i) for i in range(n)]) * 2 * math.pi
@@ -199,22 +210,26 @@ def draw_sea(page, cam, k=1.0, waves=True, st=None, x0=-10, x1=None, refl=None):
         for s_ in world.paint_order(solids(refl), cam):
             ink.draw_solid(page, cam, s_, rs, lines=False)
     if refl:                                              # the reflections are broken by the swell into bands that thin with distance
-        hcam = max(float(cam.pos[1]), 1.0)
-        dist = [70.0 * 1.10 ** j for j in range(62)]
-        yy = [yh + cam.focal * hcam / d_ for d_ in dist]
-        for j in range(len(dist) - 1):
-            if yy[j] < ys[2] + 1 or yy[j + 1] > H + 20 or ink.rnd(6000, j) < 0.34:      # the swell is not a ruled grid
+        rows = solids("swell")                            # fixed on the water: they travel with it under any camera
+        for j, (z, segs) in enumerate(rows):
+            if ink.rnd(6000, j) < 0.34:                   # the swell is not a ruled grid
                 continue
-            th = min(6.5, max(ink.MIN_W, (0.16 + 0.30 * ink.rnd(6001, j)) * (yy[j] - yy[j + 1])))      # never a fat bar: near water is many thin cuts
-            xx = x0 - 200.0 * ink.rnd(6100 + j, 0)
-            i = 0
-            while xx < x1:
-                L = (90.0 + 520.0 * ink.rnd(6100 + j, 2 * i + 1)) * min(2.0, 0.35 + th / 6.0)
-                g = (14.0 + 70.0 * ink.rnd(6100 + j, 2 * i + 2)) * min(2.0, 0.35 + th / 6.0)
-                xa_, xb_ = max(xx, x0), min(xx + L, x1)
-                if xb_ - xa_ > 6:
-                    page.line(np.array([(xa_, yy[j]), (xb_, yy[j])]), th, SEA[0], 6100 + j * 131 + i, cyc=max(1.0, L / 70.0), taper=(0.12, 0.12), press=0.6)
-                xx += L + g; i += 1
+            zn = rows[j + 1][0] if j + 1 < len(rows) else z * 1.1
+            P = cam.to_cam(np.array([[cam.pos[0], 0.0, z], [cam.pos[0], 0.0, zn]]))
+            if P[0, 2] < cam.near + 1 or P[1, 2] < cam.near + 1:
+                continue
+            py = cam.proj(P)[:, 1]
+            if max(py) < ys[2] + 1 or min(py) > H + 20:
+                continue
+            th = min(6.5, max(ink.MIN_W, (0.16 + 0.30 * ink.rnd(6001, j)) * abs(py[0] - py[1])))
+            A = cam.to_cam(np.stack([segs[:, 0], 0 * segs[:, 0], 0 * segs[:, 0] + z], 1))
+            B = cam.to_cam(np.stack([segs[:, 1], 0 * segs[:, 1], 0 * segs[:, 1] + z], 1))
+            ok = (A[:, 2] > cam.near + 1) & (B[:, 2] > cam.near + 1)
+            a2 = cam.proj(A); b2 = cam.proj(B)
+            for i in np.where(ok)[0]:
+                if max(a2[i, 0], b2[i, 0]) < x0 or min(a2[i, 0], b2[i, 0]) > x1 or abs(b2[i, 0] - a2[i, 0]) < 6:
+                    continue
+                page.line(np.array([a2[i], b2[i]]), th, SEA[0], 6100 + j * 131 + i, cyc=max(1.0, abs(b2[i, 0] - a2[i, 0]) / 70.0), taper=(0.12, 0.12), press=0.6)
     if waves:
         S = solids("waves")
         A = cam.to_cam(S[:, 0]); B = cam.to_cam(S[:, 1])
