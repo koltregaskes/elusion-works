@@ -42,9 +42,10 @@ def main():
     os.makedirs(frames, exist_ok=True)
     if not a.skip_render:
         subprocess.run([sys.executable, os.path.join(HERE, "scene.py"), "--", "--quality", a.quality, "--frames", "%d-%d" % (first, last), "--out", frames], check=True)
-    missing = [f for f in range(first, last + 1) if not os.path.exists(os.path.join(frames, "f%04d.png" % f))]
+    import scene
+    missing = scene.stale(frames, first, last, a.quality)
     if missing:
-        sys.exit("missing %d frames, first %d: not finishing a partial render" % (len(missing), missing[0]))
+        sys.exit("%d frames missing or drawn from older source, first %d: not finishing them" % (len(missing), missing[0]))
     wav = os.path.join(out, tag + ".mix.wav")
     subprocess.run([sys.executable, os.path.join(HERE, "sound.py"), wav, str(first), str(last), a.signature], check=True)
     wavn = os.path.join(out, tag + ".wav")

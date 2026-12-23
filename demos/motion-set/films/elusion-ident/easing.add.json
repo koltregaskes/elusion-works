@@ -17,6 +17,7 @@
     "saccade":  {"stiffness": 1400.0, "damping": 62.0},
     "gate":     {"stiffness": 2600.0, "damping": 52.0},
     "slam":     {"stiffness": 3200.0, "damping": 46.0},
+    "stop":     {"stiffness": 9000.0, "damping": 150.0},
     "pin":      {"stiffness": 900.0,  "damping": 44.0}
   }
 }

@@ -104,7 +104,7 @@ def shadows(pieces, dx, dy, ss=1):
             continue
         hs.append(h)
         p1 = skia.Path(); path.transform(skia.Matrix.Concat(skia.Matrix.Translate(dx * h, dy * h), m), p1)
-        _fill(cv, p1, (1, 0, 0), 1.0, skia.BlendMode.kPlus)
+        _fill(cv, p1, (min(1.0, h / CONTACT), 0, 0), 1.0, skia.BlendMode.kPlus)   # a shadow fades out as the piece meets the wall
     if not hs:
         return np.zeros((H, W, 1), np.float32)
     a = np.clip(_read(surf, ss)[..., 0], 0, 1)
@@ -129,37 +129,38 @@ def render(state, ss=2):
     # the wall's own colour across the middle, deep away from it. Moving the gate reveals different light.
     kx, ky = W * 0.22, H * 0.16
     r = np.sqrt((_XX - kx) ** 2 + ((_YY - ky) * 1.35) ** 2) / 1900.0
-    hot = np.exp(-(r / 0.30) ** 2)[..., None]
-    mid = np.exp(-(r / 0.72) ** 2)[..., None]
+    hot = np.exp(-(r / 0.34) ** 2)[..., None]
+    mid = np.exp(-(r / 0.80) ** 2)[..., None]
     key = 0.55 * hot + 0.45 * mid
     wall = wm + (wf - wm) * mid + (wk - wf) * hot
     sh = shadows(state["pieces"], 0.55, 0.84)
+    bare = wall                                             # the wall with nothing casting on it
     wall = wall * (1.0 - SHADOW * sh)
     blk = blocks(state["pieces"], cx, cy, sn, sf, face, ss)
     scene = wall * (1.0 - blk[..., 3:4]) + blk[..., :3] * (1.02 + 0.14 * key)
 
-    # the gate: lit inside, the dark of the matte outside
+    # the gate is an aperture of light on one dark wall: inside it the wall and the letters are lit,
+    # outside the same wall is all but unlit and the letters are flat, sharp and barely there
     G = _rect(x0, y0, x1, y1, 0.9)[..., None]
-    matte = float(state.get("matte", 0.085))
-    cool = np.array([0.62, 0.74, 1.30], np.float32)                     # what gets through the matte is colder
-    lum = (scene @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
-    ghost = (wall * 0.75 + lum * 0.25) * (1.0 - blk[..., 3:4]) + (blk[..., :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None] * 1.6
-    outside = ghost * cool * matte
+    faces = blocks([(p, m, h, 0.0) for p, m, h, _d in state["pieces"]], cx, cy, sn, sf, face, ss)[..., 3:4]
+    unlit = OBSIDIAN + bare * UNLIT
+    outside = unlit * (1.0 - faces) + face * GHOST * faces
     out = outside * (1.0 - G) + scene * (1.0 + float(state.get("flash", 0.0))) * G
     g = float(state.get("gate", 1.0))
     if g > 0:
-        edge = np.clip(_rect(x0 - 2.5, y0 - 2.5, x1 + 2.5, y1 + 2.5, 0.5) - _rect(x0, y0, x1, y1, 0.5), 0, 1)[..., None]
-        inside = (wall * G).sum(axis=(0, 1)) / max(float(G.sum()), 1.0)   # the colour of the light coming through the gate
-        bleed = (0.16 * _rect(x0, y0, x1, y1, 34.0) + 0.07 * _rect(x0, y0, x1, y1, 150.0))[..., None] * (1.0 - G)
-        out = out + (BONE * 0.55 + COPPER_HI * 0.45) * 1.10 * g * edge + inside * g * bleed * (1.0 + float(state.get("flash", 0.0)))
+        edge = np.clip(_rect(x0 - 2.0, y0 - 2.0, x1 + 2.0, y1 + 2.0, 0.45) - _rect(x0, y0, x1, y1, 0.45), 0, 1)[..., None]
+        out = out * (1.0 - g * edge) + (BONE * 0.6 + COPPER_HI * 0.4) * 0.92 * g * edge
     return out
 
 
 PENUMBRA = 0.34          # shadow softness, pixels of blur per pixel of height
 SHADOW = 0.58            # how much of the key light a shadow takes away
 MAX_SIDE = 46.0
+CONTACT = 6.0            # height in pixels below which a piece's shadow fades to nothing
+UNLIT = 0.018            # how much of the key reaches the wall outside the gate
+GHOST = 0.15             # how bright an unlit letter face is, as a fraction of a lit one
 PALETTE = dict(
-    wall=(lin("#a23bd6"), lin("#2230c8"), lin("#080a3c")),     # under the key (violet), the wall itself (lapis), away from the light (midnight)
+    wall=(lin("#ee7a33"), lin("#b3441a"), lin("#2e0d05")),     # one burnt copper wall: under the key, across the middle, away from the light
     side=(COPPER_HI, lin("#7a3d16")),                          # block sides: brand copper, deepening with distance
     face=BONE,
 )

@@ -12,6 +12,7 @@ import ease as E
 import glyphs as G
 import timeline as T
 
+EDGE_X, EDGE_Y = 170.0, 110.0             # how far from the screen edge the frame aims to stay
 SUB = 8                                   # integration steps per frame for the frame's springs
 
 
@@ -131,9 +132,9 @@ def pieces(t):
                 out.append((rest - _g(Ti - t), cy, 0.0, T.LIFT_FLY, T.DEPTH_FLY))
             else:
                 sec = (t - Ti) / T.FPS
-                dx = E.ring("slam", sec, 0.0, T.RUN_IN_SPEED * T.FPS)
+                dx = E.ring("stop", sec, 0.0, T.RUN_IN_SPEED * T.FPS)      # stopped dead by the piece before it: a few pixels of recoil
                 h = T.LIFT_FLY + (T.LIFT_REST - T.LIFT_FLY) * E.step("seat", sec)
-                d = T.DEPTH_FLY * (1.0 - E.seg(t, Ti, Ti + 10, "press"))
+                d = T.DEPTH_FLY * (1.0 - E.seg(t, Ti, Ti + 5, "press"))
                 out.append((rest + dx, cy, 0.0, h, d))
         return out
     tr, sc = _run(t)
@@ -200,8 +201,13 @@ def _frame_sim():
                     q = _word_point(t - 1.0, along)
                     if q is not None:
                         p = (p[0] + (p[0] - q[0]) * lead, p[1] + (p[1] - q[1]) * lead)
-                tgt[0] = min(max(p[0], 150.0), T.W - 150.0); tgt[1] = min(max(p[1], 120.0), T.H - 120.0)
+                tgt[0], tgt[1] = p
         tgt[2] = size[0]; tgt[3] = size[1] if size[1] is not None else (gb - gt)
+        # it is a frame on this screen: when it chases, it keeps clear of the edges so that even its
+        # overshoot stays whole
+        if target[0] != "wait":
+            tgt[0] = min(max(tgt[0], tgt[2] / 2 + EDGE_X), T.W - tgt[2] / 2 - EDGE_X)
+            tgt[1] = min(max(tgt[1], tgt[3] / 2 + EDGE_Y), T.H - tgt[3] / 2 - EDGE_Y)
         out[stp] = pos
         acc = k * (tgt - pos) - c * vel
         vel = vel + acc * dt
@@ -231,13 +237,16 @@ def frame(t):
         ts = [landing(i) for i in range(len(pcs) - 1, -1, -1)]
         xs = [cxl + pcs[i]["off"] + pcs[i]["left"] - pad for i in range(len(pcs) - 1, -1, -1)]
         zip_l = float(np.interp(t, ts, xs))
+        # ...until it stops waiting: it lunges over the rest of the train, runs past, and corrects once
+        if t >= T.LUNGE_FROM:
+            x_from = float(np.interp(T.LUNGE_FROM, ts, xs))
+            zip_l = min(zip_l, x_from + (gl - T.LUNGE_PAST - x_from) * E.seg(t, T.LUNGE_FROM, T.CATCH, "launch"))
         if t >= T.CATCH:
-            v_in = (xs[-1] - xs[-2]) / T.STAGGER * T.FPS
-            zip_l = gl + E.ring("gate", (t - T.CATCH) / T.FPS, 0.0, 0.28 * v_in)
+            zip_l = gl + E.ring("gate", (t - T.CATCH) / T.FPS, -T.LUNGE_PAST, 0.0)
         l = min(l, zip_l)
         r = gr + E.ring("gate", (t - T.FIRST_LANDS) / T.FPS, 0.0, 520.0)          # the first letter's knock
         if t >= T.CATCH:
-            sq = E.ring("gate", (t - T.CATCH) / T.FPS, 0.0, 420.0)                   # the gate flexes shut
+            sq = E.ring("gate", (t - T.CATCH) / T.FPS, 0.0, 900.0)                   # the gate flexes shut
             tp, bt = gt + sq, gb - sq
     return l, tp, r, bt
 
@@ -247,7 +256,7 @@ def scalars(t):
     gate = min(1.0, max(0.0, E.step("gate", (t - T.GATE_OPENS) / T.FPS))) if t < T.GATE_OPENS + 60 else 1.0
     flash = 0.0
     if t >= T.CATCH:
-        flash = 1.10 * (1.0 - E.seg(t, T.CATCH, T.CATCH + 26, "settle-out"))
+        flash = 0.42 * (1.0 - E.seg(t, T.CATCH, T.CATCH + 44, "settle-out"))
     return dict(gate=gate, flash=flash)
 
 

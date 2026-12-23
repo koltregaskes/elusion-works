@@ -67,6 +67,8 @@ RUN_FROM = 650              # the last run starts: the whole train, decelerating
 RUN_IN_SPEED = 22.0         # pixels a frame at which each piece meets its place
 RUN_IN_DECEL = 0.80         # pixels a frame, per frame, shed on the way in
 FIRST_LANDS = CATCH - 12 * STAGGER      # the far end of the word (the S) reaches the gate's edge
+LUNGE_FROM = CATCH - 14     # the gate stops waiting and goes to get the rest of the word
+LUNGE_PAST = 38.0           # pixels by which its edge overshoots the lock-up before it corrects
 STILL_FROM = 780            # from here to the end every frame is the identical lock-up
 HOLDS = [(STILL_FROM, DURATION - 1)]
 ACCENTS = [dict(frame=CATCH, frames=2, what="the flash of light as the gate snaps shut on the downbeat")]
@@ -94,15 +96,17 @@ FRAME = [
     (452, "lunge",   ("word", 0.5, -3),         (GATE_W, GATE_H)),     #   ...down, onto the last letter, as it leaves
     (486, "sulk",    ("at", 960, 540),          (GATE_W, GATE_H)),     # 5 gives up chasing. Comes back to the middle.
     (528, "poise",   ("at", 960, 500),          (GATE_W, GATE_H)),     #   a glance up at the bait, no more
-    (560, "poise",   ("at", 960, 540),          (520, 292)),           #   gathers itself: smaller, still
-    (606, "lunge",   ("word", 0.0, 2),          (GATE_W, GATE_H)),     # 6 flinch: snatches at it anyway
-    (632, "poise",   ("wait",),                 (420, None)),          #   and now it knows the line. Waits where the word must end.
+    (560, "poise",   ("at", 960, 540),          (GATE_W, GATE_H)),     #   gathers itself, still
+    (600, "saccade", ("at", 810, 540),          (GATE_W, GATE_H)),     # 6 flinch: the word comes from the right and it jerks left, the wrong way
+    (614, "lunge",   ("word", 0.5, -2),         (GATE_W, GATE_H)),     #   whips back late: only the last letter clips its edge
+    (634, "poise",   ("wait",),                 (420, None)),          #   and now it knows the line. Waits where the word must end.
+    (682, "poise",   ("wait",),                 (372, None)),          #   draws in before it springs (anticipation)
 ]
 GATE_OPENS = 30             # beat two of bar one: the gate lights
 
 # ---------------------------------------------------------------- how the letters stand off the wall
 LIFT_FLY = 30.0             # pixels off the wall while running
-LIFT_REST = 18.0            # in the lock-up
+LIFT_REST = 0.0             # in the lock-up the letters are on the wall: no shadow under what is to be read
 DEPTH_FLY = 0.085           # block depth while running (fraction of the distance to the point of view)
 
 # ---------------------------------------------------------------- sound cues (filled in by cues())

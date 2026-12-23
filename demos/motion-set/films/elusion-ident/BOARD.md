@@ -38,8 +38,11 @@ gate snaps shut.
   size that leaves one word to carry everything, so the ident sets both words in Outfit Bold
   capitals on one line, tracked +0.03 em, with the mark to the left. Same face, same weight, same
   mark; a display setting of the same name, not a new logo.
-- Changed: the ground. The site is near-black; the film's wall is a deep violet-to-lapis light on
-  midnight, so the colour is rich and the light has a source (a soft key, up and to the left).
+- Kept: the ground. The wall is the site's obsidian `#030305`. Where the gate lets light through, the
+  same wall is lit a burnt copper (a deeper, more saturated relative of the site's copper accent) by
+  one soft key up and to the left, so the colour is rich and the light has a source. Nothing glows.
+- Revised after the first test: an earlier version lit the wall violet to lapis, with shadows under
+  the resting letters. Independent review read it as dated and off the brand; it was replaced.
 
 ## Measurable floor for this film
 

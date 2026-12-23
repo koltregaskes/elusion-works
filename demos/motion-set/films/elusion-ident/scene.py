@@ -6,7 +6,7 @@ Each frame is the average, in linear floating point, of several instants spread 
 shutter, enough of them that nothing moves more than 3 pixels between samples; the average is
 quantised once, with dither, to a 16-bit PNG. A frame in which nothing moves is one instant.
 Frames inside a declared hold are rendered once and written identically."""
-import argparse, math, os, struct, sys, zlib
+import argparse, json, math, os, struct, sys, zlib
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
@@ -48,11 +48,33 @@ def samples_for(f, max_samples):
     return int(min(max_samples, max(1, math.ceil(v * SHUTTER / STEP_PX))))
 
 
+def fingerprint():
+    """A hash of everything that decides what a frame looks like: this film's code and curves and the
+    set's curves. A frame drawn from different source is stale, and is never reused or finished."""
+    import hashlib
+    h = hashlib.sha256()
+    for name in ("choreo.py", "look.py", "glyphs.py", "ease.py", "timeline.py", "scene.py", "easing.add.json"):
+        h.update(open(os.path.join(HERE, name), "rb").read())
+    h.update(open(os.path.join(os.path.dirname(os.path.dirname(HERE)), "lib", "easing.json"), "rb").read())
+    return h.hexdigest()[:16]
+
+
+def stamps(out):
+    p = os.path.join(out, "stamps.json")
+    return json.load(open(p)) if os.path.exists(p) else {}
+
+
+def stale(out, first, last, quality):
+    """Frames in the range that are missing or were not drawn from the present source."""
+    st = stamps(out); want = fingerprint() + ":" + quality
+    return [f for f in range(first, last + 1) if st.get(str(f)) != want or not os.path.exists(os.path.join(out, "f%04d.png" % f))]
+
+
 def render_frame(args):
-    f, out, quality = args
+    f, out, quality, skip = args
     q = QUALITY[quality]
     path = os.path.join(out, "f%04d.png" % f)
-    if os.path.exists(path):
+    if skip:
         return f, 0, 0.0
     src = hold_source(f)
     n = samples_for(src, q["max_samples"])
@@ -90,13 +112,17 @@ def main():
     first, last = ([int(v) for v in a.frames.split("-")] if a.frames else (0, T.DURATION - 1))
     os.makedirs(a.out, exist_ok=True)
     check_switches()
-    jobs = [(f, a.out, a.quality) for f in range(first, last + 1)]
+    todo = set(stale(a.out, first, last, a.quality)); st = stamps(a.out); want = fingerprint() + ":" + a.quality
+    jobs = [(f, a.out, a.quality, f not in todo) for f in range(first, last + 1)]
     worst = 0.0; total = 0
     with ProcessPoolExecutor(a.jobs) as ex:
         for f, n, step in ex.map(render_frame, jobs, chunksize=2):
             worst = max(worst, step); total += n
+            if n:
+                st[str(f)] = want
             if n and f % 20 == 0:
                 print("frame %d: %d samples" % (f, n), flush=True)
+    json.dump(st, open(os.path.join(a.out, "stamps.json"), "w"))
     print("rendered %d-%d, %d instants, widest sample spacing %.2f px" % (first, last, total, worst))
 
 
