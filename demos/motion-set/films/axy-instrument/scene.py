@@ -366,7 +366,20 @@ def metal(name, color, rough=0.2, aniso=0.55, turn=1.0, smudge=0.12, scratch=1.0
         L.new(obj, pit.inputs["Vector"])
         pb = N(nt, "ShaderNodeBump"); pb.inputs["Strength"].default_value = 0.5; pb.inputs["Distance"].default_value = 0.00002
         L.new(pit.outputs["Fac"], pb.inputs["Height"]); L.new(bump.outputs[0], pb.inputs["Normal"])
-        L.new(pb.outputs[0], b.inputs["Normal"])
+        # a rolled flank is never a plane: each one is slightly bellied and carries the roller's drag lines,
+        # so every facet shows a gradient of the light instead of one flat value
+        belly = N(nt, "ShaderNodeTexNoise"); belly.inputs["Scale"].default_value = 1300.0; belly.inputs["Detail"].default_value = 1.0
+        L.new(obj, belly.inputs["Vector"])
+        bb = N(nt, "ShaderNodeBump"); bb.inputs["Strength"].default_value = 1.0; bb.inputs["Distance"].default_value = 0.00009
+        L.new(belly.outputs["Fac"], bb.inputs["Height"]); L.new(pb.outputs[0], bb.inputs["Normal"])
+        dm = N(nt, "ShaderNodeMapping"); dm.inputs["Scale"].default_value = (26000.0, 26000.0, 500.0)
+        dm.inputs["Rotation"].default_value = (0.0, 0.0, 0.0)
+        L.new(obj, dm.inputs[0])
+        drag = N(nt, "ShaderNodeTexNoise"); drag.inputs["Scale"].default_value = 1.0; drag.inputs["Detail"].default_value = 2.0
+        L.new(dm.outputs[0], drag.inputs["Vector"])
+        db = N(nt, "ShaderNodeBump"); db.inputs["Strength"].default_value = 0.35; db.inputs["Distance"].default_value = 0.00001
+        L.new(drag.outputs["Fac"], db.inputs["Height"]); L.new(bb.outputs[0], db.inputs["Normal"])
+        L.new(db.outputs[0], b.inputs["Normal"])
         cell = N(nt, "ShaderNodeTexVoronoi"); cell.inputs["Scale"].default_value = 1500.0
         L.new(obj, cell.inputs["Vector"])
         cr = N(nt, "ShaderNodeMapRange"); cr.inputs["To Min"].default_value = -0.04; cr.inputs["To Max"].default_value = 0.05
@@ -820,7 +833,7 @@ def shot_state(frame):
         lights["glint_gain"] = 1.0
         lights["card_gain"] = 0.0
         # far card behind the set: the mirror floor carries it as a soft horizon glow behind the lens
-        lights["kick_loc"] = Vector((-1.60, 1.19, 0.36)); lights["kick_aim"] = Vector((0.0, 0.0, 0.05)); lights["kick_gain"] = 0.010; lights["kick_size"] = (70.0, 0.42)
+        lights["kick_loc"] = Vector((-1.60, 1.19, 0.36)); lights["kick_aim"] = Vector((0.0, 0.0, 0.05)); lights["kick_gain"] = 0.0055; lights["kick_size"] = (70.0, 0.42)
     else:
         d = E.ease("drift", u)
         cam["loc"] = Vector((0.045 + 0.05 * d, -0.42, 0.10))
@@ -892,7 +905,7 @@ def build_scene(quality):
     # key: long strip softbox above, parallel to the axis; it slides along the axis for the sweep
     L["key"] = panel("key_strip", 0.15, 0.085, softbox_mat("key_mat", 46.0, (1.0, 0.93, 0.84), edge=0.42))
     # rim: narrow cool strip from behind and below, gives the back edge
-    L["rim"] = panel("rim_strip", 0.50, 0.03, softbox_mat("rim_mat", 55.0, (0.86, 0.92, 1.0), edge=0.12, core=0.35))
+    L["rim"] = panel("rim_strip", 0.50, 0.03, softbox_mat("rim_mat", 55.0, (1.0, 0.95, 0.88), edge=0.12, core=0.35))
     # fill: large dim warm card camera-side, low
     L["fill"] = panel("fill_card", 0.6, 0.4, softbox_mat("fill_mat", 1.6, (1.0, 0.80, 0.62), edge=0.5))
     # top: big soft overhead, very dim, gives the enamel its long gradient
@@ -929,7 +942,7 @@ def build_scene(quality):
 
     # glint: tall strip ahead of the lens on the far side of the axis, placed where the front
     # element can mirror it to the camera; every coated surface returns it in its own colour
-    L["glint"] = panel("glint_strip", 0.11, 0.62, softbox_mat("glint_mat", 75.0, (1.0, 0.97, 0.93), edge=0.10, core=0.18))
+    L["glint"] = panel("glint_strip", 0.20, 0.62, softbox_mat("glint_mat", 120.0, (1.0, 0.97, 0.93), edge=0.48, core=0.06))
 
     cam_data = bpy.data.cameras.new("cam")
     cam = bpy.data.objects.new("cam", cam_data); sc.collection.objects.link(cam); sc.camera = cam
