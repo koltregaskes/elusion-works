@@ -211,7 +211,8 @@ def deck(i):
             lp = box("lamp%d_%d" % (i, j), (px - 0.32, y2 - 5.0, -0.32), (px + 0.32, y2 - 4.1, 0.32), mat="lamp",
                      tags=dict(wob_unit=3.0, bay=i + (j + 0.5) * POST / BAY - 0.5, rank=4.25))
             out.append(lp)
-            bm.decals.append((2, "lines", np.array([[(px, y2 - 1.8, 0.0), (px, y2 - 4.1, 0.0)]]), "det", key("lc", i, j), 1.0))
+            out.append(box("cord%d_%d" % (i, j), (px - 0.045, y2 - 4.1, -0.045), (px + 0.045, y2 - 1.8, 0.045), mat="black",
+                           tags=dict(wob_unit=3.0, bay=i + (j + 0.5) * POST / BAY - 0.5, rank=4.24)))
     # sunlight on the floor: it comes in under the roof edge and between the posts
     fl.tags["face_tone"] = {3: 2}
     fl.tags["face_mat"] = {2: "black"}                    # spotted black under the deck

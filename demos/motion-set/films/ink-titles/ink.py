@@ -352,7 +352,7 @@ class Style:
     def pen(self, cls, z, fillcol=None):
         """Width and colour of a line of class cls at depth z. Near lines are heavier; far lines
         thin towards the floor weight and are held in colour so they sit back."""
-        k = min(1.35, max(0.0, (self.ref_z / max(z, 1e-3)) ** 0.33))
+        k = min(1.75, max(0.0, (self.ref_z / max(z, 1e-3)) ** 0.5))        # heavy near, hairline far
         w = max(MIN_W, self.w[cls] * k * self.wscale)
         f = self.fog(z) * self.line_fog
         return w, mix(self.ink, self.haze * 0.55, f)

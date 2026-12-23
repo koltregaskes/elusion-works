@@ -69,7 +69,16 @@ def draw(page, text, font, size, x, y, col, tracking=0.0, upto=None, align="left
                 break
             g = cmap.get(ord(ch))
             if g:
-                gs[g].draw(_SkPen(gs, path, size / upm, x + ox, y))
+                if font == "hand":                # written, not set: no two letters sit quite alike (fixed per place, so it holds still)
+                    one = skia.Path()
+                    gs[g].draw(_SkPen(gs, one, size / upm, 0.0, 0.0))
+                    r1, r2, r3 = ink.rnd(9300 + n, ord(ch)), ink.rnd(9400 + n, len(text)), ink.rnd(9500 + n, ord(ch))
+                    m = skia.Matrix(); m.setRotate((r1 - 0.5) * 5.0, adv * 0.5, -size * 0.3)
+                    m.postScale(1.0 + (r3 - 0.5) * 0.07, 1.0 + (r2 - 0.5) * 0.09)
+                    m.postTranslate(x + ox, y + (r2 - 0.5) * size * 0.07)
+                    one.transform(m); path.addPath(one)
+                else:
+                    gs[g].draw(_SkPen(gs, path, size / upm, x + ox, y))
     paint = skia.Paint(AntiAlias=True, Color4f=ink.sk(col))
     if weight:                                   # a heavier nib: the outline is inked as well as filled
         paint.setStyle(skia.Paint.kStrokeAndFill_Style); paint.setStrokeWidth(weight); paint.setStrokeJoin(skia.Paint.kRound_Join)

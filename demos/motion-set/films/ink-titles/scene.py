@@ -245,19 +245,20 @@ def walker_sprite(page, cam, f, st, halo=True):
         # which way the walk reads on screen
         ahead = cam.proj(cam.to_cam(walker_point(f)[None] + np.array([[1.0, 0, 0]])))[0]
         facing = 1 if ahead[0] >= q[0, 0] else -1
-        if h < 7.0:                                   # too small to draw in full: a stroke of cloak and his lamp, in a flat glow
-            if halo:
-                page.disc(q[0, 0] + 3.0 * facing, q[1, 1] + 1.0, 13.0, ink.rgb("#b8347a"))
-                page.disc(q[0, 0] + 3.0 * facing, q[1, 1] + 1.0, 7.5, ink.rgb("#ff9d4a"))
-            hh = max(h, 5.0)
-            page.line(np.array([(q[0, 0], q[0, 1]), (q[0, 0], q[0, 1] - hh)]), max(ink.MIN_W, 0.42 * hh), ink.rgb("#19c7b5"), 880, boil=0, taper=(0.9, 0.6))
-            page.disc(q[0, 0], q[0, 1] - hh - 1.0, max(1.0, 0.24 * hh), ink.rgb("#0a0a16"))
-            page.disc(q[0, 0] + 3.0 * facing, q[1, 1] + 1.0, 2.6, figure.LAMP)
+        lx, ly = q[0, 0] + 0.42 * max(h, 9.0) * facing, q[0, 1] - 0.72 * max(h, 9.0)
+        if h < 7.0 and halo:                          # small in frame: the lamp is drawn as a point with pen rays, no glow disc
+            r = 2.2 + 0.05 * h
+            for j in range(8):
+                an = j * math.pi / 4 + 0.2
+                L0, L1 = r * 1.7, r * (3.6 if j % 2 == 0 else 2.6)
+                page.line(np.array([(lx + L0 * math.cos(an), ly + L0 * math.sin(an)), (lx + L1 * math.cos(an), ly + L1 * math.sin(an))]),
+                          ink.MIN_W, figure.LAMP, 8800 + j, taper=(0.2, 0.6))
+        if h < 7.0:                                   # too small to draw in full: a stroke of cloak, a head and his lamp
+            hh = 9.0
+            page.line(np.array([(q[0, 0], q[0, 1]), (q[0, 0], q[0, 1] - hh)]), 0.42 * hh, ink.rgb("#19c7b5"), 880, boil=0, taper=(0.9, 0.6))
+            page.disc(q[0, 0], q[0, 1] - hh - 1.2, 0.2 * hh, ink.rgb("#0a0a16"))
+            page.disc(lx, ly, 2.4, figure.LAMP)
             return
-        if halo and h < 22.0:                         # small in frame: his lamp throws a flat glow so the eye finds him
-            g = min(1.0, (22.0 - h) / 8.0)
-            page.disc(q[0, 0] + 0.45 * h * facing, q[1, 1] + 0.25 * h, 9.0 + 0.9 * h, ink.mix(ink.rgb("#8c2a62"), ink.rgb("#c8387c"), g))
-            page.disc(q[0, 0] + 0.45 * h * facing, q[1, 1] + 0.25 * h, 4.5 + 0.5 * h, ink.rgb("#ff9d4a"))
         figure.walker(page, q[0, 0], q[0, 1], h, pose(f), facing=facing, lamp_halo=None)
     # he walks the ledge outside the colonnade: seen from outside at deck level or above he is in front of the posts
     # and seen from below he is in front of everything in the corridor except the edge of the floor
