@@ -341,7 +341,7 @@ def fold_px(i, f, src):
     arc_len = float(sl[-1]); u = sl / max(arc_len, 1e-9)           # position along the line, by length
     k_shape = seg(f, t0, t0 + 0.60 * T.FOLD_TRAVEL, "glide")
     k_move = seg(f, t0 + 0.06 * T.FOLD_TRAVEL, t1, "drift")
-    k_meas = seg(f, T.MEASURE[0] + 2 * i, T.MEASURE[0] + 2 * i + 40, "glide")
+    k_meas = seg(f, T.MEASURE[0] + i, T.MEASURE[0] + i + 64, "drift")
     length = arc_len + (LINKS[i]["n"] * CHART_PX - arc_len) * k_meas
     A1 = np.array([CHART_X0, row_y(i)]); B1 = A1 + np.array([length, 0.0])
     A2 = A + (A1 - A) * k_move; B2 = src[-1] + (B1 - src[-1]) * k_move      # each end travels straight to its place
@@ -726,7 +726,7 @@ def draw_frame(f, scale=1.0):
         c.drawLine(COL_X, y, COL_X + 40, y, paint(LINK_COL[l["id"]], a, max(3.0, link_width(i)), skia.Paint.kButt_Cap))
         L.draw(c, log, "legend:" + l["id"], "text", NAMES[l["id"]], 24, COL_X + 54, y + 8, INK["bone"], a)
         L.draw(c, log, "legend:n:" + l["id"], "figures", fmt(l["n"]), 24, CHART_X0 - 12, y + 8, INK["bone"],
-               a * (1 - seg(f, T.MEASURE[0] + 2 * i + 30, T.MEASURE[0] + 2 * i + 42, "drift")), align="right")
+               a * (1 - seg(f, T.MEASURE[0] + i + 48, T.MEASURE[0] + i + 60, "drift")), align="right")
         if IN_INSET[i]:
             L.draw(c, log, "key:in:" + l["id"], "italic", "enlarged map", 20, COL_X + 54 + L.run("text", NAMES[l["id"]], 24).width + 14, y + 8,
                    INK["sepia_hi"], a * (1 - seg(f, fa, fa + 24, "drift")))
@@ -754,7 +754,7 @@ def draw_frame(f, scale=1.0):
             L.draw(c, log, "axis:%d" % tv, "figures", fmt(tv), 20, x, y0 - 10, INK["sepia_hi"], axa, align="centre")
         L.draw(c, log, "axis:t", "small", "events", 20, CHART_X0 + TICKS[-1] * CHART_PX + 30, y0 - 10, INK["sepia_hi"], axa)
         for i, l in enumerate(LINKS):
-            va = seg(f, T.MEASURE[0] + 2 * i + 38, T.MEASURE[0] + 2 * i + 50, "drift")
+            va = seg(f, T.MEASURE[0] + i + 58, T.MEASURE[0] + i + 70, "drift")
             L.draw(c, log, "value:" + l["id"], "figures", fmt(l["n"]), 24, CHART_X0 + l["n"] * CHART_PX + 12, row_y(i) + 8, INK["bone"], va)
         na = seg(f, T.S["chart"][0] - 10, T.S["chart"][0] + 10, "drift")
         L.draw(c, log, "note1", "small", "The %d busiest of %s pairs of countries:" % (len(LINKS), fmt(META["cross_border_pairs"])), 20, CHART_X0, 796, INK["sepia_hi"], na)

@@ -37,8 +37,8 @@ UNROLL = (S["unroll"][0], S["unroll"][1] - 11)       # the projection moves for 
 FOLD = (S["fold"][0], S["fold"][1])
 FOLD_STAGGER = 12                                    # half a beat between one line leaving and the next
 FOLD_TRAVEL = 72                                     # three beats from map to row, at the line's own length and width
-SHRINK = (FOLD[0] + 100, FOLD[0] + 176)              # the map stands still until every line has lifted, then steps aside
-MEASURE = (FOLD[0] + 176, FOLD[0] + 232)             # the change of measure, as its own beat: width becomes length
+SHRINK = (FOLD[0] + 96, FOLD[0] + 164)               # the map stands still until every line has lifted, then steps aside
+MEASURE = (FOLD[0] + 162, FOLD[0] + 233)             # the change of measure, as its own beat: width becomes length
 
 # Frames that are exact copies of an earlier frame: the film holds dead still there.
 HOLD_SPANS = [(S["places"][0] + 40, S["places"][0] + 74), (S["map"][0] + 30, S["map"][1] - 6), (S["chart"][0] + 60, S["chart"][1])]
