@@ -255,8 +255,14 @@ def walker_sprite(page, cam, f, st, halo=True):
             page.disc(q[0, 0] + 0.45 * h * facing, q[1, 1] + 0.25 * h, 4.5 + 0.5 * h, ink.rgb("#ff9d4a"))
         figure.walker(page, q[0, 0], q[0, 1], h, pose(f), facing=facing, lamp_halo=None)
     # he walks the ledge outside the colonnade: seen from outside at deck level or above he is in front of the posts
-    outside_level = cam.pos[2] > WALK_Z and cam.pos[1] >= world.DECK
-    return world.Sprite(walker_x(f), 4.45 if outside_level else 4.25, fn)
+    # and seen from below he is in front of everything in the corridor except the edge of the floor
+    if cam.pos[2] > WALK_Z and cam.pos[1] >= world.DECK:
+        rank = 4.45
+    elif cam.pos[2] > WALK_Z:
+        rank = 4.05
+    else:
+        rank = 4.25
+    return world.Sprite(walker_x(f), rank, fn)
 
 
 def view_outside(page, bg, cam, f, st, rect=None, detail="near", sky_k=1.0):
