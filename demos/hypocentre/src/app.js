@@ -449,6 +449,7 @@ function pick(x, y) {
 }
 
 // ---------- boot ----------
+let warming = false; // true from the moment the map arrives until the renderer has been timed once
 async function boot() {
   measure(); new ResizeObserver(measure).observe(document.documentElement);
   const [feed, lines, map] = await Promise.all([
@@ -456,7 +457,7 @@ async function boot() {
     fetch('data/lines.bin').then(r => r.arrayBuffer()),
     fetch('data/earth.png').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
   ]);
-  scene.setMap(map); scene.setLines(lines); setTimeout(() => { calibrate(); invalidate(); }, 250);
+  scene.setMap(map); scene.setLines(lines); warming = true; setTimeout(() => { calibrate(); warming = false; invalidate(); }, 250);
   const dv = new DataView(lines), n = dv.getUint32(4, true); let o = 8 + n * 4;
   for (let i = 0; i < n; i++) { const kind = dv.getUint8(8 + i * 4), cnt = dv.getUint16(10 + i * 4, true);
     if (kind === 1) for (let j = 0; j < cnt - 1; j++) subduction.push([0, 2, 4, 6].map(k => dv.getInt16(o + j * 4 + k, true) / 32767 * 180));
@@ -467,5 +468,5 @@ async function boot() {
   document.documentElement.dataset.ready = '1'; invalidate();
 }
 // A small surface for tests and the capture harness; not used by the page itself.
-window.hypocentre = { perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+window.hypocentre = { perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || warming || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });

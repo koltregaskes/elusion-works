@@ -67,10 +67,12 @@ vec3 surface(vec3 p, vec3 rd, float t) {
   return c;
 }
 
+// Screen-space widths are measured once, at the pixel centre, and reused by the extra samples taken at hard edges.
+float gW = 1e-3, gWkm = 1.0; bool gReuse = false;
 vec3 face(vec3 p, int kind) {
   // The cut faces carry a fixed painted texture: lookups into a tiling noise map, the second warped by the first.
   vec2 fp = kind == 2 ? p.xy : p.zy;
-  float r = unwarp(length(p)), km = (1.0 - r) * ${EARTH_KM}.0, w = fwidth(r) * 1.1 + 1e-5;
+  float r = unwarp(length(p)), km = (1.0 - r) * ${EARTH_KM}.0, w = gReuse ? gW : (gW = fwidth(r) * 1.1 + 1e-5);
   vec4 n0 = texture(uNoise, fp * 0.55 + 0.13);
   float n = texture(uNoise, fp * 0.8 + (n0.rg - 0.5) * 0.5).r, fine = texture(uNoise, fp * 6.0).b;
   vec3 c;
@@ -78,40 +80,60 @@ vec3 face(vec3 p, int kind) {
   else if (r < 0.5462) { float s = texture(uNoise, fp * 1.3 + vec2(n0.g, n) * 0.7).g; c = mix(vec3(0.93, 0.36, 0.06), vec3(1.00, 0.70, 0.20), smoothstep(0.25, 0.75, s)); c = mix(c, vec3(1.0, 0.85, 0.45), smoothstep(0.26, 0.19, r) * 0.6); }
   else if (r < 0.8964) { float t = (r - 0.5462) / 0.3502; c = mix(vec3(0.56, 0.18, 0.06), vec3(0.27, 0.085, 0.075), pow(t, 0.7)); c *= 0.75 + 0.6 * n; c += vec3(0.70, 0.26, 0.04) * exp(-(r - 0.5462) * 22.0) * 0.6; }
   else if (r < 0.9356) { c = vec3(0.36, 0.12, 0.10) * (0.8 + 0.5 * n); }
-  else if (r < 0.9945) { c = mix(vec3(0.20, 0.065, 0.085), vec3(0.28, 0.10, 0.09), n) * (0.85 + 0.4 * fine); }
-  else c = mix(vec3(0.46, 0.42, 0.36), vec3(0.62, 0.57, 0.48), fine);
+  else { // upper mantle, then the crust band with an edge resolved from the screen-space width, not a hard test
+    c = mix(vec3(0.20, 0.065, 0.085), vec3(0.28, 0.10, 0.09), n) * (0.85 + 0.4 * fine);
+    c = mix(c, mix(vec3(0.46, 0.42, 0.36), vec3(0.62, 0.57, 0.48), fine), smoothstep(-w, w, r - 0.9945));
+  }
   // Ink at the seismic discontinuities, then a thin warm highlight just inside each one.
   float ink = max(max(ring(r, 0.1917, w), ring(r, 0.5462, w)), max(max(ring(r, 0.8964, w), ring(r, 0.9356, w)), ring(r, 0.9945, w * 0.7)));
   c = mix(c, vec3(0.035, 0.018, 0.022), ink * 0.85);
   // Depth rings every 100 km through the upper 700 km, readable once zoomed in.
-  float tick = abs(fract(km / 100.0 + 0.5) - 0.5) * 100.0 / (fwidth(km) + 1e-4);
-  c += vec3(1.0, 0.8, 0.6) * (1.0 - smoothstep(0.3, 1.1, tick)) * step(km, 760.0) * step(40.0, km) * 0.07 * smoothstep(8.0, 1.5, fwidth(km));
+  float wkm = gReuse ? gWkm : (gWkm = fwidth(km));
+  float tick = abs(fract(km / 100.0 + 0.5) - 0.5) * 100.0 / (wkm + 1e-4);
+  c += vec3(1.0, 0.8, 0.6) * (1.0 - smoothstep(0.3, 1.1, tick)) * step(km, 760.0) * step(40.0, km) * 0.07 * smoothstep(8.0, 1.5, wkm);
   c *= kind == 3 ? 0.55 : 1.0;
   c *= 0.82 + 0.18 * smoothstep(1.0, 0.90, r); // soft falloff into the rim
   return c;
 }
 
-void main() {
-  vec2 ndc = gl_FragCoord.xy / uRes * 2.0 - 1.0;
+// One sample of the picture at a position in pixels. edge is 1 where a hard geometric edge passes within a couple
+// of pixels (the limb, the rim of a cut face, the join of a face with the surface or with the other face).
+vec3 shade(vec2 fc, out float depth, out float edge) {
+  vec2 ndc = fc / uRes * 2.0 - 1.0;
   vec4 f = uInvVP * vec4(ndc, 1.0, 1.0);
   vec3 rd = normalize(f.xyz / f.w - uEye), ro = uEye;
   int kind; float tEnter, tExit;
   float t = hitSolid(ro, rd, kind, tEnter, tExit);
   float b = dot(ro, rd), imp = sqrt(max(dot(ro, ro) - b * b, 0.0)); // impact parameter of the ray
-  vec2 sp = gl_FragCoord.xy / uRes.y;
+  float wpx = uPx * max(t, length(ro) - 1.0); // the size of one pixel in world units at the hit
   vec3 c = mix(vec3(0.020, 0.024, 0.040), vec3(0.036, 0.046, 0.078), smoothstep(1.9, 0.6, imp));
   c += vec3(0.75, 0.85, 1.0) * step(0.9975, hash2(floor(gl_FragCoord.xy / 2.0))) * (0.25 + 0.5 * hash2(floor(gl_FragCoord.xy / 2.0) + 7.0)) * step(1.0, imp);
   c += vec3(0.10, 0.42, 0.60) * exp(-max(imp - 1.0, 0.0) * 26.0) * 0.55 * step(1.0, imp);
-  float depth = 0.9999999;
+  depth = 0.9999999; edge = abs(imp - 1.0) < 3.0 * wpx ? 1.0 : 0.0;
   if (t >= 0.0) {
     vec3 p = ro + rd * t;
     c = kind == 1 ? surface(p, rd, t) : face(p, kind);
     vec4 cp = uVP * vec4(p, 1.0); depth = cp.z / cp.w * 0.5 + 0.5;
+    if (kind == 1) { if (uCut > 0.5 && min(p.z > -0.02 ? abs(p.x) : 9.0, p.x > -0.02 ? abs(p.z) : 9.0) < 4.0 * wpx) edge = 1.0; }
+    else if (1.0 - length(p) < 5.0 * wpx || (kind == 2 ? abs(p.x) : abs(p.z)) < 4.0 * wpx) edge = 1.0;
   }
   if (tEnter >= 0.0 && kind != 1) {
     // Looking in through the removed quadrant: a faint glass shell where the surface used to be.
     vec3 p0 = ro + rd * tEnter; float fres = pow(1.0 - max(dot(p0, -rd), 0.0), 4.0);
     c += vec3(0.10, 0.42, 0.56) * (0.045 + fres * 0.5);
+  }
+  return c;
+}
+
+void main() {
+  float depth, edge, d2, e2;
+  vec3 c = shade(gl_FragCoord.xy, depth, edge);
+  // Hard edges are resolved with four more samples inside the pixel, only where an edge passes.
+  if (edge > 0.5) {
+    gReuse = true;
+    c += shade(gl_FragCoord.xy + vec2(-0.375, -0.125), d2, e2) + shade(gl_FragCoord.xy + vec2(0.125, -0.375), d2, e2)
+       + shade(gl_FragCoord.xy + vec2(0.375, 0.125), d2, e2) + shade(gl_FragCoord.xy + vec2(-0.125, 0.375), d2, e2);
+    c /= 5.0;
   }
   c += (hash2(gl_FragCoord.xy) - 0.5) / 255.0;
   o = vec4(c, 1.0); gl_FragDepth = depth;
