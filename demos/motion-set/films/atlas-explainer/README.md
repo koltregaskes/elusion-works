@@ -39,4 +39,6 @@ and nothing is specific to Linux; it has not been run on macOS.
 
 Counts of records that software extracted from news reports. They measure coverage, not what
 happened; they are not verified, and one happening can be recorded more than once. A line joins
-the capitals of two countries only as a way of drawing the pair; it has no direction.
+one marker point in each of two countries (rule in `data/build_fixture.py`) only as a way of drawing
+the pair; it is a count, not a route, and has no direction. Country codes are the source's; names,
+marker points and coastlines are Natural Earth's.
