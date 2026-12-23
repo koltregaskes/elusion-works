@@ -6,6 +6,7 @@ Units: geometry is authored in millimetres and built in metres.
 import math, os, sys, argparse, random
 
 import bpy, bmesh
+import numpy as np
 from mathutils import Vector, Matrix, Euler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,10 +15,12 @@ sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, HERE)
 import easing as E          # noqa: E402
 import timeline as T        # noqa: E402
+import dof as DOF           # noqa: E402
 
 MM = 0.001
 FONT = os.path.join(ROOT, "assets", "fonts", "BarlowSemiCondensed-Medium.ttf")
 SEED = 20261223
+SCALE_TH = math.pi * 1.22       # where the engraved scales sit round the barrel: up, turned toward camera
 
 
 # ----------------------------------------------------------------------------- geometry
@@ -357,7 +360,7 @@ def glass(name):
     b.inputs["Base Color"].default_value = (1, 1, 1, 1)
     b.inputs["Transmission Weight"].default_value = 1.0
     b.inputs["IOR"].default_value = 1.62
-    b.inputs["Thin Film Thickness"].default_value = 135.0     # nanometres: single-layer coating
+    b.inputs["Thin Film Thickness"].default_value = 310.0     # nanometres: a coating that returns magenta and green
     b.inputs["Thin Film IOR"].default_value = 1.38
     # roughness: clean glass with faint wipe haze
     tc = N(nt, "ShaderNodeTexCoord")
@@ -418,7 +421,7 @@ def build_lens(rig):
     brass_bright = metal("brass_bright", (0.82, 0.52, 0.20), rough=0.12, aniso=0.7, smudge=0.07, seed=2.2)
     blued = metal("blued_steel", (0.045, 0.05, 0.065), rough=0.30, aniso=0.3, smudge=0.05, seed=7.7)
     black = metal("black_anodised", (0.012, 0.012, 0.014), rough=0.46, aniso=0.2, smudge=0.05, seed=9.1)
-    ox = enamel("oxblood", (0.155, 0.008, 0.014), seed=3.3)
+    ox = enamel("oxblood", (0.085, 0.004, 0.009), seed=3.3)
     gl = glass("glass")
     cream = paint("cream_paint", (0.82, 0.74, 0.58), 0.45)
     ink = paint("black_fill", (0.01, 0.01, 0.01), 0.5)
@@ -450,7 +453,7 @@ def build_lens(rig):
     # rear barrel: oxblood, carries the index mark
     p = part("rear_barrel")
     add(lathe("rear_barrel", fillet([(7.2, 22), (7.2, 28.6), (9.0, 30.4), (21.8, 30.4), (21.8, 22)], 0.35), parent=p), ox)
-    text_on_barrel("index_mark", "|", 3.2, 30.4, 18.4, math.pi / 2, p, cream)
+    text_on_barrel("index_mark", "|", 3.2, 30.4, 18.4, SCALE_TH, p, cream)
 
     # aperture ring: brass, scalloped grip, black-filled stops
     p = part("aperture_ring")
@@ -463,13 +466,13 @@ def build_lens(rig):
               segs=720, parent=p, radial=scallop), brass)
     stops = ["1.4", "2", "2.8", "4", "5.6", "8", "11", "16"]
     for i, s in enumerate(stops):
-        text_on_barrel("stop_" + s, s, 2.5, 31.6, 23.15, math.pi / 2 + (i - 1.0) * 0.2, p, ink, flip=False)
+        text_on_barrel("stop_" + s, s, 2.5, 31.6, 23.15, SCALE_TH + (i - 1.0) * 0.2, p, ink, flip=False)
 
     # mid barrel: oxblood, depth-of-field scale
     p = part("mid_barrel")
     add(lathe("mid_barrel", fillet([(31.0, 22), (31.0, 31.0), (39.8, 31.0), (39.8, 22)], 0.3), parent=p), ox)
     for i, s in enumerate(["16", "8", "4", "|", "4", "8", "16"]):
-        text_on_barrel("dof_%d" % i, s, 2.2 if s != "|" else 4.0, 31.0, 33.6 if s != "|" else 33.2, math.pi / 2 + (i - 3) * 0.13, p, cream)
+        text_on_barrel("dof_%d" % i, s, 2.2 if s != "|" else 4.0, 31.0, 33.6 if s != "|" else 33.2, SCALE_TH + (i - 3) * 0.13, p, cream)
 
     # iris: nine blued blades on a carrier
     p = part("iris")
@@ -507,17 +510,17 @@ def build_lens(rig):
     p = part("front_barrel")
     add(lathe("front_barrel", fillet([(58.0, 22), (58.0, 31.6), (66.0, 31.6), (69.6, 30.2), (69.6, 22)], 0.35), parent=p), ox)
     for i, s in enumerate(["0.45", "0.6", "0.8", "1", "1.5", "3", "\u221e"]):
-        text_on_barrel("dist_%d" % i, s, 2.5, 31.6, 60.2, math.pi / 2 + (i - 3) * 0.21, p, cream)
-    text_on_barrel("dist_unit", "m", 1.9, 31.6, 63.6, math.pi / 2 - 0.8, p, cream)
+        text_on_barrel("dist_%d" % i, s, 2.5, 31.6, 60.2, SCALE_TH + (i - 3) * 0.21, p, cream)
+    text_on_barrel("dist_unit", "m", 1.9, 31.6, 63.6, SCALE_TH - 0.8, p, cream)
 
     # front group: element, black name ring with brass-filled lettering
     p = part("front_glass")
     add(glass_element("front_glass", 66.2, 21.4, 46.0, 95.0, 2.4, parent=p), gl)
     add(glass_element("second_glass", 56.0, 19.0, 70.0, 34.0, 2.0, parent=p), gl)
     add(lathe("name_ring", fillet([(64.0, 21.2), (64.0, 29.6), (70.9, 29.6), (71.5, 28.9), (71.5, 21.2)], 0.12), parent=p), black)
-    text_on_face("name_text", "AXY LUSION", 2.3, 23.9, 71.52, math.pi / 2 + 0.52, p, brass_fill, spacing=1.35)
-    text_on_face("spec_text", "1:1.4  f=50mm", 1.9, 24.1, 71.52, -math.pi / 2 + 0.55, p, cream, spacing=1.2)
-    text_on_face("serial_text", "No 000127", 1.5, 24.3, 71.52, math.pi + 0.28, p, cream, spacing=1.25)
+    text_on_face("name_text", "AXY LUSION", 2.4, 23.8, 71.52, math.pi, p, brass_fill, spacing=1.4)
+    text_on_face("spec_text", "1:1.4  f=50mm", 1.9, 24.1, 71.52, 0.0, p, cream, spacing=1.2)
+    text_on_face("serial_text", "No 000127", 1.5, 24.3, 71.52, -math.pi / 2, p, cream, spacing=1.25)
 
     # front rim: thin polished brass filter ring with a fine thread inside
     p = part("front_rim")
@@ -651,10 +654,10 @@ def shot_state(frame):
         lights["key_loc"] = Vector((kx, -0.10, 0.30))
         lights["key_aim"] = Vector((kx * 0.55 + 0.02, 0.0, 0.0))
         lights["key_gain"] = 1.5
-        lights["rim_gain"] = 1.1
-        lights["fill_gain"] = 1.6
-        lights["top_gain"] = 3.0
-        lights["front_gain"] = 1.6
+        lights["rim_gain"] = 1.3
+        lights["fill_gain"] = 2.2
+        lights["top_gain"] = 1.3
+        lights["front_gain"] = 2.0
     else:
         d = E.ease("drift", u)
         cam["loc"] = Vector((0.045 + 0.05 * d, -0.42, 0.10))
@@ -733,7 +736,7 @@ def build_scene(quality):
     # kicker: small warm square far back for a second, smaller reflection in the brass
     L["kick"] = panel("kicker", 0.022, 0.34, softbox_mat("kick_mat", 40.0, (1.0, 0.72, 0.45), edge=0.3))
     # front: tall softbox camera-left, the window that the front element mirrors
-    L["front"] = panel("front_box", 0.34, 0.50, softbox_mat("front_mat", 9.0, (1.0, 0.96, 0.9), edge=0.22))
+    L["front"] = panel("front_box", 0.16, 0.56, softbox_mat("front_mat", 14.0, (1.0, 0.96, 0.9), edge=0.18))
 
     cam_data = bpy.data.cameras.new("cam")
     cam = bpy.data.objects.new("cam", cam_data); sc.collection.objects.link(cam); sc.camera = cam
@@ -754,9 +757,10 @@ def build_scene(quality):
     cy = sc.cycles
     pick_device(sc)
     final = quality == "final"
-    # final sample count was chosen by test: 64 with a 0.015 noise threshold is the lowest setting at
-    # which the dark, out-of-focus areas of the macro shot come out clean after denoising
-    cy.samples = 64 if final else 48
+    # the picture is rendered sharp and the lens blur is built afterwards from depth (lib/dof.py).
+    # A sharp frame converges quickly: 32 samples with a 0.015 noise threshold is clean after denoising.
+    # Rendering the blur in camera needed far more samples and still left blotches in dark soft areas.
+    cy.samples = 32 if final else 16
     cy.use_adaptive_sampling = True
     cy.adaptive_threshold = 0.015 if final else 0.05
     cy.adaptive_min_samples = 24 if final else 12
@@ -877,14 +881,85 @@ def main():
     if a.save_blend:
         bpy.ops.wm.save_as_mainfile(filepath=a.save_blend)
     os.makedirs(a.out, exist_ok=True)
+    exr_dir = os.path.join(a.out, "linear"); os.makedirs(exr_dir, exist_ok=True)
+    depth_mat = depth_material()
     for f in range(f0, f1 + 1, a.step):
         target = os.path.join(a.out, "f%04d.png" % f)
         if os.path.exists(target):
             continue
         sc.frame_set(f)
-        sc.render.filepath = target
-        bpy.ops.render.render(write_still=True)
+        beauty = os.path.join(exr_dir, "b%04d.exr" % f)
+        zfile = os.path.join(exr_dir, "z%04d.exr" % f)
+        cam.data.dof.use_dof = False                     # sharp render; lens blur is built from depth afterwards
+        if not os.path.exists(beauty):
+            render_exr(sc, beauty)
+        render_depth(sc, depth_mat, zfile)
+        rgb = load_exr(beauty)[..., :3]
+        z = load_exr(zfile)[..., 0]
+        os.remove(zfile)
+        focus_dist = (focus.matrix_world.translation - cam.matrix_world.translation).dot(
+            (cam.matrix_world.to_quaternion() @ Vector((0, 0, -1))))
+        out = DOF.lens_blur(rgb, z, focus_dist, cam.data.dof.aperture_fstop, cam.data.lens * MM, cam.data.sensor_width * MM,
+                            max_radius=110.0 * sc.render.resolution_percentage / 100.0)
+        save_view(sc, out, target)
         print("RENDERED", f, flush=True)
+
+
+def depth_material():
+    m, nt, b, out = new_mat("depth_override")
+    nt.nodes.remove(b)
+    cd = N(nt, "ShaderNodeCameraData")
+    em = N(nt, "ShaderNodeEmission")
+    nt.links.new(cd.outputs["View Z Depth"], em.inputs["Strength"])
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def render_exr(sc, path):
+    im = sc.render.image_settings
+    im.file_format = "OPEN_EXR"; im.color_depth = "32"; im.exr_codec = "ZIP"; im.color_mode = "RGB"
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+def render_depth(sc, mat, path):
+    """One unfiltered sample per pixel with every surface emitting its own distance from the camera."""
+    cy = sc.cycles; vl = bpy.context.view_layer
+    keep = (cy.samples, cy.use_adaptive_sampling, cy.use_denoising, sc.render.use_motion_blur, cy.pixel_filter_type, cy.filter_width)
+    world_strength = sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value
+    cy.samples = 1; cy.use_adaptive_sampling = False; cy.use_denoising = False
+    sc.render.use_motion_blur = False; cy.pixel_filter_type = "BOX"; cy.filter_width = 0.01
+    sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.0
+    vl.material_override = mat
+    hidden = [o for o in bpy.data.objects if o.type == "MESH" and not o.visible_camera]
+    try:
+        render_exr(sc, path)
+    finally:
+        vl.material_override = None
+        sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = world_strength
+        (cy.samples, cy.use_adaptive_sampling, cy.use_denoising, sc.render.use_motion_blur, cy.pixel_filter_type, cy.filter_width) = keep
+
+
+def load_exr(path):
+    img = bpy.data.images.load(path, check_existing=False)
+    w, h = img.size
+    arr = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(arr)
+    bpy.data.images.remove(img)
+    return arr.reshape(h, w, 4)[::-1]
+
+
+def save_view(sc, rgb, path):
+    """Write a scene-linear image through the scene's view transform (AgX) as a 16-bit PNG."""
+    h, w, _ = rgb.shape
+    img = bpy.data.images.new("finish", w, h, alpha=False, float_buffer=True)
+    img.colorspace_settings.name = "Linear Rec.709"
+    buf = np.ones((h, w, 4), np.float32); buf[..., :3] = rgb[::-1]
+    img.pixels.foreach_set(buf.ravel())
+    im = sc.render.image_settings
+    im.file_format = "PNG"; im.color_depth = "16"; im.color_mode = "RGB"; im.compression = 15
+    img.save_render(path, scene=sc)
+    bpy.data.images.remove(img)
 
 
 if __name__ == "__main__":
