@@ -171,8 +171,9 @@ class Page:
 
     # -- pen
     def line(self, pts, w, col, k, u=None, cyc=None, wob=1.0, taper=(0.72, 0.58), over=(0.0, 0.0), boil=None,
-             alpha=1.0, closed=False):
-        """Ink one stroke through pts (N,2).
+             alpha=1.0, closed=False, lift=0.0, press=0.14):
+        """Ink one stroke through pts (N,2). lift: share of the stroke where the pen leaves the paper
+        (anchored to the object, so the gaps travel with it); press: how much the pressure varies.
         u: object parameter per point (0..1 along the whole edge) so wobble sticks to the object when
         the edge is clipped or the camera moves; cyc: wobble cycles along the whole edge."""
         pts = np.asarray(pts, np.float64)
@@ -212,23 +213,43 @@ class Page:
             d *= 0.35 + 0.65 * e
         x = x - ty * d; y = y + tx * d
         # width: breathes along the line and lifts at the true ends of the edge
-        ww = w * (0.93 + 0.14 * vnoise(uu * cyc * 0.8 + 4.4, k + 29) + 0.03 * vnoise(uu * 3.0, k * 3 + b))
+        ww = w * (1.0 - press / 2 + press * vnoise(uu * cyc * 0.8 + 4.4, k + 29) + 0.03 * vnoise(uu * 3.0, k * 3 + b))
         if not closed:
             tl = np.clip(8.0 / max(Lfull, 1e-6), 0.02, 0.5)   # taper length as a fraction of the edge
             a0 = np.clip(uu / tl, 0, 1); a1 = np.clip((1 - uu) / tl, 0, 1)
             ww = ww * (taper[0] + (1 - taper[0]) * a0 ** 0.7) * (taper[1] + (1 - taper[1]) * a1 ** 0.7)
-        ww = np.maximum(ww, MIN_W)
-        STATS["min_w"] = min(STATS["min_w"], float(ww.min())); STATS["strokes"] += 1
-        hx = -ty * ww / 2; hy = tx * ww / 2
-        left = np.stack([x + hx, y + hy], 1); right = np.stack([x - hx, y - hy], 1)
-        poly = np.concatenate([left, right[::-1]])
-        p = skia.Path()
-        p.addPoly([skia.Point(float(a), float(c)) for a, c in poly], True)
-        p.setFillType(skia.PathFillType.kWinding)
-        if not closed:
-            p.addCircle(float(x[0]), float(y[0]), float(ww[0] / 2))
-            p.addCircle(float(x[-1]), float(y[-1]), float(ww[-1] / 2))
-        self.c.drawPath(p, skia.Paint(AntiAlias=True, Color4f=sk(col, alpha)))
+        runs = [(0, n)]
+        if lift > 0 and not closed and n >= 8:
+            up = vnoise(uu * cyc * 0.55 + 7.7, k + 53) > 1.0 - 1.15 * lift       # where the pen is off the paper
+            up[:2] = False; up[-2:] = False                                       # corners stay joined
+            runs = []; i0 = None
+            for i in range(n):
+                if not up[i] and i0 is None:
+                    i0 = i
+                if (up[i] or i == n - 1) and i0 is not None:
+                    i1 = i if up[i] else n
+                    if i1 - i0 >= 3:
+                        runs.append((i0, i1))
+                    i0 = None
+        paint = skia.Paint(AntiAlias=True, Color4f=sk(col, alpha))
+        for i0, i1 in runs:
+            wr = ww[i0:i1].copy()
+            if (i0, i1) != (0, n):                              # the pen lands and leaves lightly
+                m = len(wr); ramp = np.minimum(np.arange(m), np.arange(m)[::-1]) / 2.0
+                wr *= np.clip(0.55 + 0.45 * ramp, 0, 1)
+            wr = np.maximum(wr, MIN_W)
+            STATS["min_w"] = min(STATS["min_w"], float(wr.min())); STATS["strokes"] += 1
+            xr, yr = x[i0:i1], y[i0:i1]
+            hx = -ty[i0:i1] * wr / 2; hy = tx[i0:i1] * wr / 2
+            left = np.stack([xr + hx, yr + hy], 1); right = np.stack([xr - hx, yr - hy], 1)
+            poly = np.concatenate([left, right[::-1]])
+            p = skia.Path()
+            p.addPoly([skia.Point(float(a), float(c)) for a, c in poly], True)
+            p.setFillType(skia.PathFillType.kWinding)
+            if not closed:
+                p.addCircle(float(xr[0]), float(yr[0]), float(wr[0] / 2))
+                p.addCircle(float(xr[-1]), float(yr[-1]), float(wr[-1] / 2))
+            self.c.drawPath(p, paint)
 
     def dot(self, x, y, r, col, k=0):
         """A stipple dot: never smaller than the minimum line weight."""
@@ -305,7 +326,7 @@ class Style:
     """Palette and pen rules for one panel. mats: name -> [lit, half, shade] colours.
     Depth is shown by hue and value shift towards `haze`, never by blur."""
 
-    def __init__(self, mats, ink, haze, light, fog_d=900.0, fog_max=0.85, w_sil=3.3, w_form=2.2, w_det=1.6,
+    def __init__(self, mats, ink, haze, light, fog_d=900.0, fog_max=0.85, w_sil=4.1, w_form=2.1, w_det=1.5,
                  ref_z=120.0, line_fog=0.8):
         self.mats = {k: [rgb(c) if isinstance(c, str) else c for c in v] for k, v in mats.items()}
         self.ink = rgb(ink); self.haze = rgb(haze)
@@ -375,10 +396,15 @@ def draw_solid(page, cam, s, st, lines=True, fills=True):
         zc = float(Cc[fi][2])
         fillcol = st.fill(nomat.get(fi, s.mat), s.n[fi], max(zc, cam.near), tones.get(fi))
         if fills:
-            page.fill(cam.proj(pc), fillcol)
-            for d in s.decals:
-                if d[0] == fi:
+            P2 = cam.proj(pc)
+            page.fill(P2, fillcol)
+            mine = [d for d in s.decals if d[0] == fi]
+            if mine:                                # what is drawn on a face stays on that face
+                clip = skia.Path(); clip.addPoly([skia.Point(float(x), float(y)) for x, y in P2], True)
+                page.c.save(); page.c.clipPath(clip, skia.ClipOp.kIntersect, True)
+                for d in mine:
                     draw_decal(page, cam, s, st, d, fillcol, fi)
+                page.c.restore()
         if not lines or fi in noline:
             continue
         touched = {}
@@ -413,8 +439,10 @@ def draw_solid(page, cam, s, st, lines=True, fills=True):
             if cls == "sil":
                 vk = max(vk, 0.5)
             col = mix(fillcol, col, vk)
+            lit = tones.get(fi, st.tone(s.n[fi])) == 0
             page.line(p2, w, col, key(s.name, e[0], e[1]), u=[t0, t1],
-                      cyc=max(1.0, wl / s.tags.get("wob_unit", 9.0)), over=(1.6, 1.6))
+                      cyc=max(1.0, wl / s.tags.get("wob_unit", 9.0)), over=(1.6, 1.6),
+                      lift=0.0 if cls == "sil" else (0.42 if lit else 0.14), press=0.14 if cls == "sil" else 0.34)
         for (ci, cls), js in touched.items():
             ch = chains[ci]
             P3 = s.v[ch]
@@ -466,7 +494,7 @@ def draw_decal(page, cam, s, st, d, fillcol, fi):
             w, col = st.pen(d[3], z)
             vis_k = min(1.0, (ln[i] - 2.5) / 7.0)    # short marks sink into the flat instead of popping
             col = mix(fillcol, col, vis_k * (d[5] if len(d) > 5 else 1.0))
-            page.line(np.array([a2[i], b2[i]]), w, col, base + i * 7919, cyc=max(1.0, ln[i] / 60.0), taper=(0.6, 0.45))
+            page.line(np.array([a2[i], b2[i]]), w, col, base + i * 7919, cyc=max(1.0, ln[i] / 60.0), taper=(0.6, 0.45), press=0.36)
     elif kind == "dots":                            # (fi, 'dots', array (N,3), radius in metres, id)
         P = cam.to_cam(d[2])
         ok = P[:, 2] > cam.near
@@ -489,7 +517,7 @@ def draw_scene(page, cam, solids, st):
 
 
 # ---------------------------------------------------------------- marks on faces (built once, in the world)
-def hatch(p0, eu, ev, su, sv, spacing, length, k, angle=0.0, drop=0.25, jitter=0.35, inside=None):
+def hatch(p0, eu, ev, su, sv, spacing, length, k, angle=0.0, drop=0.25, jitter=0.35, inside=None, density=None):
     """Short parallel pen marks on a planar patch p0 + a*eu + b*ev, a in 0..su, b in 0..sv.
     Returns (N,2,3) segments in world space. inside(a,b)->bool masks the patch."""
     eu = np.asarray(eu, float); ev = np.asarray(ev, float); p0 = np.asarray(p0, float)
@@ -515,7 +543,10 @@ def hatch(p0, eu, ev, su, sv, spacing, length, k, angle=0.0, drop=0.25, jitter=0
                 continue
             if inside is not None and not (inside(a0, b0) and inside(a1, b1)):
                 continue
-            segs.append((p0 + a0 * eu + b0 * ev, p0 + a1 * eu + b1 * ev))
+            A = p0 + a0 * eu + b0 * ev; B = p0 + a1 * eu + b1 * ev
+            if density is not None and rnd(k, 17000 + i) > density(0.5 * (A + B)):   # tone: marks gather where it is dark
+                continue
+            segs.append((A, B))
     return np.array(segs) if segs else np.zeros((0, 2, 3))
 
 

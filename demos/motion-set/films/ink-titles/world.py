@@ -39,24 +39,42 @@ def buttress(i):
     T = dict(wob_unit=14.0, bay=i)
     p = frustum("but%d" % i, x, -6.0, BUT_TOP, but_w(-6), but_w(BUT_TOP), WALL_Z, but_z(-6), WALL_Z, but_z(BUT_TOP), mat="stone", tags=dict(T, rank=2.0))
     k = key("but", i)
-    # the right flank is in shade: long falling hatch
-    ink.add_hatch(p, 4, 5.0, 24.0, k + 1, angle=math.radians(80), drop=0.35)
-    ink.add_hatch(p, 4, 2.8, 12.0, k + 2, angle=math.radians(80), drop=0.2, band=(230, 320))
-    # front: a few course lines, weathering under the cap, a tall slot in spot black and small windows
-    ink.add_hatch(p, 1, 26.0, 15.0, k + 3, angle=0.0, drop=0.6, strength=0.75)
-    ink.add_hatch(p, 1, 3.2, 8.0, k + 4, angle=math.radians(83), drop=0.3, band=(270, 320))
+    # the right flank is in shade. Hatching builds the tone: packed at the corner where the light
+    # stops, running down the plane, thinning towards the wall; a second, sparser family follows the courses.
+    front = lambda P: but_z(min(P[1], BUT_TOP)) - P[2]
+    ink.add_hatch(p, 4, 1.7, 15.0, k + 1, angle=math.radians(82), drop=0.1, density=lambda P: 0.95 * math.exp(-front(P) / 6.5) + 0.05)
+    ink.add_hatch(p, 4, 7.0, 9.0, k + 2, angle=0.0, drop=0.3, strength=0.8, density=lambda P: 0.5 * math.exp(-front(P) / 14.0))
+    # front, in the light: almost bare. A few course lines, and stipple gathering under each belt and at the foot.
+    ink.add_hatch(p, 1, 26.0, 15.0, k + 3, angle=0.0, drop=0.7, strength=0.7)
+    f0, eu, ev, su, sv, inside = ink.face_frame(p, 1)
+    def grime(a, b):
+        y = b - 6.0
+        g = max(math.exp(-max(100.0 - y, 0) / 7.0) if y < 100 else 0.0, math.exp(-max(240.0 - y, 0) / 6.0) if y < 240 else 0.0, math.exp(-(y + 6) / 9.0))
+        return g if inside(a, b) else 0.0
+    dots = ink.stipple(f0, eu, ev, su, sv, 150, k + 4, density=grime)
+    if len(dots):
+        p.decals.append((1, "dots", dots, 0.26, k + 4))
     wm = but_w(-6) / 2
     ink.add_poly(p, 1, [(wm - 2.2, 112), (wm + 2.2, 112), (wm + 2.2, 226), (wm, 233), (wm - 2.2, 226)], SPOT, outline="det", did=1)
-    wi = 0
-    for row, yy in enumerate(np.arange(40.0, 100.0, 9.0)):
-        for col in (-2, -1, 1, 2):
+    wi = 0                                          # every pier has its own pattern of windows
+    rows = 3 + int(rnd(k + 70, 1) * 5); cols = (-2, -1, 1, 2) if rnd(k + 70, 2) < 0.6 else ((-1, 1) if rnd(k + 70, 3) < 0.6 else (-2, -1, 0, 1, 2))
+    plit = 0.08 + 0.32 * rnd(k + 70, 4)
+    for row in range(rows):
+        yy = 40.0 + 9.0 * row + (9.0 if rows < 5 else 0.0)
+        for col in cols:
             wi += 1
-            lit = rnd(k + 77, wi) < 0.22
+            if rnd(k + 78, wi) < 0.12:
+                continue
+            lit = rnd(k + 77, wi) < plit
             a = wm + col * 5.2
             ink.add_poly(p, 1, [(a - 0.9, yy), (a + 0.9, yy), (a + 0.9, yy + 4.2), (a - 0.9, yy + 4.2)], LAMP if lit else SPOT, did=10 + wi)
+    if rnd(k + 90, 1) < 0.13:                       # now and then a pier has been rebuilt in another stone
+        p.mat = "stone2"
     out.append(p)
     # belts that give the eye something to count
     for j, (y, g) in enumerate([(100.0, 3.0), (240.0, 2.2)]):
+        if j == 1 and rnd(k + 91, 1) < 0.14:        # a coping lost and never replaced
+            continue
         w = but_w(y) + 2 * g
         b = box("belt%d_%d" % (i, j), (x - w / 2, y, WALL_Z), (x + w / 2, y + 4.0, but_z(y) + g), mat="stone", tags=dict(T, rank=2.2))
         out.append(b)
@@ -104,15 +122,36 @@ def arch_wall(i):
     ink.add_poly(s, 0, shadow_on_wall(i, xa), ("stone", 2), did=1)
     dz = HALF + 5.0 - WALL_Z
     ink.add_poly(s, 0, [(0, DECK + 6), (BAY, DECK + 6), (BAY, DECK + 6 - LIGHT[1] / LIGHT[2] * dz), (0, DECK + 6 - LIGHT[1] / LIGHT[2] * dz)], ("stone", 2), did=2)
-    # voussoirs round the arch
+    # the shadow's edge is feathered into the light with strokes that run along it
+    sp = shadow_on_wall(i, xa); half = len(sp) // 2
+    proj = sorted([(y, x) for x, y in sp[half:]])
+    py = np.array([q[0] for q in proj]); px = np.array([q[1] for q in proj])
+    slope = math.atan2(py[-1] - py[0], px[-1] - px[0] + 1e-9)
+    def feather(P):
+        if P[1] < py[0] or P[1] > py[-1] - 4:
+            return 0.0
+        d = (P[0] - xa) - float(np.interp(P[1], py, px))
+        return 0.9 * math.exp(-d / 5.0) if 0.0 <= d < 26 else 0.0
+    ink.add_hatch(s, 0, 2.3, 11.0, k + 6, angle=slope, drop=0.05, density=feather)
+    # voussoirs: drawn where the mason's joints still show, never the same on two arches
+    mode = rnd(k + 9, 1)
+    j0, j1 = (1, n) if mode < 0.3 else ((0, 0) if mode > 0.82 else sorted((int(1 + rnd(k + 9, 2) * n), int(1 + rnd(k + 9, 3) * n))))
     segs = []
     for j in range(1, n, 2):
+        if not (j0 <= j <= j1) or rnd(k + 9, 10 + j) < 0.25:
+            continue
         a = math.pi * j / n
         x0, y0 = xm - R * math.cos(a), ys + rise * R * math.sin(a)
-        L = 6.0 + 4.0 * rnd(k, j)
+        L = 4.0 + 7.0 * rnd(k, j)
         nx, ny = -math.cos(a) * rise, math.sin(a); m = math.hypot(nx, ny); nx /= m; ny /= m
         segs.append(((x0 - xa + 0.6 * nx, y0 + 6 + 0.6 * ny), (x0 - xa + L * nx, y0 + 6 + L * ny)))
-    ink.add_lines(s, 0, segs, did=k)
+    if segs:
+        ink.add_lines(s, 0, segs, did=k)
+    # a stain run from the arcade sill on some bays
+    for q in range(2):
+        if rnd(k + 11, q) < 0.22:
+            a0 = 12.0 + rnd(k + 12, q) * (BAY - 24.0); L = 40.0 + 70.0 * rnd(k + 13, q); wd = 1.2 + 1.6 * rnd(k + 14, q)
+            ink.add_poly(s, 0, [(a0 - wd, 264.0), (a0 + wd, 264.0), (a0 + 0.5 * wd, 264.0 - 0.6 * L), (a0 + 0.2, 264.0 - L)], ("stone", 2), did=60 + q)
     # blind arcade: a row of small dark niches under the deck, a few of them lit
     wi = 0
     for a in np.arange(9.0, BAY - 6.0, 6.0):
@@ -123,11 +162,11 @@ def arch_wall(i):
         lit = rnd(k + 5, wi) < 0.16
         ink.add_poly(s, 0, [(a - 1.3, y0), (a + 1.3, y0), (a + 1.3, y0 + 7.5), (a, y0 + 9.2), (a - 1.3, y0 + 7.5)], LAMP if lit else SPOT, did=20 + wi)
     ink.add_lines(s, 0, [((2, 258 + 6), (BAY - 2, 258 + 6)), ((2, 276 + 6), (BAY - 2, 276 + 6))], cls="det", did=k + 3)
-    # weathering: streaks falling from the arcade sill and course marks
-    ink.add_hatch(s, 0, 4.2, 10.0, k + 2, angle=math.radians(86), drop=0.45, band=(238, 262), strength=0.85)
-    ink.add_hatch(s, 0, 30.0, 16.0, k + 4, angle=0.0, drop=0.55, strength=0.7, band=(0, 250))
+    # course marks, sparse
+    ink.add_hatch(s, 0, 30.0, 16.0, k + 4, angle=0.0, drop=0.6, strength=0.65, band=(0, 250))
     for fi in range(2 + 3, 2 + 3 + n):              # the soffit of the arch is deep in shade
         s.tags.setdefault("face_tone", {})[fi] = 2
+        s.tags.setdefault("face_mat", {})[fi] = "black"    # spotted black: the inside of every arch
     return [s]
 
 
@@ -175,6 +214,7 @@ def deck(i):
             bm.decals.append((2, "lines", np.array([[(px, y2 - 1.8, 0.0), (px, y2 - 4.1, 0.0)]]), "det", key("lc", i, j), 1.0))
     # sunlight on the floor: it comes in under the roof edge and between the posts
     fl.tags["face_tone"] = {3: 2}
+    fl.tags["face_mat"] = {2: "black"}                    # spotted black under the deck
     rf.tags.setdefault("face_tone", {})[2] = 2
     zc = (HALF + 7) - GAL_H * LIGHT[2] / LIGHT[1]
     sh = (HALF - zc) * (-LIGHT[0] / LIGHT[2])

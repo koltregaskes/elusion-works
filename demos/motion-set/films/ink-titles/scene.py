@@ -20,7 +20,7 @@ CREAM = ink.rgb("#f6e7c4")
 NIGHT = ink.rgb("#15123c")           # the page, and the top of the sky: the same colour
 SPOT = ink.rgb("#0b0a1a")
 SEA = [ink.rgb(c) for c in ("#131a4d", "#3b2468", "#8a2f6e")]
-MATS = dict(stone=["#f0703c", "#8c2a62", "#2c1d56"], lamp=["#ffd66b"] * 3, refl=["#5a2a66", "#2b1f5c", "#0f1338"])
+MATS = dict(stone=["#f0703c", "#8c2a62", "#2c1d56"], stone2=["#f29a5c", "#a23a5e", "#33205a"], black=["#0b0a1a"] * 3, lamp=["#ffd66b"] * 3, refl=["#5a2a66", "#2b1f5c", "#0f1338"])
 WALK_Z = 19.0
 WALK_X0 = 60.0
 SPEED = 0.8 / (T.STEP / T.FPS)       # metres a second: 0.8 m a step
