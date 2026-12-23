@@ -87,6 +87,27 @@ def main():
         bad = sorted({s for s in seen if not ok(s)})
         res["strings"] = dict(ok=not bad, seen=len(seen), not_in_content_file=bad[:20])
 
+    if "--frames" in sys.argv:
+        # handover: the click frame changes no more than the press itself, and the frame where the lit door
+        # takes over from the page changes no more than 1.5 times the frames either side of it
+        import numpy as np
+        from PIL import Image
+        import layout as L
+        d = sys.argv[sys.argv.index("--frames") + 1]
+        r = L.TILES["brief"]
+        def tile(f):
+            a = np.asarray(Image.open(os.path.join(d, "f%04d.png" % f))).astype(float)
+            a = a / 257 if a.max() > 255 else a
+            k = a.shape[1] / L.W
+            return a[int((r["y"] + 2) * k):int((r["y"] + r["h"] - 2) * k), int((r["x"] + 2) * k):int((r["x"] + r["w"] - 2) * k)]
+        def step(f):
+            return float(np.abs(tile(f) - tile(f + 1)).mean())
+        h = T.HANDOVER
+        click, press = step(T.CLICK - 1), max(step(f) for f in range(T.CLICK, T.CLICK + 4))
+        swap, near = step(h), max(step(h + 1), step(h + 2))
+        res["handover"] = dict(ok=click <= press and swap <= 1.5 * near, click_step=round(click, 3), largest_press_step=round(press, 3),
+                               swap_step=round(swap, 3), largest_step_after=round(near, 3), unit="mean change inside the tile, 8-bit levels")
+
     print(json.dumps(res, indent=1))
     sys.exit(0 if all(v["ok"] for v in res.values()) else 1)
 

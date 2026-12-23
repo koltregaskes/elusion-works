@@ -111,6 +111,8 @@ def tiles_state(t):
         a = E.seg(t, s0, s0 + T.TILE_FADE, "arrive") if t >= s0 else 0.0
         y = 18.0 * (1.0 - E.spring("tile-in", t, s0)) if t >= s0 else 18.0
         d = dict(a=r3(a), y=r3(y), hover=r3(clamp(hover_amount(name, t))))
+        if name == "brief" and t >= T.CLICK:
+            d["press"] = round(press_amount(t), 5)
         out[name] = d
     return out
 
@@ -152,7 +154,7 @@ def panel_state(t):
 
 
 def state(t):
-    mode = "3d" if t >= T.CLICK else "2d"
+    mode = "3d" if t > T.HANDOVER else "2d"      # the page itself stays on screen until the door moves
     st = dict(t=r3(t), mode=mode, ui=ui_state(t), tiles=tiles_state(t), cursor=cursor_state(t))
     if mode == "3d":
         cam = cam_pos(t)

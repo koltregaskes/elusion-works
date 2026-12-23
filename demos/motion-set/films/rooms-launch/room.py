@@ -246,7 +246,7 @@ def build(door_rect, door_png, panel_png, quality="preview", res=(1920, 1080), s
     cy.max_bounces = 8; cy.diffuse_bounces = 4; cy.glossy_bounces = 3; cy.transmission_bounces = 2
     cy.caustics_reflective = False; cy.caustics_refractive = False
     cy.sample_clamp_indirect = 6.0
-    cy.pixel_filter_type = "BLACKMAN_HARRIS"; cy.filter_width = 1.5
+    cy.pixel_filter_type = "BLACKMAN_HARRIS"; cy.filter_width = float(os.environ.get("ROOMS_FILTER", "1.5"))
     cy.seed = 7
     sc.render.threads_mode = "AUTO"
     sc.render.resolution_x, sc.render.resolution_y = res
@@ -293,7 +293,7 @@ def build(door_rect, door_png, panel_png, quality="preview", res=(1920, 1080), s
 
     # room shell: a reading room of now. Dark mineral plaster, oak floor; colour comes from light and material.
     m_wall = pbr("plaster", "painted_plaster_wall", 0.55, tint=(0.105, 0.105, 0.11), gain=1.2, rough_mul=0.9, rough_add=0.05, normal=0.9, sat=0.0)
-    m_floor = pbr("parquet", "herringbone_parquet", 0.62, gain=0.55, rough_mul=0.75, rough_add=0.02, normal=0.7, sat=0.75)
+    m_floor = pbr("parquet", "herringbone_parquet", 0.62, gain=0.7, rough_mul=0.6, rough_add=0.02, normal=0.7, sat=0.75)
     m_ceil = pbr("ceiling", "painted_plaster_wall", 0.5, tint=(0.08, 0.08, 0.083), gain=0.9, normal=0.5, sat=0.0)
     quad("floor", [(RX0, 0.0, floor), (RX1, 0.0, floor), (RX1, RY1, floor), (RX0, RY1, floor)], m_floor)
     quad("ceil", [(RX0, RY0, CEIL), (RX0, RY1, CEIL), (RX1, RY1, CEIL), (RX1, RY0, CEIL)], m_ceil)
@@ -382,9 +382,7 @@ def build(door_rect, door_png, panel_png, quality="preview", res=(1920, 1080), s
     import_model("ceramic_vase_03", (cx - 1.08, RY1 - 0.26, cab_top), 0.4)
     import_model("office_notepads", (cx + 0.92, RY1 - 0.27, cab_top), math.radians(-6), 0.55)
     import_model("potted_plant_02", (cx - 2.02, RY1 - 0.55, floor), 1.1, 1.0)
-    # a plain dark wool rug
-    m_rug = pbr("rug", "wool_boucle", 0.35, tint=(0.085, 0.08, 0.078), gain=1.0, rough_mul=1.0, normal=0.6, sat=0.0)
-    box("rug", (cx - 1.7, 1.5, floor), (cx + 1.7, 4.9, floor + 0.012), m_rug, 0.004)
+    # no rug: the oak floor carries the lamp's pool and the panel's reflection to the threshold
 
     # the one warm source: a slim standing light of our own, a lit vertical bar on a steel foot, right of the panel
     lx, ly = cx + 1.86, RY1 - 0.22
@@ -600,6 +598,11 @@ def _use_lightmap(m, img, matte=False):
     m["lm_done"] = True
 
 
+def face_gain(door_deg):
+    """A lit screen seen off its axis: full strength square on, a little under half at the door's rest angle."""
+    return 1.0 - 0.55 * min(1.0, max(0.0, door_deg / 96.0)) ** 1.4
+
+
 def _apply(S, cam, door_deg, door_scale):
     S["cam"].location = cam
     S["pivot"].rotation_euler = (0, 0, math.radians(door_deg))
@@ -611,6 +614,7 @@ def _apply(S, cam, door_deg, door_scale):
 
 def set_state(S, cam, door_deg, panel_png=None, door_png=None, door_scale=1.0):
     _apply(S, cam, door_deg, door_scale)
+    S["door_mat"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = face_gain(door_deg)
     for key, p in (("panel_mat", panel_png), ("door_mat", door_png)):
         if p:
             m = S[key]; t = m.node_tree.nodes[m["screen_tex"]]

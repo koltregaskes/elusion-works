@@ -20,16 +20,17 @@
 
   /* previews: a quiet glimpse of each room's work, drawn as shapes (no small unreadable words) */
   const B = (x, y, w, h, cls, extra) => `<i class="${cls || 'b'}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${extra || ''}"></i>`;
+  const T = (x, y, w, cls, txt) => `<b class="t ${cls || ''}" style="left:${x}px;top:${y}px;width:${w}px">${txt}</b>`;
   const PV = {
-    attention: () => { let h = ''; for (let k = 0; k < 4; k++) { const x = 24 + k * 92; h += B(x, 140, 80, 60, 'c') + B(x + 10, 151, 10, 10, 'o') + B(x + 10, 172, 60, 4) + B(x + 10, 182, 38, 4); } return h; },
+    attention: () => C.rooms.attention.pv.map((it, k) => { const y = 135 + k * 20; return B(24, y + 4, 10, 10, 'o') + T(44, y, 240, '', it.t) + T(284, y, 100, 'k ra', it.k); }).join(''),
     schedules: () => { let h = B(24, 176, 360, 1, 'r'); for (let k = 0; k < 8; k++) h += B(24 + k * 51, 170, 1, 13, 'r'); h += B(75, 150, 70, 14, 'c') + B(177, 150, 38, 14, 'c') + B(279, 150, 96, 14, 'c') + B(24, 196, 20, 4) + B(330, 196, 54, 4); return h; },
-    news: () => { let h = ''; for (let k = 0; k < 3; k++) { const x = 24 + k * 172; h += B(x, 140, 160, 62, 'c') + B(x + 8, 148, 46, 46, 'img', `background-position:${k * 37}% ${k * 50}%`) + B(x + 64, 152, 84, 4) + B(x + 64, 163, 70, 4) + B(x + 64, 180, 40, 4, 'b d'); } return h; },
+    news: () => C.rooms.news.pv.map((it, k) => { const y = 138 + k * 23; return T(24, y, 52, 'k', it.k) + T(84, y, 300, '', it.t) + T(330, y, 90, 'k ra', it.s); }).join('') + B(444, 138, 84, 64, 'img', 'background-position:40% 60%'),
     games: () => { let h = ''; for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) h += B(24 + c * 30, 140 + r * 26, 24, 20, (r === 1 && c === 2) ? 'c on' : 'c'); return h; },
     studio: () => B(24, 134, 300, 78, 'c') + B(34, 143, 5, 5, 'o') + B(44, 143, 5, 5, 'o') + B(54, 143, 5, 5, 'o') + B(24, 156, 300, 1, 'r') + B(36, 168, 110, 6) + B(36, 182, 150, 4, 'b d') + B(36, 192, 124, 4, 'b d') + B(214, 166, 96, 36, 'img', 'background-position:70% 30%') + B(344, 134, 184, 36, 'c') + B(356, 150, 96, 4) + B(344, 176, 184, 36, 'c') + B(356, 192, 70, 4),
     status: () => { let h = ''; for (let k = 0; k < 14; k++) h += B(24 + (k % 7) * 31, 142 + Math.floor(k / 7) * 31, 9, 9, 'o ag'); return h; },
     library: () => { let h = ''; const hs = [150, 132, 158, 120, 146, 160, 128, 152, 110, 140]; let x = 24; for (let s = 0; s < 2; s++) { x = 24; for (let k = 0; k < 10; k++) { const w = [16, 22, 12, 26, 18, 14, 24, 16, 28, 18][(k + s * 3) % 10], hh = hs[(k + s * 4) % 10] * 0.72; if (x + w > 240) break; h += B(x, 196 + s * 150 + (115 - hh), w, hh, 'c' + ((k + s) % 4 === 1 ? ' sp' : '')); x += w + 4; } h += B(24, 196 + s * 150 + 118, 216, 1, 'r'); } return h; },
-    brief: () => { let h = B(24, 176, 360, 1, 'r'); for (let k = 0; k < 3; k++) { const y = 204 + k * 96; h += `<b class="num" style="left:24px;top:${y - 6}px">${k + 1}</b>` + B(60, y, [250, 220, 236][k], 7) + B(60, y + 22, [300, 280, 264][k], 4, 'b d') + B(60, y + 34, [190, 240, 150][k], 4, 'b d') + B(24, y + 62, 360, 1, 'r'); } return h; },
-    create: () => { let h = ''; for (let k = 0; k < 6; k++) { const x = 24 + (k % 3) * 172, y = 188 + Math.floor(k / 3) * 142; h += k < 2 ? B(x, y, 160, 128, 'img big', `background-position:${k * 100}% 50%`) : (k === 2 ? B(x, y, 160, 128, 'c') + B(x, y, 160, 128, 'img big part', 'background-position:50% 50%') + B(x + 12, y + 110, 136, 3, 'r') + B(x + 12, y + 110, 52, 3, 'g') : B(x, y, 160, 128, 'c dash')); } return h; },
+    brief: () => { let h = B(24, 176, 360, 1, 'r'); C.brief_room.items.forEach((it, k) => { const y = 198 + k * 96; h += `<b class="num" style="left:24px;top:${y + 5}px">${it.n}</b>` + T(60, y, 330, 'h', it.head) + T(60, y + 30, 330, 'm', it.body) + B(24, y + 68, 360, 1, 'r'); }); return h; },
+    create: () => { let h = ''; const cap = C.rooms.create.pv; for (let k = 0; k < 6; k++) { const x = 24 + (k % 3) * 172, y = 188 + Math.floor(k / 3) * 142; h += (k < 2 ? B(x, y, 160, 128, 'img big', `background-position:${k * 100}% 50%`) : (k === 2 ? B(x, y, 160, 128, 'c') + B(x, y, 160, 128, 'img big part', 'background-position:50% 50%') + B(x + 12, y + 116, 136, 3, 'r') + B(x + 12, y + 116, 52, 3, 'g') : B(x, y, 160, 128, 'c dash'))) + T(x + 12, y + 92, 140, k < 3 ? 'k i' : 'k', cap[k]); } return h; }
   };
   const tiles = {};
   for (const id of L.order) {

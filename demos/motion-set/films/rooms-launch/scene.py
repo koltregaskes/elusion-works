@@ -10,6 +10,7 @@ Each frame is built in scene-linear float from up to three layers and written on
      the interface wall held out so the page shows through exactly where the wall is;
   3. the cursor, over everything.
 Finished frames and every intermediate are kept, so a render can be stopped and resumed."""
+import math
 import argparse, hashlib, json, os, struct, subprocess, sys, time, zlib
 import numpy as np
 from scipy import ndimage
@@ -70,6 +71,22 @@ def sub_times(f, n):
     return [f - SHUTTER / 2 + SHUTTER * (k + 0.5) / n for k in range(n)]
 
 
+VEIL = 0.05          # share of the room's light that scatters as a soft veil
+
+
+def wall_subs(f, base, per_px=1.5, most=64):
+    """How many sub-frames the page needs so its motion blur is a smear, not a row of steps: one for every
+    1.5 output pixels the wall's fastest corner travels while the shutter is open."""
+    a, b = anim.state(f - SHUTTER / 2).get("wall"), anim.state(f + SHUTTER / 2).get("wall")
+    if not a or not b or not a.get("visible", True) or not b.get("visible", True):
+        return base
+    far = 0.0
+    for x in (0.0, L.W):
+        for y in (0.0, L.H):
+            far = max(far, math.hypot((b["s"] - a["s"]) * x + b["tx"] - a["tx"], (b["s"] - a["s"]) * y + b["ty"] - a["ty"]))
+    return int(min(most, max(base, math.ceil(far / per_px))))
+
+
 def no_t(d):
     return {k: v for k, v in d.items() if k != "t"}
 
@@ -121,7 +138,9 @@ def main():
     todo = [f for f in range(first, last + 1) if not os.path.exists(os.path.join(a.out, "f%04d.png" % f))]
     for f in todo:
         st = anim.state(f)
-        subs = [anim.state(t) for t in sub_times(f, nsub)]
+        # a frame is drawn by one picture path only: its sub-frames never cross the handover
+        lim = (lambda t: min(t, T.HANDOVER)) if st["mode"] == "2d" else (lambda t: max(t, T.HANDOVER + 0.001))
+        subs = [anim.state(lim(t)) for t in sub_times(f, wall_subs(f, nsub))]
         p = dict(mode=st["mode"], st=st)
         walls = [anim.page_state(s, "wall") for s in subs]
         if st["mode"] == "2d" or any(s.get("wall", {}).get("visible", True) for s in subs):
@@ -165,7 +184,7 @@ def main():
         for f in f3d:
             st = plan[f]["st"]
             for t in ([f - SHUTTER / 2, f, f + SHUTTER / 2] if plan[f]["blur"] else [f]):
-                s = anim.state(max(t, T.CLICK)) if t != f else st
+                s = anim.state(max(t, T.HANDOVER + 0.001)) if t != f else st
                 room.key_state(S, t, s["cam"], s["door"], s["door_scale"])
         base_of = {}
         for i, f in enumerate(f3d):
@@ -214,6 +233,9 @@ def main():
             e = load_exr(bpy, p["exr"])
             lin = base * (1.0 - e[..., 3:4]) + e[..., :3]
             # glare: only light brighter than paper white spreads, so the interface itself never glows
+            # veil: a little of all the room's light scatters in the lens, so the doorway warms the cold wall round it
+            room_light = e[..., :3] * VEIL
+            lin = lin + gauss(room_light, 40.0 * g) + 0.6 * gauss(room_light, 140.0 * g)
             hot = np.clip(lin - 1.0, 0, 40.0)
             if hot.max() > 0:
                 lin = lin + 0.30 * gauss(hot, 3.0 * g) + 0.16 * gauss(hot, 14.0 * g) + 0.10 * gauss(hot, 52.0 * g)

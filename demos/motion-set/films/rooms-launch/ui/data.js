@@ -42,18 +42,44 @@ window.DATA = {
     "line": "Four things need a decision.",
     "n": "01",
     "name": "Attention",
+    "pv": [
+     {
+      "k": "Studio",
+      "t": "Approve the homepage copy"
+     },
+     {
+      "k": "Create",
+      "t": "Pick one cover from three"
+     },
+     {
+      "k": "Schedules",
+      "t": "Confirm the Thursday release"
+     },
+     {
+      "k": "Library",
+      "t": "Keep or drop two old notes"
+     }
+    ],
     "status": "Queue of 4"
    },
    "brief": {
     "line": "Written overnight. Ready at seven.",
     "n": "02",
     "name": "Daily Brief",
-    "status": "3 agents writing"
+    "status": "Ready since 07:00"
    },
    "create": {
     "line": "Pictures, film and sound in the making.",
     "n": "06",
     "name": "Create",
+    "pv": [
+     "Poster, dawn",
+     "Title card",
+     "Loop 03",
+     "Queued",
+     "Queued",
+     "Queued"
+    ],
     "status": "Rendering 2 of 6"
    },
    "games": {
@@ -72,13 +98,30 @@ window.DATA = {
     "line": "Forty sources, read for you.",
     "n": "03",
     "name": "News",
+    "pv": [
+     {
+      "k": "06:12",
+      "s": "Transport",
+      "t": "Harbour tunnel opens a year early"
+     },
+     {
+      "k": "05:40",
+      "s": "Energy",
+      "t": "Small grids keep the lights on in storms"
+     },
+     {
+      "k": "04:55",
+      "s": "Computing",
+      "t": "A slower chip that sips power"
+     }
+    ],
     "status": "12 stories kept"
    },
    "schedules": {
     "line": "What runs, and when.",
     "n": "05",
     "name": "Schedules",
-    "status": "Next run 07:00"
+    "status": "Next run 09:00"
    },
    "status": {
     "line": "Every agent, every machine.",

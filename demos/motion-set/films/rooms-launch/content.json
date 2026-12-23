@@ -1,36 +1,139 @@
 {
-  "_note": "Every string that can appear on screen in this film. All of it is invented. No real person, message, calendar, account, place or figure. The privacy check fails the build if the page shows a string that is not in this file.",
-  "brand": "Rooms OS",
-  "ask": "Ask any room",
-  "ask_key": "/",
-  "summary": "9 rooms",
-  "agents": "14 agents",
-  "quiet": "All quiet",
-  "home": "Home",
-  "hint": "Open a room",
-  "rooms": {
-    "attention":  {"n": "01", "name": "Attention",      "line": "Four things need a decision.",        "status": "Queue of 4"},
-    "brief":      {"n": "02", "name": "Daily Brief",    "line": "Written overnight. Ready at seven.",  "status": "3 agents writing"},
-    "news":       {"n": "03", "name": "News",           "line": "Forty sources, read for you.",        "status": "12 stories kept"},
-    "library":    {"n": "04", "name": "Library",        "line": "Kept, and findable.", "status": "2,140 notes"},
-    "schedules":  {"n": "05", "name": "Schedules",      "line": "What runs, and when.",                "status": "Next run 07:00"},
-    "create":     {"n": "06", "name": "Create",         "line": "Pictures, film and sound in the making.", "status": "Rendering 2 of 6"},
-    "games":      {"n": "07", "name": "Games",          "line": "A place to play.",                    "status": "1 build ready"},
-    "studio":     {"n": "08", "name": "Website Studio", "line": "Sites built, checked and shipped.",   "status": "Build passing"},
-    "status":     {"n": "09", "name": "Status",         "line": "Every agent, every machine.",         "status": "All well"}
+ "_note": "Every string that can appear on screen in this film. All of it is invented. No real person, message, calendar, account, place or figure. The privacy check fails the build if the page shows a string that is not in this file.",
+ "brand": "Rooms OS",
+ "ask": "Ask any room",
+ "ask_key": "/",
+ "summary": "9 rooms",
+ "agents": "14 agents",
+ "quiet": "All quiet",
+ "home": "Home",
+ "hint": "Open a room",
+ "rooms": {
+  "attention": {
+   "n": "01",
+   "name": "Attention",
+   "line": "Four things need a decision.",
+   "status": "Queue of 4",
+   "pv": [
+    {
+     "t": "Approve the homepage copy",
+     "k": "Studio"
+    },
+    {
+     "t": "Pick one cover from three",
+     "k": "Create"
+    },
+    {
+     "t": "Confirm the Thursday release",
+     "k": "Schedules"
+    },
+    {
+     "t": "Keep or drop two old notes",
+     "k": "Library"
+    }
+   ]
   },
-  "brief_room": {
-    "kicker": "Daily Brief",
-    "date": "This morning",
-    "title": "Three things worth knowing",
-    "items": [
-      {"n": "1", "head": "The build passed overnight.", "body": "Nothing needs fixing before you start."},
-      {"n": "2", "head": "Two drafts are waiting.",      "body": "Both are ready for a second read."},
-      {"n": "3", "head": "The picture desk is done.",    "body": "Twelve frames, graded and filed."}
-    ],
-    "foot": "Written by three agents while the lights were off.",
-    "side_a": "Sources read", "side_a_v": "40",
-    "side_b": "Minutes to read", "side_b_v": "2",
-    "side_c": "Needs a decision", "side_c_v": "1"
+  "brief": {
+   "n": "02",
+   "name": "Daily Brief",
+   "line": "Written overnight. Ready at seven.",
+   "status": "Ready since 07:00"
+  },
+  "news": {
+   "n": "03",
+   "name": "News",
+   "line": "Forty sources, read for you.",
+   "status": "12 stories kept",
+   "pv": [
+    {
+     "k": "06:12",
+     "s": "Transport",
+     "t": "Harbour tunnel opens a year early"
+    },
+    {
+     "k": "05:40",
+     "s": "Energy",
+     "t": "Small grids keep the lights on in storms"
+    },
+    {
+     "k": "04:55",
+     "s": "Computing",
+     "t": "A slower chip that sips power"
+    }
+   ]
+  },
+  "library": {
+   "n": "04",
+   "name": "Library",
+   "line": "Kept, and findable.",
+   "status": "2,140 notes"
+  },
+  "schedules": {
+   "n": "05",
+   "name": "Schedules",
+   "line": "What runs, and when.",
+   "status": "Next run 09:00"
+  },
+  "create": {
+   "n": "06",
+   "name": "Create",
+   "line": "Pictures, film and sound in the making.",
+   "status": "Rendering 2 of 6",
+   "pv": [
+    "Poster, dawn",
+    "Title card",
+    "Loop 03",
+    "Queued",
+    "Queued",
+    "Queued"
+   ]
+  },
+  "games": {
+   "n": "07",
+   "name": "Games",
+   "line": "A place to play.",
+   "status": "1 build ready"
+  },
+  "studio": {
+   "n": "08",
+   "name": "Website Studio",
+   "line": "Sites built, checked and shipped.",
+   "status": "Build passing"
+  },
+  "status": {
+   "n": "09",
+   "name": "Status",
+   "line": "Every agent, every machine.",
+   "status": "All well"
   }
+ },
+ "brief_room": {
+  "kicker": "Daily Brief",
+  "date": "This morning",
+  "title": "Three things worth knowing",
+  "items": [
+   {
+    "n": "1",
+    "head": "The build passed overnight.",
+    "body": "Nothing needs fixing before you start."
+   },
+   {
+    "n": "2",
+    "head": "Two drafts are waiting.",
+    "body": "Both are ready for a second read."
+   },
+   {
+    "n": "3",
+    "head": "The picture desk is done.",
+    "body": "Twelve frames, graded and filed."
+   }
+  ],
+  "foot": "Written by three agents while the lights were off.",
+  "side_a": "Sources read",
+  "side_a_v": "40",
+  "side_b": "Minutes to read",
+  "side_b_v": "2",
+  "side_c": "Needs a decision",
+  "side_c_v": "1"
+ }
 }

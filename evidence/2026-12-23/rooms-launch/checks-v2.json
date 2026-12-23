@@ -1,0 +1,130 @@
+{
+ "names": {
+  "ok": true,
+  "used": [
+   "anticipate",
+   "arrive",
+   "cursor-set",
+   "cursor-travel",
+   "dolly-in",
+   "door",
+   "drift",
+   "hover",
+   "press",
+   "settle-out",
+   "tile-in"
+  ],
+  "unnamed": []
+ },
+ "grid": {
+  "ok": true,
+  "stagger_gaps": [
+   4
+  ],
+  "cues": 24,
+  "on_beat": 9
+ },
+ "cursor": {
+  "ok": true,
+  "moves": [
+   {
+    "frames": [
+     84,
+     130
+    ],
+    "length": 587,
+    "off_line_px": 46.9,
+    "max_step_px": 43.0
+   },
+   {
+    "frames": [
+     160,
+     190
+    ],
+    "length": 448,
+    "off_line_px": 22.3,
+    "max_step_px": 49.6
+   },
+   {
+    "frames": [
+     200,
+     216
+    ],
+    "length": 43,
+    "off_line_px": 6.4,
+    "max_step_px": 8.5
+   },
+   {
+    "frames": [
+     228,
+     262
+    ],
+    "length": 545,
+    "off_line_px": 59.9,
+    "max_step_px": 53.9
+   }
+  ]
+ },
+ "click": {
+  "ok": true,
+  "press": [
+   0.0,
+   0.0,
+   0.0,
+   0.148,
+   0.441,
+   0.724
+  ],
+  "click_frame": 320,
+  "note": "press is 0 before the click frame and above 5% one frame after it"
+ },
+ "hold": {
+  "ok": true,
+  "frames": [
+   300,
+   319
+  ]
+ },
+ "type": {
+  "ok": true,
+  "lines": [
+   {
+    "line": "h1",
+    "words": 4,
+    "written_by": 546,
+    "seconds_up_in_built_range": 2.88,
+    "need": 1.2
+   },
+   {
+    "line": "b1",
+    "words": 7,
+    "written_by": 626,
+    "seconds_up_in_built_range": 1.55,
+    "need": 2.1
+   },
+   {
+    "line": "h2",
+    "words": 5,
+    "written_by": 690,
+    "seconds_up_in_built_range": 0.48,
+    "need": 1.5
+   },
+   {
+    "line": "b2",
+    "words": 5,
+    "written_by": 768,
+    "seconds_up_in_built_range": -0.82,
+    "need": 1.5
+   }
+  ],
+  "note": "lines still on screen at the end of the built range carry on into the next shot"
+ },
+ "handover": {
+  "ok": true,
+  "click_step": 0.032,
+  "largest_press_step": 3.446,
+  "swap_step": 4.222,
+  "largest_step_after": 4.787,
+  "unit": "mean change inside the tile, 8-bit levels"
+ }
+}
