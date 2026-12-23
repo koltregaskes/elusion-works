@@ -22,7 +22,7 @@ FILM = dict(
           (186, 0.10, "drift"),
           (210, 0.60, "let-go"),        # slips again, but not as far
           (225, 0.66, "drift"),         # the anticipation: it backs away a little before it comes
-          (232, 0.70, "drift"), (240, 0.0, "come-home")],
+          (236, 0.62, "drift"), (240, 0.0, "come-home")],
     overshoot=-0.9,
     hold_from=264,           # from here to the end nothing moves: one frame, held (5.2 seconds)
     light=[(0, -9.0), (240, -5.0), (264, -4.8)],            # the key light's x: it travels, and stops with the faces

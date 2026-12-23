@@ -25,8 +25,8 @@ IMAGE_DEPTH = 3.4            # how far behind the glass the reflection appears t
 IMAGE_WIDTH = 5.3            # width of the lock-up image (with its clear space) in the reflection, scene units
 MAX_TILT = math.radians(11.0) # the largest tilt of any face when disagree = 1
 TONE = 0.30                  # the site sets ELUSION in a greyer tone than Works; in the reflection the two are pulled close so the lock-up holds as one
-BAR = 5.0                    # emission of the bar of light inside the soft box
-GLOW = 5.0                   # the even glow under the copper, so no letter ever goes dark
+BAR = 3.2                    # emission of the bar of light inside the soft box
+GLOW = 5.5                   # the even glow under the copper, so no letter ever goes dark
 SIGN_LIGHT = 9000.0          # the strip of light that travels across the copper
 SIGN = 15.0                  # emission of the copper lock-up; what you see is a few per cent of it
 ROOM = 0.02                  # brightness of the room's glow at its brightest
@@ -39,7 +39,7 @@ LOCKUP_ASPECT = 2160 / 4840  # height over width of the lock-up image lockup.py 
 INK = (1.0, 1.0)            # the share of that image, each way, that the lock-up itself fills (with a little margin)
 NAME_REST = 0.011            # the faces under the name rest a hair out of plane too: it stays a reflection in broken glass
 REST = 0.26                  # how far out of plane the outer faces stay at rest
-FSTOP = 2.0                  # the cracks sit nearer than the reflection, so they go a little soft
+FSTOP = 4.0                  # the cracks sit nearer than the reflection, so they go a little soft
 STAGGER = 2                  # frames between one ring of faces arriving and the next
 SOFTBOX = 0.9                # emission of the large soft slate light the glass reflects
 
@@ -81,7 +81,7 @@ def height_map():
     from PIL import Image, ImageFilter
     path = os.path.join(OUT, "lockup-height.png")
     if not os.path.exists(path) or os.path.getmtime(path) < os.path.getmtime(LOCKUP):
-        Image.open(LOCKUP).getchannel("A").filter(ImageFilter.GaussianBlur(9)).save(path)
+        Image.open(LOCKUP).getchannel("A").filter(ImageFilter.GaussianBlur(4)).save(path)
     return path
 
 
@@ -134,7 +134,7 @@ def lags(cs):
     dist = np.array([float(np.hypot(c[0] - BLOW[0], c[1] - BLOW[1])) for c, _, _, _ in cs])
     named = [under_name(poly) for _, poly, _, _ in cs]
     nd = np.sort(dist[np.array(named)])
-    cut1, cut2 = nd[len(nd) // 4], nd[len(nd) // 2]          # a quarter, a quarter, then half of them on the beat
+    cut1, cut2 = nd[len(nd) // 8], nd[len(nd) // 4]          # an eighth, an eighth, then three quarters of them on the beat
     group = lambda d: 2 if d < cut1 else (1 if d < cut2 else 0)
     return [float(group(d) * STAGGER) for d in dist], named
 
@@ -187,6 +187,10 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
         ob.data.materials.append(own); ob.data.materials.append(quiet if named else fr)
         bev = ob.modifiers.new("edge", "BEVEL"); bev.width = CHAMFER * (0.6 + 0.8 * abs(lift)) * (0.12 if named else 1.0); bev.segments = 2; bev.profile = 0.7
         bev.limit_method = "ANGLE"; bev.material = 1; bev.harden_normals = True
+        if named:                                        # every face that carries the name throws its piece well away
+            m = math.hypot(tilt[0], tilt[1]) or 1.0
+            if m < 0.8:
+                tilt = (tilt[0] * 0.8 / m, tilt[1] * 0.8 / m)
         z, rot = pose(dfun(lg), tilt, lift, named)
         ob.location = (c[0], c[1], z[0]); ob.rotation_euler = rot
         if blur is not None:
@@ -227,11 +231,11 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
     lm = bpy.data.materials.new("copper-sign"); lm.use_nodes = True; n = lm.node_tree
     pb = n.nodes["Principled BSDF"]; out = n.nodes["Material Output"]
     pb.inputs["Base Color"].default_value = lin(COPPER); pb.inputs["Metallic"].default_value = 1.0
-    pb.inputs["Roughness"].default_value = 0.24; pb.inputs["Anisotropic"].default_value = 0.75
+    pb.inputs["Roughness"].default_value = 0.5; pb.inputs["Anisotropic"].default_value = 0.4
     it = n.nodes.new("ShaderNodeTexImage"); it.image = img; it.extension = "CLIP"
     ht = n.nodes.new("ShaderNodeTexImage"); ht.image = bpy.data.images.load(height_map()); ht.extension = "CLIP"; ht.image.colorspace_settings.name = "Non-Color"
-    bp = n.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 1.0; bp.inputs["Distance"].default_value = 0.05
-    n.links.new(ht.outputs["Color"], bp.inputs["Height"]); n.links.new(bp.outputs["Normal"], pb.inputs["Normal"])
+    bp = n.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 1.0; bp.inputs["Distance"].default_value = 0.025
+    n.links.new(ht.outputs["Color"], bp.inputs["Height"])     # the raised edge is kept available but not wired: it made small letters hollow and soft
     em = n.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = lin(COPPER); em.inputs["Strength"].default_value = GLOW
     add = n.nodes.new("ShaderNodeAddShader"); mix = n.nodes.new("ShaderNodeMixShader"); tr = n.nodes.new("ShaderNodeBsdfTransparent")
     n.links.new(pb.outputs[0], add.inputs[0]); n.links.new(em.outputs[0], add.inputs[1])
@@ -241,11 +245,11 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
     front = (lo.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized(); side = (lo.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
     if front.z > 0:
         front = -front                                  # the face the glass sees looks down at the slab
-    sl = bpy.data.lights.new("sign-light", "AREA"); sl.shape = "RECTANGLE"; sl.size = 2.6; sl.size_y = 5.0; sl.energy = SIGN_LIGHT * flash_sign
+    sl = bpy.data.lights.new("sign-light", "AREA"); sl.shape = "RECTANGLE"; sl.size = 5.5; sl.size_y = 5.0; sl.energy = SIGN_LIGHT * flash_sign
     sl.color = lin(COPPER_HI)[:3]
     so_ = bpy.data.objects.new("sign-light", sl); sc.collection.objects.link(so_)
     target = lo.matrix_world.translation + side * (sweep - 0.5) * IMAGE_WIDTH
-    so_.location = target + front * 3.2 + side * 0.6
+    so_.location = target + front * 4.6 + side * 0.6
     so_.rotation_euler = (target - so_.location).to_track_quat("-Z", "Y").to_euler()
     only = bpy.data.collections.new("lit-by-sign-light"); only.objects.link(lo)       # light linking: this light falls on the copper only,
     so_.light_linking.receiver_collection = only                                      # so the glass never shows the lamp itself
@@ -272,8 +276,8 @@ def build(disagree, seed, light_x=-5.0, sweep=0.38, glow=1.0, blur=None, push=0.
     q.links.new(qt.outputs["UV"], qs.inputs["Vector"]); q.links.new(qs.outputs["Y"], qr.inputs["Value"])
     # a long bar of light inside the box: a soft-edged strip the glass can be seen to reflect, and which travels
     bar_lo = q.nodes.new("ShaderNodeMapRange"); bar_lo.interpolation_type = "SMOOTHERSTEP"; bar_hi = q.nodes.new("ShaderNodeMapRange"); bar_hi.interpolation_type = "SMOOTHERSTEP"
-    bar_lo.inputs["From Min"].default_value = bar - 0.045; bar_lo.inputs["From Max"].default_value = bar - 0.012
-    bar_hi.inputs["From Min"].default_value = bar + 0.045; bar_hi.inputs["From Max"].default_value = bar + 0.012
+    bar_lo.inputs["From Min"].default_value = bar - 0.13; bar_lo.inputs["From Max"].default_value = bar - 0.0
+    bar_hi.inputs["From Min"].default_value = bar + 0.13; bar_hi.inputs["From Max"].default_value = bar + 0.0
     bm_ = q.nodes.new("ShaderNodeMath"); bm_.operation = "MULTIPLY"; bs = q.nodes.new("ShaderNodeMath"); bs.operation = "MULTIPLY_ADD"; bs.inputs[1].default_value = BAR * glow * lamp
     q.links.new(qs.outputs["Y"], bar_lo.inputs["Value"]); q.links.new(qs.outputs["Y"], bar_hi.inputs["Value"])
     q.links.new(bar_lo.outputs["Result"], bm_.inputs[0]); q.links.new(bar_hi.outputs["Result"], bm_.inputs[1])
@@ -336,7 +340,7 @@ def main():
                 continue
             d, lx, sw, gl, pu, fl, br, lp = at(f, a.cut)
             still = f >= hold
-            sc, co, lo = build((lambda lag: 0.0) if still else d, a.seed, lx, sw, gl, blur=None if still else at(f + 1, a.cut)[0], push=pu, flash=fl, bar=br, flash_sign=1.0 + 0.5 * (fl - 1.0), lamp=lp); setup(sc, a)
+            sc, co, lo = build((lambda lag: 0.0) if still else d, a.seed, lx, sw, gl, blur=None if still else at(f + 1, a.cut)[0], push=pu, flash=fl, bar=br, flash_sign=1.0 + 0.15 * (fl - 1.0), lamp=lp); setup(sc, a)
             if still:
                 sc.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True); print("frame %d hold" % f, flush=True)
                 continue
@@ -355,6 +359,7 @@ def main():
 
 
 def setup(sc, a):
+    sc.cycles.sample_clamp_direct = 12.0; sc.cycles.sample_clamp_indirect = 4.0      # no fireflies on the fracture lips
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = a.samples
     sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6; sc.cycles.seed = a.seed
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1920, 1080, a.scale
