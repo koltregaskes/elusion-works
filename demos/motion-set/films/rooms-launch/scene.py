@@ -109,8 +109,9 @@ def main():
 
     # ---- plan every frame
     plan, jobs = {}, {}
+    page_rev = key([open(os.path.join(HERE, "ui", n)).read() for n in ("index.html", "ui.css", "ui.js", "data.js")])
     def want(state, clip=None, alpha=False, d=None):
-        k = key([state, clip, alpha, d or dsf])
+        k = key([page_rev, state, clip, alpha, d or dsf])
         pth = os.path.join(cap, k + ".png")
         if not os.path.exists(pth):
             jobs[k] = dict(out=pth, state=state, dsf=d or dsf, clip=clip, alpha=alpha)
@@ -215,7 +216,7 @@ def main():
             if hot.max() > 0:
                 lin = lin + 0.30 * gauss(hot, 3.0 * g) + 0.16 * gauss(hot, 14.0 * g) + 0.10 * gauss(hot, 52.0 * g)
         else:
-            lin = base
+            lin = base * float(p["st"]["ui"].get("ground", 1.0))      # the opening rise from black
         if "cursor" in p:
             paths, clip = p["cursor"]
             acc = None; aa = None

@@ -1,14 +1,14 @@
 """Measures the sound of the Rooms OS film. Numbers only: whether it sounds good is not decided here.
 
 Usage: python soundcheck.py OUTDIR [clip_first clip_last]
-For each mix (A, B, C), over the whole built range and over the clip (default: the hinge shot):
+For each mix (A, B, C), over the whole built range and over the clip (default: the hinge, frames 300 to 479):
  1. renders with sound.py (twice, to compare bytes), normalises with lib/finish.normalise, measures
  2. sync by lib/review.sync_checks on the transient stem, and a stricter check of every transient
     cue rendered alone (which also covers the cues too close together for the library check)
  3. silence by lib/review.audio_checks (ffmpeg silencedetect at the FLOOR thresholds)
  4. sha256 of both runs
  5. a per-cue table from each cue rendered alone through the same chain: peak after normalisation,
-    spectral centroid, duration above -60 dBFS
+    spectral centroid (whole cue, and the first 30 ms of a transient), duration above -60 dBFS
 Writes OUTDIR/soundcheck.json and prints a summary."""
 import hashlib, json, os, subprocess, sys
 import numpy as np
@@ -36,6 +36,13 @@ def read(path):
 
 def dbfs(v):
     return round(float(20 * np.log10(max(v, 1e-12))), 1)
+
+
+def limiting(want, got):
+    """Most the limiter took off any sample that matters (louder than -40 dBFS before limiting), in dB."""
+    w = np.abs(want).max(axis=1); g = np.abs(got).max(axis=1)
+    k = w > 0.01
+    return round(float(max(0.0, 20 * np.log10(np.max(w[k] / np.maximum(g[k], 1e-9))))), 2) if k.any() else 0.0
 
 
 def render(out, rng, mix):
@@ -66,6 +73,9 @@ def solo_table(mix, first, gain):
             w = mono[a:b]
             on = a + int(np.argmax(w > 0.08 * mono[j0: j0 + int(sound.HEAD * SR)].max()))
             row["onset_error_frames"] = round((on - j0) / SR * T.FPS, 3)
+            att = x[j0: j0 + int(0.03 * SR)].sum(axis=1)
+            sa = np.abs(np.fft.rfft(att * np.hanning(len(att)))) ** 2
+            row["attack_centroid_hz"] = int(round(float((sa * np.fft.rfftfreq(len(att), 1.0 / SR)).sum() / (sa.sum() + 1e-30))))
             worst = max(worst, abs(row["onset_error_frames"]))
         rows.append(row)
     return rows, worst
@@ -95,7 +105,8 @@ def main(outdir, clip):
             run = dict(mix=mix, range=tag, frames=[rng[0], rng[1]] if rng else [0, sound.LAST], seconds=round(len(raw) / SR, 3),
                        before_normalise=pre, after_normalise=m, normalise_gain_db=round(20 * np.log10(gain), 2),
                        sample_peak_dbfs=dbfs(np.abs(y).max()), clipped_samples=int((np.abs(y) >= 0.999).sum()),
-                       limiter_max_reduction_db=round(float(20 * np.log10(np.max(np.abs(raw * gain).max(axis=1) / np.maximum(np.abs(y).max(axis=1), 1e-9)))), 2),
+                       limiter_max_reduction_db=limiting(raw * gain, y), stereo_correlation=round(float(np.corrcoef(y[:, 0], y[:, 1])[0, 1]), 2),
+                       mono_fold_down_db=round(float(10 * np.log10((y.mean(axis=1) ** 2).mean() / (y ** 2).mean())), 2),
                        silences=aud["silences"], sync_hard_cues=syn["hard_cues"], sync_worst_frames=syn["worst_cue_error_frames"],
                        sync_onsets=syn["cue_onsets"], deterministic=same, sha256=dict(zip(("wav", "transients"), first[:2])))
             run["pass"] = dict(loudness=abs(m["integrated_lufs"] - review.FLOOR["lufs_target"]) <= review.FLOOR["lufs_tolerance"],
@@ -116,7 +127,7 @@ def main(outdir, clip):
                 print("   every transient cue alone: worst onset error %.3f frames; quietest cue %.1f dBFS" % (run["all_transients_worst_frames"], run["quietest_cue_peak_dbfs"]))
                 for r in run["cues"]:
                     print("   %4d %-7s %-10s peak %6.1f dBFS  centroid %5d Hz  %5.2f s%s" % (r["frame"], r["kind"], r["tag"], r["peak_dbfs"], r["centroid_hz"],
-                          r["seconds_above_minus60"], ("  onset %+.3f fr%s" % (r["onset_error_frames"], "" if r["hard"] else " (not in stem)")) if "onset_error_frames" in r else ""))
+                          r["seconds_above_minus60"], ("  onset %+.3f fr, first 30 ms centroid %d Hz%s" % (r["onset_error_frames"], r["attack_centroid_hz"], "" if r["hard"] else " (not in stem)")) if "onset_error_frames" in r else ""))
     report["all_pass"] = all(all(r["pass"].values()) for r in report["runs"])
     json.dump(report, open(os.path.join(outdir, "soundcheck.json"), "w"), indent=1)
     print("all pass:", report["all_pass"])
@@ -124,7 +135,5 @@ def main(outdir, clip):
 
 
 if __name__ == "__main__":
-    hinge = [s for s in T.SHOTS if s[0] == "hinge"]
-    default = (300, min(479, sound.LAST)) if not hinge else (max(0, hinge[0][1] - 28), min(sound.LAST, hinge[0][1] + 151))
-    c = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else default
+    c = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (300, min(479, sound.LAST))     # the hinge clip
     sys.exit(main(sys.argv[1], c))

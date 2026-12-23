@@ -62,14 +62,12 @@
     const a = s.a == null ? 1 : s.a, hov = s.hover || 0, pr = s.press || 0, lit = s.lit || 0;
     o.t.style.visibility = (s.hidden || a <= 0.001) ? 'hidden' : 'visible';
     o.t.style.opacity = Math.min(1, a).toFixed(4);
-    const y = (s.y || 0) - 3 * hov + 1.5 * pr, sc = 1 - 0.014 * pr + 0.004 * hov;
+    const y = (s.y || 0), sc = 1 - 0.014 * pr;
     o.t.style.transform = `translate(${(s.x || 0).toFixed(3)}px,${y.toFixed(3)}px) scale(${sc.toFixed(5)})`;
-    o.t.style.boxShadow = `0 ${(10 * hov).toFixed(2)}px ${(34 * hov).toFixed(2)}px rgba(0,0,0,${(0.5 * hov).toFixed(3)})`;
     const w = Math.min(1, lit);
     o.edge.style.borderColor = rgba(mix(255, 255, w), mix(255, 205, w), mix(255, 160, w), mix(mix(0.12, 0.34, hov), 0.46, w));
     o.glow.style.opacity = w.toFixed(4);
     o.sill.style.opacity = w.toFixed(4);
-    o.face.style.filter = pr > 0.001 ? `brightness(${(1 - 0.10 * pr).toFixed(4)})` : 'none';
     o.swing.style.strokeDashoffset = (1 - hov).toFixed(4);
     o.swing.style.stroke = hov > 0.02 ? '#3fe08a' : '';
     o.leaf.style.stroke = hov > 0.5 ? '#f4f5f3' : '';

@@ -105,7 +105,7 @@ def epiano(f, dur, seed, tau=1.8, cents=3.0):
 
 def room_ir(seconds=0.95, seed=7, pre=0.008):
     """A small furnished room: a handful of early reflections, then a dense tail whose top end dies
-    first (books, a rug, a wooden floor). Stereo, unit energy a side."""
+    first (books, a rug, a wooden floor). Stereo."""
     r = S.rng(seed)
     n = int(seconds * SR)
     t = np.arange(n) / SR
@@ -126,7 +126,11 @@ def room_ir(seconds=0.95, seed=7, pre=0.008):
         taps[d + int(r.integers(9, 40)), 1 - side] += g * 0.45
     taps = S.lp(taps, 5200.0)
     ir = tail + taps
-    ir /= np.sqrt((ir ** 2).sum(axis=0)).max()
+    # level: a steady tone sent to the room comes back, on average over the band the room speaks in, at unity.
+    # (Unit energy would not do: the tail is dark, so its energy sits in a narrow band and tones there return far too loud.)
+    H = np.abs(np.fft.rfft(ir, axis=0)) ** 2
+    fr = np.fft.rfftfreq(n, 1.0 / SR)
+    ir /= np.sqrt(H[(fr > 150.0) & (fr < 2500.0)].mean())
     p = int(pre * SR)
     return np.concatenate([np.zeros((p, 2)), ir])
 
