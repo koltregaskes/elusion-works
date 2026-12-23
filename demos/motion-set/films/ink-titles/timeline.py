@@ -39,7 +39,7 @@ CORRIDOR_TRUCK = (0, 159)            # slow truck back along the corridor, one n
 CARD1 = (40, 148)                    # ELUSION WORKS presents
 # -- outside
 OUTSIDE_PULL = (160, 380)            # pull back and crane down: the corridor is the top of a viaduct
-CARD2 = (232, 352)                   # an AXY LUSION picture
+CARD2 = (240, 356)                   # an AXY LUSION picture
 # -- world (one continuous shot)
 PAGE_OUT = (400, 464)                # the frame recedes and is a panel on a page
 LINE_ANT = (468, 480)                # anticipation: the border line draws back a little
@@ -53,6 +53,8 @@ TITLE_ON = 640                       # the title is complete on the downbeat of 
 HOLD = (696, 719)                    # dead still: every frame identical to frame 696
 HOLDS = tuple((f, HOLD[0]) for f in range(HOLD[0] + 1, HOLD[1] + 1))
 BLACK_FRAMES = ()
+# frames where something is meant to change at once: the cut, whole-word and whole-letter reveals, cards leaving
+EVENTS = None      # filled in below
 REVIEW_CROPS = ((0.5, 0.5), (0.3, 0.35), (0.72, 0.62))
 
 TITLE = ("THE LONG", "CORRIDOR")
@@ -88,3 +90,6 @@ for _i, _f in enumerate(range(TITLE_LETTERS[0], TITLE_LETTERS[1], 2)):
     cue(_f, "letter", n=_i)
 cue(TITLE_ON, "impact")
 cue(TITLE_ON, "chord", length=DURATION - TITLE_ON)
+
+EVENTS = sorted(set([160, 400, CARD1[0], CARD1[0] + 4, CARD1[0] + 8, CARD1[1] + 1, CARD2[0], CARD2[0] + 4, CARD2[0] + 8, CARD2[1] + 1]
+                    + list(range(TITLE_LETTERS[0], TITLE_ON + 1, 2))))

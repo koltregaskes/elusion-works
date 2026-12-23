@@ -76,7 +76,9 @@ def shadow_on_wall(i, xa):
         xr = i * BAY + but_w(yy) / 2 + (6 if y > BUT_TOP else 0)
         dz = (but_z(yy) if y <= BUT_TOP else HALF + 9.0) - WALL_Z
         pts_edge.append((xr - xa, y))
-        pts_proj.append((xr - xa - lx / lz * dz, y - ly / lz * dz))
+        yp = y - ly / lz * dz
+        cut = 1.0 if yp >= -6 else (y + 6) / max(y - yp, 1e-6)      # stop the shadow at the foot of the wall
+        pts_proj.append((xr - xa - lx / lz * dz * cut, max(yp, -6.0)))
     return pts_edge + pts_proj[::-1]
 
 
@@ -146,7 +148,10 @@ def deck(i):
     k = key("deck", i)
     ink.add_lines(fl, 1, [((u, 0.4), (u, 2.6)) for u in np.arange(1.5, BAY, 3.0)], did=k + 2)       # dentils
     ink.add_lines(rf, 1, [((u, 1.2), (u + 4.5 + 3 * rnd(k, int(u)), 1.2)) for u in np.arange(2, BAY - 8, 13.0)], did=k + 3)
-    ink.add_hatch(fl, 3, 6.0, 9.0, k + 5, angle=math.radians(90), drop=0.5, strength=0.7)            # floor boards
+    zb_ = lambda z: (HALF + 5) - z
+    ink.add_lines(fl, 3, [((0.0, zb_(z)), (BAY, zb_(z))) for z in (-18.0, -9.0, 0.0, 9.0, 16.5)], did=k + 5, strength=0.9)     # long joints
+    ink.add_lines(fl, 3, [((u, zb_(-HALF + 1.5)), (u, zb_(16.5))) for u in np.arange(POST / 2, BAY, POST * 2)], did=k + 6, strength=0.7)
+    ink.add_hatch(fl, 3, 3.0, 5.0, k + 7, angle=0.0, drop=0.82, strength=0.6)
     out += [fl, rf]
     for j in range(int(BAY / POST)):
         px = a + POST / 2 + j * POST
@@ -164,10 +169,10 @@ def deck(i):
                  tags=dict(wob_unit=6.0, bay=i + (j + 0.5) * POST / BAY - 0.5, rank=4.2, face_tone={fi: 2 for fi in range(6)}))
         out.append(bm)
         if j % 3 == 1:
-            lp = box("lamp%d_%d" % (i, j), (px - 0.45, y2 - 5.4, -0.45), (px + 0.45, y2 - 4.2, 0.45), mat="lamp",
+            lp = box("lamp%d_%d" % (i, j), (px - 0.32, y2 - 5.0, -0.32), (px + 0.32, y2 - 4.1, 0.32), mat="lamp",
                      tags=dict(wob_unit=3.0, bay=i + (j + 0.5) * POST / BAY - 0.5, rank=4.25))
             out.append(lp)
-            bm.decals.append((2, "lines", np.array([[(px, y2 - 1.8, 0.0), (px, y2 - 4.2, 0.0)]]), "det", key("lc", i, j), 1.0))
+            bm.decals.append((2, "lines", np.array([[(px, y2 - 1.8, 0.0), (px, y2 - 4.1, 0.0)]]), "det", key("lc", i, j), 1.0))
     # sunlight on the floor: it comes in under the roof edge and between the posts
     fl.tags["face_tone"] = {3: 2}
     rf.tags.setdefault("face_tone", {})[2] = 2
@@ -249,6 +254,18 @@ def far_strip(xa, xb, name="strip"):
     d = box(name + "d", (lo, FLOOR + GAL_H, -HALF - 7), (hi, FLOOR + GAL_H + 5, HALF + 7), mat="stone", tags=dict(T, rank=0.6, no_line_faces=(4, 5)))
     f = box(name + "f", (lo, DECK, -HALF - 5), (hi, FLOOR, HALF + 5), mat="stone", tags=dict(T, rank=0.6, no_line_faces=(4, 5)))
     return [w, f, d]
+
+
+def mirror(s):
+    """The reflection of a solid in the sea: flat shapes only, no pen."""
+    m = Solid(s.name + "~", s.v * np.array([1.0, -1.0, 1.0]), [list(reversed(f)) for f in s.faces], mat="refl",
+              tags=dict(bay=s.tags.get("bay", 0), rank=s.tags.get("rank", 0), wob_unit=s.tags.get("wob_unit", 9.0)))
+    tones = s.tags.get("face_tone", {})
+    def tone(n):
+        d = float(n @ LIGHT)
+        return 0 if d > 0.55 else (1 if d > 0.15 else 2)
+    m.tags["face_tone"] = {fi: tones.get(fi, tone(s.n[fi])) for fi in range(len(s.faces))}
+    return m
 
 
 class Sprite:

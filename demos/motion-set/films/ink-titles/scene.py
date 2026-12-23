@@ -20,7 +20,7 @@ CREAM = ink.rgb("#f6e7c4")
 NIGHT = ink.rgb("#15123c")           # the page, and the top of the sky: the same colour
 SPOT = ink.rgb("#0b0a1a")
 SEA = [ink.rgb(c) for c in ("#131a4d", "#3b2468", "#8a2f6e")]
-MATS = dict(stone=["#f0703c", "#8c2a62", "#2c1d56"], lamp=["#ffd66b"] * 3)
+MATS = dict(stone=["#f0703c", "#8c2a62", "#2c1d56"], lamp=["#ffd66b"] * 3, refl=["#5a2a66", "#2b1f5c", "#0f1338"])
 WALK_Z = 19.0
 WALK_X0 = 60.0
 SPEED = 0.8 / (T.STEP / T.FPS)       # metres a second: 0.8 m a step
@@ -60,6 +60,17 @@ def solids(kind):
             _W[kind] = world.viaduct(-5, 10) + world.viaduct_far(11, 64) + world.far_strip(64.5 * world.BAY, 420 * world.BAY)
         elif kind == "far":
             _W[kind] = world.viaduct_far(-110, 60) + world.far_strip(-520 * world.BAY, -110.5 * world.BAY)
+        elif kind == "refl":
+            _W[kind] = [world.mirror(s_) for s_ in solids("near") if s_.name.startswith(("but", "wall", "fb", "fw"))]
+        elif kind == "refl_far":
+            _W[kind] = [world.mirror(s_) for s_ in solids("far") if s_.name.startswith(("fb", "fw")) and abs(s_.tags["bay"]) < 70]
+        elif kind == "clouds":
+            cl = []
+            for i in range(46):
+                az = ink.rnd(801, i) * 360.0; el = 0.7 + 10.5 * ink.rnd(802, i) ** 1.6
+                wd = (5.0 + 15.0 * ink.rnd(803, i)) * (0.6 + el / 12.0); ht = 0.22 + 0.5 * ink.rnd(804, i) * (0.5 + el / 8.0)
+                cl.append((az, el, wd, ht))
+            _W[kind] = cl
         elif kind == "waves":
             n = 3200
             r = [ink.rnd(9001, i) for i in range(4 * n)]
@@ -78,8 +89,8 @@ def solids(kind):
 # ---------------------------------------------------------------- cameras
 def cam_corridor(f):
     e = ease("drift", fc(f) / 159.0)
-    x = lerp(36.0, 22.0, e)
-    return ink.Cam((x, world.FLOOR + 2.6, 4.0), (x + 100.0, world.FLOOR + 5.6, 7.0), fov=54.0)
+    x = lerp(WALK_X0 - 13.0, WALK_X0 - 25.0, e)
+    return ink.Cam((x, world.FLOOR + 2.3, 12.0), (x + 100.0, world.FLOOR + 5.2, 15.5), fov=52.0)
 
 
 def walker_point(f, h=0.0):
@@ -88,7 +99,7 @@ def walker_point(f, h=0.0):
 
 def cam_outside(f):
     ff = min(fc(f), 399)
-    e = seg(ff, T.OUTSIDE_PULL[0], T.OUTSIDE_PULL[1], "pull-back")
+    e = seg(ff, T.OUTSIDE_PULL[0], T.OUTSIDE_PULL[1], "drift")
     d = (ff - 160) / 239.0
     xw = WALK_X0 + SPEED * 160 / T.FPS
     p0 = np.array([xw - 10.0, world.FLOOR + 4.0, 82.0]); t0 = np.array([xw + 7.0, world.FLOOR + 6.5, WALK_Z])
@@ -104,11 +115,11 @@ def cam_world(f):
     ff = min(fc(f), T.HOLD[0])
     e = seg(ff, T.SHRINK[0], T.HOLD[0], "ritardando")
     xw = WALK_X0 + SPEED * 400 / T.FPS
-    pos = np.array([xw + 5200.0, 70.0, 1750.0]) + np.array([60.0, 6.0, 150.0]) * (e - 1.0)
-    fov = 25.0
+    pos = np.array([xw + 2900.0, 64.0, 3900.0]) + np.array([90.0, 6.0, 190.0]) * (e - 1.0)
+    fov = 27.0
     focal = (H / 2) / math.tan(math.radians(fov) / 2)
     pitch = math.atan((LINE_Y - H / 2) / focal)
-    d = np.array([xw - 3400.0 - pos[0], 0.0, -pos[2]]); d /= np.linalg.norm(d)
+    d = np.array([xw - 1500.0 - (xw + 2900.0), 0.0, -3900.0]); d /= np.linalg.norm(d)
     return ink.Cam(pos, pos + d * math.cos(pitch) + np.array([0, 1.0, 0]) * math.sin(pitch), fov=fov)
 
 
@@ -134,7 +145,31 @@ def draw_stars(page, cam, amount=1.0, f=0):
             page.dot(p2[i, 0], p2[i, 1], R[i], CREAM)
 
 
-def draw_sea(page, cam, k=1.0, waves=True, st=None, x0=-10, x1=None):
+def draw_clouds(page, cam, amount=1.0, k=1.0):
+    """Long flat clouds low in the sky. Each takes its colour from lower down the sky than it sits,
+    so it reads as lit from beneath without a new hue. They are infinitely far: they turn with the
+    camera and never slide."""
+    cl = solids("clouds")
+    n = int(round(len(cl) * amount))
+    t = np.linspace(0, 1, 26)
+    for i, (az, el, wd, ht) in enumerate(cl[:n]):
+        top = el + ht * np.sin(np.pi * t) ** 0.55 * (1 + 0.35 * ink.vnoise(t * 5 + i, 810 + i))
+        bot = el - 0.10 * ht * (1 + ink.vnoise(t * 3 + i, 830 + i)) * np.sin(np.pi * t) ** 0.4
+        a = np.radians(az + (t - 0.5) * wd)
+        def dirs(e):
+            e = np.radians(e)
+            return np.stack([np.cos(e) * np.cos(a), np.sin(e), np.cos(e) * np.sin(a)], 1)
+        D = np.concatenate([dirs(top), dirs(bot)[::-1]])
+        pc = D @ cam.R.T
+        if (pc[:, 2] < 0.2).any():
+            continue
+        p2 = cam.proj(pc * 1e6)
+        if p2[:, 0].max() < -20 or p2[:, 0].min() > W + 20 or p2[:, 1].min() > H + 20:
+            continue
+        page.fill(p2, sky.at(el * 0.30 * k - 0.3), seal=0)
+
+
+def draw_sea(page, cam, k=1.0, waves=True, st=None, x0=-10, x1=None, refl=None):
     """Flat sea in three bands that tighten towards the horizon; pen marks for the swell."""
     x1 = W + 10 if x1 is None else x1
     yh = sky.horizon_y(cam)
@@ -143,6 +178,10 @@ def draw_sea(page, cam, k=1.0, waves=True, st=None, x0=-10, x1=None):
     if k > 0.02:
         page.fill([(x0, ys[1]), (x1, ys[1]), (x1, ys[2]), (x0, ys[2])], SEA[1], seal=0)
         page.fill([(x0, ys[0]), (x1, ys[0]), (x1, ys[1]), (x0, ys[1])], SEA[2], seal=0)
+    if refl:
+        rs = style(); rs.fog_max = 0.0
+        for s_ in world.paint_order(solids(refl), cam):
+            ink.draw_solid(page, cam, s_, rs, lines=False)
     if waves:
         S = solids("waves")
         A = cam.to_cam(S[:, 0]); B = cam.to_cam(S[:, 1])
@@ -190,7 +229,8 @@ def view_outside(page, bg, cam, f, st, rect=None, detail="near", sky_k=1.0):
     """The viaduct from outside, through `cam`, optionally inside a clip rectangle."""
     paste_sky(bg, cam, rect, sky_k)
     draw_stars(page, cam, f=f)
-    draw_sea(page, cam, st=st)
+    draw_clouds(page, cam)
+    draw_sea(page, cam, st=st, refl="refl")
     draw_items(page, cam, st, solids(detail) + [walker_sprite(page, cam, f, st)])
     # cables between the mast tops: the thinnest line in the picture, in front of the sky
     if detail == "near":
@@ -208,8 +248,10 @@ def view_outside(page, bg, cam, f, st, rect=None, detail="near", sky_k=1.0):
 def view_corridor(page, bg, cam, f, st, rect=None):
     paste_sky(bg, cam, rect, 1.0)
     draw_stars(page, cam, f=f)
+    draw_clouds(page, cam)
     draw_sea(page, cam, waves=False, st=st)
-    draw_items(page, cam, st, [s for s in solids("near")] + [walker_sprite(page, cam, f, st)])
+    inside = [s_ for s_ in solids("near") if 4.0 <= s_.tags.get("rank", 0) < 5.0 and s_.name[:2] not in ("ff", "fr", "fp")]
+    draw_items(page, cam, st, inside + [walker_sprite(page, cam, f, st)])
 
 
 def paste_sky(bg, cam, rect, k=1.0):
@@ -224,11 +266,11 @@ def paste_sky(bg, cam, rect, k=1.0):
 
 
 # ---------------------------------------------------------------- cards
-def caption(page, f, span, lines, x, y, align="left"):
+def caption(page, f, span, lines, x, y, align="left", rect_only=False):
     """A caption box in the panel: border first, then each line whole. Still for its whole life."""
     a, b = span
     d = fd(f)
-    if not (a <= f <= b):
+    if not (a <= f <= b) and not rect_only:
         return
     sizes = (46.0, 34.0)
     tr = (0.16, 0.30)
@@ -236,6 +278,8 @@ def caption(page, f, span, lines, x, y, align="left"):
     bw = max(lay) + 64; bh = 150.0
     if align == "right":
         x = x - bw
+    if rect_only:
+        return (x, y, x + bw, y + bh)
     page.fill([(x, y), (x + bw, y), (x + bw, y + bh), (x, y + bh)], SPOT, seal=0)
     P = np.array([(x, y), (x + bw, y), (x + bw, y + bh), (x, y + bh), (x, y)])
     for i in range(4):
@@ -292,7 +336,7 @@ def shot_world(page, bg, f):
     ff = fc(f); d = fd(f)
     xf = page_xf(f)
     s = xf[0]
-    st = style(fog_d=9000.0, ref_z=2500.0, fog_max=0.72, haze="#6a2a72")
+    st = style(fog_d=26000.0, ref_z=4200.0, fog_max=0.6, haze="#6a2a72")
     cw = cam_world(f)
     # --- the wide world, behind the page
     kf = seg(ff, T.FLOOD[0], T.FLOOD[1], "glide")
@@ -306,12 +350,13 @@ def shot_world(page, bg, f):
         draw_stars(page, cw, amount=seg(d, T.FLOOD[0] + 20, T.FLOOD[1], "even"))
         # the moon clears the horizon at the vanishing point
         em = seg(ff, T.MOON[0], T.MOON[1], "moonrise")
-        vp = cw.proj(cw.to_cam(np.array([[-1e7, 300.0, 0.0]])))[0]
-        R = 250.0
-        mx, my = vp[0] + 150.0, LINE_Y + R + 30 - em * (R * 1.52)
+        R = 285.0
+        mx, my = 1330.0, LINE_Y + R + 30 - em * (R * 1.50)
+        if kf > 0.35:
+            draw_clouds(page, cw, amount=seg(d, T.FLOOD[0] + 36, T.FLOOD[1], "even"), k=kf)
         if em > 0:
             draw_moon(page, mx, my, R)
-        draw_sea(page, cw, k=max(kf, 1e-3), waves=False)
+        draw_sea(page, cw, k=max(kf, 1e-3), waves=False, refl="refl_far" if d >= T.WORLD_INK[1] else None)
         if kf > 0.5:
             glitter(page, mx, d, kf)
     # the line: it was the border of a panel, and it is the horizon
@@ -432,13 +477,17 @@ def title(page, f):
     total = typeset.count(T.TITLE[0]) + typeset.count(T.TITLE[1])
     n = total if d >= T.TITLE_ON else min(n, total)
     n0 = typeset.count(T.TITLE[0])
-    size = 250.0
-    x = 118.0
-    typeset.draw(page, T.TITLE[0], "title", size, x, 300.0, CREAM, tracking=0.035, upto=min(n, n0))
-    if n > n0:
-        typeset.draw(page, T.TITLE[1], "title", size, x, 300.0 + 232.0, CREAM, tracking=0.035, upto=n - n0)
+    size = 196.0
+    x = 120.0
+    sh = ink.rgb("#a5307f")
+    for dx, dy, col in ((7.0, 7.0, sh), (0.0, 0.0, CREAM)):
+        typeset.draw(page, T.TITLE[0], "title", size, x + dx, 268.0 + dy, col, tracking=0.07, upto=min(n, n0))
+        if n > n0:
+            typeset.draw(page, T.TITLE[1], "title", size, x + dx, 268.0 + 196.0 + dy, col, tracking=0.07, upto=n - n0)
 
 
+CARD_RECTS = dict(card1=caption(None, 0, T.CARD1, T.CARD1_TEXT, 120.0, 96.0, rect_only=True),
+                  card2=caption(None, 0, T.CARD2, T.CARD2_TEXT, W - 120.0, 96.0, align="right", rect_only=True))
 SHOT_FN = dict(corridor=shot_corridor, outside=shot_outside, world=shot_world)
 
 
@@ -468,7 +517,8 @@ def write_png16(path, img):
 
 
 def _job(args):
-    f, out, ss, scale = args
+    f, out, ss, scale, frz = args
+    FREEZE.update(frz)
     path = os.path.join(out, "f%04d.png" % f)
     if os.path.exists(path):
         return f
@@ -478,6 +528,8 @@ def _job(args):
         img = img.reshape(H // k, k, W // k, k, 3).mean(axis=(1, 3))
     write_png16(path + ".tmp", img)
     os.replace(path + ".tmp", path)
+    json.dump(dict(frame=f, min_line_width=ink.STATS["min_w"], strokes=ink.STATS["strokes"]), open(os.path.join(out, "f%04d.json" % f), "w"))
+    ink.STATS.update(min_w=9.0, strokes=0)
     return f
 
 
@@ -499,7 +551,7 @@ def main():
     scale = a.scale or (100 if a.quality == "final" else 50)
     ss = 2 if a.quality == "final" else 1
     os.makedirs(a.out, exist_ok=True)
-    jobs = [(f, a.out, ss, scale) for f in range(first, last + 1)]
+    jobs = [(f, a.out, ss, scale, dict(FREEZE)) for f in range(first, last + 1)]
     n = a.jobs or min(4, os.cpu_count() or 1)
     if n > 1 and len(jobs) > 1:
         import multiprocessing as mp
@@ -510,7 +562,6 @@ def main():
     else:
         for j in jobs:
             _job(j)
-    json.dump(dict(min_line_width=ink.STATS["min_w"]), open(os.path.join(a.out, "stats.json"), "w"))
 
 
 if __name__ == "__main__":

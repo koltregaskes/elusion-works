@@ -449,9 +449,13 @@ def draw_decal(page, cam, s, st, d, fillcol, fi):
     elif kind == "lines":                           # (fi, 'lines', array (N,2,3), cls, id)
         segs = d[2]
         A = cam.to_cam(segs[:, 0]); B = cam.to_cam(segs[:, 1])
-        ok = (A[:, 2] > cam.near) & (B[:, 2] > cam.near)
+        ok = (A[:, 2] > cam.near) | (B[:, 2] > cam.near)
         if not ok.any():
             return
+        A = A.copy(); B = B.copy()
+        for i in np.where(ok & ((A[:, 2] <= cam.near) | (B[:, 2] <= cam.near)))[0]:      # clip at the near plane
+            r = clip_seg_near(A[i], B[i], cam.near + 1e-3)
+            A[i], B[i] = r[0], r[1]
         a2 = cam.proj(A); b2 = cam.proj(B)
         ln = np.hypot(*(a2 - b2).T)
         base = key(s.name, "dl", d[4])
