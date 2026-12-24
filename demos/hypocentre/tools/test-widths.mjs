@@ -1,0 +1,42 @@
+// The band under the Earth at the widths between a phone and a wide desk, and beyond: nothing may leave the screen,
+// lie over its neighbour or be cut off. (The full suites run at 1440 and 390; this holds the widths in between.)
+//   node demos/hypocentre/tools/test-widths.mjs
+import { serve, playwright, PAGE, settle } from './lib/browser.mjs';
+const SIZES = [[834, 1112], [912, 1368], [1019, 1100], [1024, 768], [1180, 820], [1280, 720], [1366, 768], [1399, 800], [1536, 864], [1920, 1080], [430, 932], [360, 740]];
+const s = await serve(), { chromium } = playwright(), browser = await chromium.launch(), results = [];
+const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' (' + detail + ')' : ''}`); };
+for (const [w, h] of SIZES) {
+  const page = await (await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 600, isMobile: w < 600 })).newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(s.url + PAGE); await settle(page);
+  const d = await page.evaluate(() => { const h = window.hypocentre; let d = 0; for (let i = 0; i < h.store.n; i++) if (h.store.depth[i] > h.store.depth[d]) d = i; h.setCursor(d); h.pull(d, { animate: false }); return d; });
+  await settle(page); await page.waitForTimeout(300); await settle(page);
+  const read = () => page.evaluate(d => {
+    const r = e => { const q = e.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom, w: q.width, h: q.height }; }, vis = e => e && !e.hidden && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 0;
+    const inside = (a, b, e = 0.6) => a.l >= b.l - e && a.r <= b.r + e && a.t >= b.t - e && a.b <= b.b + e, screen = { l: 0, t: 0, r: innerWidth, b: innerHeight };
+    const band = r(document.querySelector('.dock-band')), scale = r(document.getElementById('dockScale')), card = r(window.hypocentre.pinned.get(d).el), where = r(document.getElementById('dockWhere'));
+    const texts = [...document.querySelectorAll('#dockScale svg text')].filter(vis).map(t => ({ s: t.textContent, ...r(t) }));
+    const ctl = [...document.querySelectorAll('.dock-ctl > *, .dock-ctl .chip, #waveTrack')].filter(vis).map(e => ({ s: e.id || e.className, ...r(e) }));
+    const over = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+    const clash = []; for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) if (over(texts[i], texts[j])) clash.push(texts[i].s + ' / ' + texts[j].s);
+    const pic = window.hypocentre.view.layout.pic, g = window.hypocentre.view.layout.globe;
+    return { scroll: document.documentElement.scrollWidth - innerWidth, band: inside(band, screen), card: inside(card, band, 1.5) && !over(card, scale) && !over(card, where), where: inside(where, band, 1.5),
+      out: texts.filter(t => !inside(t, scale, 1)).map(t => t.s), clash, ctl: ctl.filter(c => !inside(c, screen)).map(c => c.s), radius: Math.round(g.radius), earth: g.cy - g.radius >= -1 && g.cy + g.radius <= pic.h + 1 };
+  }, d);
+  let v = await read(); const at = `${w}x${h}`;
+  check(`${at}: the page is no wider than the screen and the band is inside it`, v.scroll <= 0 && v.band, `scroll ${v.scroll}`);
+  check(`${at}: the card is inside the band, clear of the layer line and the scale`, v.card && v.where);
+  check(`${at}: every word and figure of the scale is inside the scale and none lies over another`, !v.out.length && !v.clash.length, [...v.out, ...v.clash].join('; '));
+  check(`${at}: every control under the band is on the screen`, !v.ctl.length, v.ctl.join(', '));
+  check(`${at}: the whole Earth is in its picture, at least 110 px in radius`, v.earth && v.radius >= 110, `radius ${v.radius}`);
+  await page.keyboard.press('s'); await settle(page); await page.waitForTimeout(300); await settle(page); v = await read();
+  check(`${at}, true scale: every word and figure of the scale is inside the scale and none lies over another`, !v.out.length && !v.clash.length, [...v.out, ...v.clash].join('; '));
+  await page.keyboard.press('s'); await settle(page);
+  await page.evaluate(i => window.hypocentre.showWave(i, 600), d); await settle(page); await page.waitForTimeout(300); await settle(page); v = await read();
+  check(`${at}, replay: the bar and its buttons are on the screen and the band is unchanged`, !v.ctl.length && v.band && v.card && v.scroll <= 0, v.ctl.join(', '));
+  check(`${at}: no console or page errors`, !errors.length, errors.join(' | ').slice(0, 200));
+  await page.context().close();
+}
+await browser.close(); await s.close();
+console.log(`\n${results.filter(Boolean).length}/${results.length} checks passed`);
+process.exit(results.every(Boolean) ? 0 : 1);

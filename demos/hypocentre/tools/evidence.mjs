@@ -68,8 +68,11 @@ for (const v of [WIDE, PHONE]) {
   // Zoomed on the selection.
   { const p = await open(v); await settle(p); await deepest(p); await rest(p); await p.evaluate(() => { const h = window.hypocentre; h.view.zoom.target = 2; h.invalidate(); }); await rest(p); await p.waitForTimeout(600); await rest(p); await shot(p, `${v.w}-canvas-zoomed-on-selection`); }
 }
-// A width between the two: rows take two lines and the notes under the globe keep to their headings.
-{ const p = await open({ w: 1024, h: 768, dpr: 1 }); await settle(p); const d = await deepest(p); await rest(p); await p.evaluate(i => window.hypocentre.showWave(i, 600), d); await rest(p); await shot(p, '1024-canvas-waves-at-ten-minutes'); }
+// Other sizes: a small phone, a tablet upright, two laptops and a large desk, each with a row at depth and with the waves.
+for (const [w, h] of [[360, 740], [834, 1112], [1024, 768], [1280, 720], [1920, 1080]]) {
+  { const p = await open({ w, h, dpr: 1 }); await settle(p); await deepest(p); await rest(p); await shot(p, `${w}x${h}-canvas-row-at-depth`); }
+  { const p = await open({ w, h, dpr: 1 }); await settle(p); const d = await deepest(p); await rest(p); await p.evaluate(i => window.hypocentre.showWave(i, 600), d); await rest(p); await shot(p, `${w}x${h}-canvas-waves-at-ten-minutes`); }
+}
 await browser.close(); await s.close();
 
 // Large stills become JPEG; then every file takes the commit into its name.

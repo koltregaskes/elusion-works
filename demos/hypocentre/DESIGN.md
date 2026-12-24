@@ -41,6 +41,7 @@ node demos/hypocentre/tools/test-signature.mjs      # 248 checks: 2 modes x 3 vi
 node demos/hypocentre/tools/test-dock.mjs           # 324 checks: the band, the marks, the figures, the phone sheet; 2 modes x 2 widths
 node demos/hypocentre/tools/test-waves.mjs          # 86 checks: the wave replay by key, button and tap; stills with reduced motion; S never inside the liquid core
 node demos/hypocentre/tools/test-rays.mjs           # 22 checks: the ray tracer against published travel times
+node demos/hypocentre/tools/test-widths.mjs         # 96 checks: the band at twelve screen sizes from 360 to 1920 wide
 node demos/hypocentre/tools/lint-craft.mjs          # 21 static craft rules
 node demos/hypocentre/tools/capture.mjs             # stills and H.264 recordings at 1440 and 390 wide, both modes
 node demos/hypocentre/tools/measure-load.mjs        # download size, LCP and CLS on a throttled phone profile
@@ -181,6 +182,11 @@ Three rules, each a check in `tools/test-signature.mjs`:
 The selected event stays in sight: when its row is scrolled out of the list a copy of its figures is held at the edge
 it left by, with an arrow, and a click or tap on it brings the row back.
 
+Screen sizes: up to 1019 px wide the page takes the phone layout (Earth on top, band, then the list as a sheet), which
+also serves a tablet held upright. From 1020 to 1259 px the card stands above the scale in the band; from 1260 to
+1399 px the card's column is narrower and the layer names take two lines; from 1400 px the band is as designed.
+`tools/test-widths.mjs` holds twelve sizes from 360 to 1920 wide. A phone held sideways is not designed for.
+
 On a phone the list is a sheet under the band: three rows at rest, the whole list when its handle is pressed, and it
 never rests with a row cut in half at its top.
 
@@ -224,6 +230,8 @@ side-by-side review on a real machine.
 | First load under 500 KB compressed excluding data; LCP, CLS; no third-party requests | Met on the software renderer: 485 KB gzip (463 KB Brotli) without the feed; LCP 1.06 s on slow 4G with 4x CPU; CLS 0.0001 on phone and desktop; no off-site requests (`tools/measure-load.mjs`, which fails above the limits) |
 | Craft rules enforced by lints | 21 static rules in `tools/lint-craft.mjs`; behaviour rules are in the three browser suites |
 | Capture harness for both widths | `tools/evidence.mjs`: stills, a journey film per width and mode, and the keyboard film, from one commit |
+
+Not designed: a phone held sideways (the phone layout needs about 700 px of height).
 
 Not checked anywhere yet: a real graphics card, Microsoft Edge on Windows, a real Android phone, a screen reader.
 

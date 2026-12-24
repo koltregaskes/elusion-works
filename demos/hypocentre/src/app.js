@@ -9,7 +9,7 @@ import { tracing } from './rays.js';
 const $ = id => document.getElementById(id);
 const canvas = $('stage'), desk = $('desk'), rowsEl = $('rows'), scroller = $('scroller'), grid = $('grid');
 const params = new URLSearchParams(location.search);
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width: 760px)');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width: 1019px)');
 Spring.instant = reducedMotion.matches; reducedMotion.addEventListener('change', () => { Spring.instant = reducedMotion.matches; });
 const css = (r, g, b) => `rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)})`;
 document.documentElement.style.setProperty('--ramp', `linear-gradient(90deg, ${DEPTH_RAMP.map(s => `${css(s[1], s[2], s[3])} ${(Math.sqrt(s[0] / 700) * 100).toFixed(1)}%`).join(', ')})`);
@@ -412,17 +412,17 @@ let scaleSig = '', dockSig = '';
 function drawScale(i) {
   const W0 = view.layout.scaleW; if (!W0) return;
   const sig = W0 + '|' + view.stretch.x.toFixed(4) + '|' + i; if (sig === scaleSig) return; scaleSig = sig;
-  const small = narrow.matches, pad = small ? 9 : 14, W = W0 - pad * 2, x = km => pad + W * (1 - scene.radius(km)), wide = t => t.w || (t.w = t.text.getComputedTextLength() || t.text.textContent.length * 6.6);
+  const small = narrow.matches, tight = W0 < 450, slim = W0 < 350, pad = slim ? 6 : small ? 9 : 14, W = W0 - pad * 2, x = km => pad + W * (1 - scene.radius(km)), wide = t => t.w || (t.w = t.text.getComputedTextLength() || t.text.textContent.length * 6.6);
   for (const l of scale.layers) { const a = x(l.a), b = x(l.b); l.rect.setAttribute('x', a.toFixed(1)); l.rect.setAttribute('width', Math.max(0.5, b - a - 1).toFixed(1)); l.x = (a + b) / 2; wide(l); }
-  if (small) { const A = scale.layers.filter((_, k) => k % 2 === 0), B = scale.layers.filter((_, k) => k % 2); spread(A, pad, pad + W, 10); spread(B, pad, pad + W, 10); } else spread(scale.layers, pad, pad + W, 12);
-  scale.layers.forEach((l, k) => { l.ty = small && k % 2 === 0 ? 24 : 36; l.text.setAttribute('y', l.ty); }); scale.head.style.display = small ? 'none' : '';
+  if (tight) { const A = scale.layers.filter((_, k) => k % 2 === 0), B = scale.layers.filter((_, k) => k % 2); spread(A, pad, pad + W, 10); spread(B, pad, pad + W, 10); } else spread(scale.layers, pad, pad + W, 12);
+  scale.layers.forEach((l, k) => { l.ty = tight && k % 2 === 0 ? 22 : 36; l.text.setAttribute('y', l.ty); }); scale.head.style.display = tight ? 'none' : ''; // a narrow scale sets the layer names on two lines
   for (const l of scale.layers) { l.text.setAttribute('x', l.l.toFixed(1)); const c = Math.min(l.l + l.w - 4, Math.max(l.l + 4, l.x)), off = Math.abs(l.l + l.w / 2 - l.x) > 3;
     for (const [k, v] of [['x1', c], ['y1', l.ty + 3], ['x2', l.x], ['y2', 44]]) l.lead.setAttribute(k, (+v).toFixed(1)); l.lead.style.display = off || l.ty < 30 ? '' : 'none'; }
   const ev = scale.ev, on = i >= 0; ev.tick.style.display = ev.lead.style.display = ev.text.style.display = on ? '' : 'none';
   if (on) { const t = fmtKm(store.depth[i]); if (ev.text.textContent !== t) { ev.text.textContent = t; ev.w = 0; } ev.km = store.depth[i]; }
   const figs = (on ? [...scale.figs, ev] : scale.figs.slice()).sort((a, b) => a.km - b.km);
   for (const f of figs) { f.x = x(f.km); wide(f); }
-  spread(figs, pad, pad + W, small ? 5 : 7);
+  spread(figs, pad, pad + W, slim ? 3 : small ? 5 : 7);
   for (const f of figs) { f.text.setAttribute('x', f.l.toFixed(1)); const c = Math.min(f.l + f.w - 3, Math.max(f.l + 3, f.x));
     for (const [k, v] of [['x1', f.x], ['y1', f.ev ? 62 : 58], ['x2', c], ['y2', 65]]) f.lead.setAttribute(k, (+v).toFixed(1)); }
   if (on) { ev.tick.setAttribute('x1', ev.x.toFixed(1)); ev.tick.setAttribute('x2', ev.x.toFixed(1)); }
