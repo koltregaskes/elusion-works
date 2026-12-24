@@ -1,0 +1,108 @@
+ok   [canvas 1440x900] load: the figures of the depth scale never lie over one another, from the first frame :: 0 samples, first 
+FAIL [canvas 1440x900] load: the list panel is never wider than its final width :: 12 ms: 1419.7 against 591
+ok   [canvas 1440x900] load: once the list panel is shown it never drops out
+FAIL [canvas 1440x900] load: no figure stands on the Earth before the Earth is there :: 207 ms: 5,150 km
+ok   [canvas 1440x900] load: no button under the band moves once it is shown
+FAIL [canvas 1440x900] choosing a row: the buttons already under the band do not move :: scaleNote by 166 px at 133 ms
+ok   [canvas 1440x900] send to depth: the flight is sampled (the card is seen in the air at least four times) :: 4 samples in flight of 114
+ok   [canvas 1440x900] send to depth: the line that says where it is, the close button and its figure on the scale never show before the card has landed
+FAIL [canvas 1440x900] send to depth: the band keeps its words until the card is most of the way there :: 1 samples with an empty cell, first at 200 ms (card 0.2098)
+ok   [canvas 1440x900] send to depth: the card's place in the band is never a black hole
+ok   [canvas 1440x900] send to depth: nothing pops; the mark, its figure and the line come up over several frames
+ok   [canvas 1440x900] send to depth: whenever the mark is showing it is on its point, also while the Earth turns
+ok   [canvas 1440x900] send to depth: the mark is on the Earth within 0.9 s of the card landing, not only after the turn has ended :: 274 ms after landing
+ok   [canvas 1440x900] send to depth: no button under the band jumps
+ok   [canvas 1440x900] replay: the start is sampled :: 10 samples in the first 150 s of the clock
+FAIL [canvas 1440x900] replay: a P front is drawn from the first seconds of the clock, not popped in later :: 58 samples without a front, clock 22.9 to 1540.1 s
+FAIL [canvas 1440x900] replay: the first front seen is small (it grows from the earthquake) :: first seen at clock 134.7 s, reaching 0.2126 of an Earth radius
+ok   [canvas 1440x900] replay: the P front only grows over the first ten minutes of the clock
+FAIL [canvas 1440x900] replay: every kind of line on the Earth is in the key, and the caption names only what is drawn at that moment :: mid: line kind 2 has no entry in the key; mid: line kind 3 has no entry in the key; end: line kind 2 has no entry in the key; end: line kind 3 has no entry in the key
+FAIL [canvas 1440x900] reset view: the earthquake at depth is still in view afterwards, and the band still says where it is :: on the face true, seen false, mark 0.00, band: Inside the rock from this side
+ok   [canvas 1440x900] reset view: the mark and its figure never pop
+ok   [canvas 1440x900] reset view: whenever the mark is showing it is on its point :: 0 samples
+ok   [canvas 1440x900] reset view: no figure on the Earth jumps more than 60 px between samples while showing
+FAIL [canvas 1440x900] put back: the mark, its figure and the line go over several frames, not in one :: where 1.00 to 0.00 at 143 ms
+FAIL [canvas 1440x900] put back: the card is seen travelling back to its row :: 0 samples in the air
+ok   [canvas 1440x900] put back: afterwards the band has its words again and nothing of the card is left :: prompt 1.00, card false, mark 0.00
+ok   [canvas 1440x900] scrolling the list: every row in view is drawn in every sampled frame :: 0 of 40 samples with missing rows, worst 0 of 23
+ok   [overlay 1440x900] load: the figures of the depth scale never lie over one another, from the first frame :: 0 samples, first 
+FAIL [overlay 1440x900] load: the list panel is never wider than its final width :: 10 ms: 1419.7 against 591
+ok   [overlay 1440x900] load: once the list panel is shown it never drops out
+ok   [overlay 1440x900] load: no figure stands on the Earth before the Earth is there
+ok   [overlay 1440x900] load: no button under the band moves once it is shown
+FAIL [overlay 1440x900] choosing a row: the buttons already under the band do not move :: scaleNote by 166 px at 162 ms
+ok   [overlay 1440x900] send to depth: the flight is sampled (the card is seen in the air at least four times) :: 6 samples in flight of 107
+FAIL [overlay 1440x900] send to depth: the line that says where it is, the close button and its figure on the scale never show before the card has landed :: 2 samples, first at 524 ms (card 0.9359): where 0.71, close 0.71, figure true
+FAIL [overlay 1440x900] send to depth: the band keeps its words until the card is most of the way there :: 1 samples with an empty cell, first at 251 ms (card 0.2528)
+FAIL [overlay 1440x900] send to depth: the card's place in the band is never a black hole :: shot 0: 100% black
+FAIL [overlay 1440x900] send to depth: nothing pops; the mark, its figure and the line come up over several frames :: where 0.00 to 0.71 at 524 ms
+ok   [overlay 1440x900] send to depth: whenever the mark is showing it is on its point, also while the Earth turns
+ok   [overlay 1440x900] send to depth: the mark is on the Earth within 0.9 s of the card landing, not only after the turn has ended :: 183 ms after landing
+ok   [overlay 1440x900] send to depth: no button under the band jumps
+ok   [overlay 1440x900] replay: the start is sampled :: 12 samples in the first 150 s of the clock
+FAIL [overlay 1440x900] replay: a P front is drawn from the first seconds of the clock, not popped in later :: 72 samples without a front, clock 14.5 to 1540.1 s
+FAIL [overlay 1440x900] replay: the first front seen is small (it grows from the earthquake) :: first seen at clock 144 s, reaching 0.2303 of an Earth radius
+ok   [overlay 1440x900] replay: the P front only grows over the first ten minutes of the clock
+FAIL [overlay 1440x900] replay: every kind of line on the Earth is in the key, and the caption names only what is drawn at that moment :: mid: line kind 2 has no entry in the key; mid: line kind 3 has no entry in the key; end: line kind 2 has no entry in the key; end: line kind 3 has no entry in the key
+FAIL [overlay 1440x900] reset view: the earthquake at depth is still in view afterwards, and the band still says where it is :: on the face true, seen false, mark 0.00, band: Inside the rock from this side
+ok   [overlay 1440x900] reset view: the mark and its figure never pop
+ok   [overlay 1440x900] reset view: whenever the mark is showing it is on its point :: 0 samples
+ok   [overlay 1440x900] reset view: no figure on the Earth jumps more than 60 px between samples while showing
+FAIL [overlay 1440x900] put back: the mark, its figure and the line go over several frames, not in one :: where 1.00 to 0.00 at 180 ms
+FAIL [overlay 1440x900] put back: the card is seen travelling back to its row :: 0 samples in the air
+ok   [overlay 1440x900] put back: afterwards the band has its words again and nothing of the card is left :: prompt 1.00, card false, mark 0.00
+FAIL [canvas 390x844] load: the figures of the depth scale never lie over one another, from the first frame :: 1 samples, first 126 ms: Upper mantle over Transition zone
+ok   [canvas 390x844] load: the list panel is never wider than its final width
+ok   [canvas 390x844] load: once the list panel is shown it never drops out
+FAIL [canvas 390x844] load: no figure stands on the Earth before the Earth is there :: 126 ms: 5,150 km
+ok   [canvas 390x844] load: no button under the band moves once it is shown
+FAIL [canvas 390x844] choosing a row: the buttons already under the band do not move :: scaleNote by 125 px at 156 ms
+ok   [canvas 390x844] send to depth: the flight is sampled (the card is seen in the air at least four times) :: 8 samples in flight of 114
+FAIL [canvas 390x844] send to depth: the line that says where it is, the close button and its figure on the scale never show before the card has landed :: 2 samples, first at 476 ms (card 0.9313): where 0.59, close 0.59, figure true
+FAIL [canvas 390x844] send to depth: the band keeps its words until the card is most of the way there :: 3 samples with an empty cell, first at 171 ms (card 0.0984)
+FAIL [canvas 390x844] send to depth: the card's place in the band is never a black hole :: shot 0: 100% black
+FAIL [canvas 390x844] send to depth: nothing pops; the mark, its figure and the line come up over several frames :: mark 0.00 to 1.00 at 868 ms; depth figure 0.00 to 1.00 at 868 ms
+ok   [canvas 390x844] send to depth: whenever the mark is showing it is on its point, also while the Earth turns
+ok   [canvas 390x844] send to depth: the mark is on the Earth within 0.9 s of the card landing, not only after the turn has ended :: 275 ms after landing
+ok   [canvas 390x844] send to depth: no button under the band jumps
+ok   [canvas 390x844] replay: the start is sampled :: 22 samples in the first 150 s of the clock
+FAIL [canvas 390x844] replay: a P front is drawn from the first seconds of the clock, not popped in later :: 114 samples without a front, clock 17.2 to 1540.1 s
+ok   [canvas 390x844] replay: the first front seen is small (it grows from the earthquake) :: first seen at clock 106.7 s, reaching 0.1608 of an Earth radius
+ok   [canvas 390x844] replay: the P front only grows over the first ten minutes of the clock
+FAIL [canvas 390x844] replay: every kind of line on the Earth is in the key, and the caption names only what is drawn at that moment :: mid: line kind 2 has no entry in the key; mid: line kind 3 has no entry in the key; end: line kind 2 has no entry in the key; end: line kind 3 has no entry in the key
+FAIL [canvas 390x844] reset view: the earthquake at depth is still in view afterwards, and the band still says where it is :: on the face true, seen false, mark 0.00, band: Inside the rock from this side
+FAIL [canvas 390x844] reset view: the mark and its figure never pop :: mark 1.00 to 0.00 at 275 ms; depth figure 1.00 to 0.00 at 275 ms
+ok   [canvas 390x844] reset view: whenever the mark is showing it is on its point :: 0 samples
+ok   [canvas 390x844] reset view: no figure on the Earth jumps more than 60 px between samples while showing
+FAIL [canvas 390x844] put back: the mark, its figure and the line go over several frames, not in one :: where 1.00 to 0.00 at 164 ms
+FAIL [canvas 390x844] put back: the card is seen travelling back to its row :: 0 samples in the air
+ok   [canvas 390x844] put back: afterwards the band has its words again and nothing of the card is left :: prompt 1.00, card false, mark 0.00
+ok   [canvas 390x844] scrolling the list: every row in view is drawn in every sampled frame :: 0 of 51 samples with missing rows, worst 0 of 11
+ok   [overlay 390x844] load: the figures of the depth scale never lie over one another, from the first frame :: 0 samples, first 
+ok   [overlay 390x844] load: the list panel is never wider than its final width
+ok   [overlay 390x844] load: once the list panel is shown it never drops out
+ok   [overlay 390x844] load: no figure stands on the Earth before the Earth is there
+ok   [overlay 390x844] load: no button under the band moves once it is shown
+FAIL [overlay 390x844] choosing a row: the buttons already under the band do not move :: scaleNote by 125 px at 135 ms
+ok   [overlay 390x844] send to depth: the flight is sampled (the card is seen in the air at least four times) :: 10 samples in flight of 110
+FAIL [overlay 390x844] send to depth: the line that says where it is, the close button and its figure on the scale never show before the card has landed :: 4 samples, first at 425 ms (card 0.8653): where 0.17, close 0.17, figure true
+FAIL [overlay 390x844] send to depth: the band keeps its words until the card is most of the way there :: 4 samples with an empty cell, first at 162 ms (card 0.0138)
+FAIL [overlay 390x844] send to depth: the card's place in the band is never a black hole :: shot 0: 100% black; shot 1: 63% black
+FAIL [overlay 390x844] send to depth: nothing pops; the mark, its figure and the line come up over several frames :: mark 0.00 to 1.00 at 879 ms; depth figure 0.00 to 1.00 at 879 ms
+ok   [overlay 390x844] send to depth: whenever the mark is showing it is on its point, also while the Earth turns
+ok   [overlay 390x844] send to depth: the mark is on the Earth within 0.9 s of the card landing, not only after the turn has ended :: 280 ms after landing
+ok   [overlay 390x844] send to depth: no button under the band jumps
+ok   [overlay 390x844] replay: the start is sampled :: 26 samples in the first 150 s of the clock
+FAIL [overlay 390x844] replay: a P front is drawn from the first seconds of the clock, not popped in later :: 119 samples without a front, clock 12.8 to 1540.1 s
+ok   [overlay 390x844] replay: the first front seen is small (it grows from the earthquake) :: first seen at clock 99 s, reaching 0.147 of an Earth radius
+ok   [overlay 390x844] replay: the P front only grows over the first ten minutes of the clock
+FAIL [overlay 390x844] replay: every kind of line on the Earth is in the key, and the caption names only what is drawn at that moment :: mid: line kind 2 has no entry in the key; mid: line kind 3 has no entry in the key; end: line kind 2 has no entry in the key; end: line kind 3 has no entry in the key
+FAIL [overlay 390x844] reset view: the earthquake at depth is still in view afterwards, and the band still says where it is :: on the face true, seen false, mark 0.00, band: Inside the rock from this side
+FAIL [overlay 390x844] reset view: the mark and its figure never pop :: mark 1.00 to 0.00 at 260 ms; depth figure 1.00 to 0.00 at 260 ms
+ok   [overlay 390x844] reset view: whenever the mark is showing it is on its point :: 0 samples
+ok   [overlay 390x844] reset view: no figure on the Earth jumps more than 60 px between samples while showing
+FAIL [overlay 390x844] put back: the mark, its figure and the line go over several frames, not in one :: where 1.00 to 0.00 at 163 ms
+FAIL [overlay 390x844] put back: the card is seen travelling back to its row :: 0 samples in the air
+ok   [overlay 390x844] put back: afterwards the band has its words again and nothing of the card is left :: prompt 1.00, card false, mark 0.00
+
+60/106 checks passed
