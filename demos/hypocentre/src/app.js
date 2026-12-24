@@ -16,8 +16,10 @@ document.documentElement.style.setProperty('--ramp', `linear-gradient(90deg, ${D
 
 const scene = createScene(canvas);
 // HTML-in-Canvas: the desk becomes a child of the canvas and is drawn by WebGL. Without it the desk stays an ordinary element on top.
-const HIC = !!scene && params.get('hic') !== '0' && typeof scene.gl.texElementSubImage2D === 'function' && typeof canvas.updateElementGeometry === 'function';
+const HIC = scene.live && params.get('hic') !== '0' && typeof scene.gl.texElementSubImage2D === 'function' && typeof canvas.updateElementGeometry === 'function';
 document.documentElement.dataset.mode = HIC ? 'canvas' : 'overlay';
+// No WebGL 2: the list, the search and the figures go on working; the Earth's place says plainly why it is empty.
+if (!scene.live) { document.documentElement.dataset.gl = '0'; $('noGl').hidden = false; }
 if (HIC) { desk.setAttribute('drawable', ''); canvas.appendChild(desk); }
 
 // ---------- state ----------
@@ -283,7 +285,8 @@ function writeUrl() {
   put('true', view.stretch.target === 0 && !(wave && wave.restretch) ? '1' : ''); put('cut', view.cut ? '' : '0');
   put('z', view.zoom.target > 0.01 ? view.zoom.target.toFixed(2) : ''); put('q', view.q.map(v => v.toFixed(3)).join('_'));
   const next = location.pathname + (u.size ? '?' + u : '') + location.hash;
-  if (next !== location.pathname + location.search + location.hash) history.replaceState(null, '', next);
+  // In a frame that is not allowed to touch its own address this throws; the page then simply keeps its state to itself.
+  if (next !== location.pathname + location.search + location.hash) { try { history.replaceState(null, '', next); } catch (err) { /* address left as it is */ } }
 }
 function readUrl() {
   const z = +params.get('z'); if (z > 0 && z < 6) view.zoom.set(z);
@@ -443,7 +446,12 @@ function drawScale(i) {
   if (on) { const t = fmtKm(store.depth[i]); if (ev.text.textContent !== t) { setFig(ev.text, t); ev.w = 0; } ev.km = store.depth[i]; }
   const figs = (on ? [...scale.figs, ev] : scale.figs.slice()).sort((a, b) => a.km - b.km);
   for (const f of figs) { f.x = x(f.km); wide(f); }
-  spread(figs, pad, pad + W, slim ? 6 : small ? 8 : 12);
+  // Where the row is too narrow for every figure, the earthquake's own figure keeps its place and the boundary figure
+  // nearest to it steps out, rather than any figure being pushed off the end of the scale.
+  { const gap = slim ? 6 : small ? 8 : 12, need = () => figs.reduce((s, f) => s + f.w, 0) + gap * (figs.length - 1);
+    for (const f of scale.figs) { f.text.style.display = ''; f.lead.style.display = ''; }
+    while (on && figs.length > 2 && need() > W) { let k = -1; figs.forEach((f, j) => { if (f !== ev && (k < 0 || Math.abs(f.x - ev.x) < Math.abs(figs[k].x - ev.x))) k = j; }); figs[k].text.style.display = 'none'; figs[k].lead.style.display = 'none'; figs.splice(k, 1); }
+    spread(figs, pad, pad + W, gap); }
   for (const f of figs) { f.text.setAttribute('x', f.l.toFixed(1)); const c = Math.min(f.l + f.w - 3, Math.max(f.l + 3, f.x));
     for (const [k, v] of [['x1', f.x], ['y1', f.ev ? 62 : 58], ['x2', c], ['y2', 65]]) f.lead.setAttribute(k, (+v).toFixed(1)); }
   if (on) { ev.tick.setAttribute('x1', ev.x.toFixed(1)); ev.tick.setAttribute('x2', ev.x.toFixed(1)); }
@@ -604,6 +612,7 @@ function drawBars() {
 
 function paint(changed) {
   const paintStart = performance.now();
+  if (!scene.live) { const P = view.layout.pic, D = view.layout.desk, n = $('noGl'), x0 = !narrow.matches && D.x + D.w > P.x ? D.x + D.w : P.x; n.style.left = x0 + 'px'; n.style.top = P.y + 'px'; n.style.width = (P.x + P.w - x0) + 'px'; n.style.height = (narrow.matches ? Math.max(120, D.y - P.y) : P.h) + 'px'; }
   let moving = step(paintStart);
   if (HIC) {
     frameRange = syncDrawable();

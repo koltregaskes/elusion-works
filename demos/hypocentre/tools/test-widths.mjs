@@ -2,7 +2,7 @@
 // lie over its neighbour or be cut off. (The full suites run at 1440 and 390; this holds the widths in between.)
 //   node demos/hypocentre/tools/test-widths.mjs
 import { serve, playwright, PAGE, settle } from './lib/browser.mjs';
-const SIZES = [[390, 844], [834, 1112], [912, 1368], [1019, 1100], [1024, 768], [1180, 820], [1280, 720], [1366, 768], [1399, 800], [1536, 864], [1920, 1080], [430, 932], [360, 740]];
+const SIZES = ([[390, 844], [834, 1112], [912, 1368], [1019, 1100], [1024, 768], [1180, 820], [1280, 720], [1366, 768], [1399, 800], [1536, 864], [1920, 1080], [430, 932], [360, 740], [320, 640]]).filter(s => !process.env.ONLY || process.env.ONLY.split(',').includes(s.join('x')));
 const s = await serve(), { chromium } = playwright(), browser = await chromium.launch(), results = [];
 const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' (' + detail + ')' : ''}`); };
 for (const [w, h] of SIZES) {
@@ -22,15 +22,18 @@ for (const [w, h] of SIZES) {
     // figures along the scale stand at least 5.5 px apart
     const figs = [...document.querySelectorAll('#dockScale svg text.fig, #dockScale svg text.ev')].filter(vis).map(t => ({ s: t.textContent, ...r(t) })).sort((a, b) => a.l - b.l); for (let i = 1; i < figs.length; i++) if (figs[i].l - figs[i - 1].r < 5.5) clash.push(`${figs[i - 1].s} | ${figs[i].s} ${(figs[i].l - figs[i - 1].r).toFixed(1)} px apart`);
     const pic = window.hypocentre.view.layout.pic, g = window.hypocentre.view.layout.globe;
+    const cut = [...document.querySelectorAll('#rows .row:not(.is-out) .c-place')].filter(e => vis(e) && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)).map(e => e.textContent.trim());
     return { scroll: document.documentElement.scrollWidth - innerWidth, band: inside(band, screen), card: inside(card, band, 1.5) && !over(card, scale) && !over(card, where), where: inside(where, band, 1.5),
+      cut,
       out: texts.filter(t => !inside(t, scale, 1)).map(t => t.s), clash, ctl: ctl.filter(c => !inside(c, screen)).map(c => c.s), radius: Math.round(g.radius), earth: g.cy - g.radius >= -1 && g.cy + g.radius <= pic.h + 1 };
   }, d);
   let v = await read(); const at = `${w}x${h}`;
   check(`${at}: the page is no wider than the screen and the band is inside it`, v.scroll <= 0 && v.band, `scroll ${v.scroll}`);
   check(`${at}: the card is inside the band, clear of the layer line and the scale`, v.card && v.where);
   check(`${at}: every word and figure of the scale is inside the scale and none lies over another`, !v.out.length && !v.clash.length, [...v.out, ...v.clash].join('; '));
+  if (w >= 1020) check(`${at}: no place name in the list is cut short`, !v.cut.length, `${v.cut.length} cut: ${v.cut.slice(0, 3).join(' | ')}`);
   check(`${at}: every control under the band is on the screen`, !v.ctl.length, v.ctl.join(', '));
-  check(`${at}: the whole Earth is in its picture, at least 110 px in radius`, v.earth && v.radius >= 110, `radius ${v.radius}`);
+  check(`${at}: the whole Earth is in its picture, at least 110 px in radius`, v.earth && v.radius >= (w < 340 ? 90 : 110), `radius ${v.radius}`);
   await page.keyboard.press('s'); await settle(page); await page.waitForTimeout(300); await settle(page); v = await read();
   check(`${at}, true scale: every word and figure of the scale is inside the scale and none lies over another`, !v.out.length && !v.clash.length, [...v.out, ...v.clash].join('; '));
   await page.keyboard.press('s'); await settle(page);

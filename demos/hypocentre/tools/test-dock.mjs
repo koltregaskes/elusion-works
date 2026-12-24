@@ -262,6 +262,19 @@ for (const mode of ['canvas', 'overlay']) if (!process.env.ONLY || process.env.O
     const first = await litOf(); await p2.evaluate(() => window.hypocentre.invalidate()); await p2.waitForTimeout(400); const again = await litOf();
     check('with the list of earthquakes still on its way, the Earth itself is lit, and stays lit when the page repaints', first > 0.2 && again > 0.2, `${(first * 100).toFixed(0)}% then ${(again * 100).toFixed(0)}% of its place is lit`);
     await ctx2.close(); }
+  // A browser with no WebGL 2, and a frame that may not change its own address: the page is still a working list.
+  for (const [what, init] of [['with no WebGL 2', () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...r) { return k === 'webgl2' ? null : g.call(this, k, ...r); }; }], ['where the address may not be changed', () => { history.replaceState = () => { throw new DOMException('not allowed', 'SecurityError'); }; }]]) {
+    const ctx3 = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }), p3 = await ctx3.newPage(), errs = [];
+    p3.on('pageerror', e => errs.push(String(e))); p3.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    await p3.addInitScript(init); await p3.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : ''));
+    await p3.waitForFunction(() => window.hypocentre && window.hypocentre.rows.length > 5, null, { timeout: 30000 }); await settle(p3);
+    await p3.locator('#rows .row').nth(2).click(); await p3.keyboard.press('Enter'); await p3.waitForTimeout(1500); await settle(p3);
+    const s = await p3.evaluate(() => { const vis = e => e && !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0, n = document.getElementById('noGl'), q = n.getBoundingClientRect(), d = window.hypocentre.view.layout.desk;
+      return { rows: document.querySelectorAll('#rows .row').length, docked: window.hypocentre.docked, card: document.getElementById('dockWhere').textContent.trim().length > 0, msg: vis(n), msgClear: q.left >= d.x + d.w - 1 && q.right <= innerWidth + 1, labs: [...document.querySelectorAll('.lab')].filter(vis).length, wave: vis(document.getElementById('waveBtn')), mode: window.hypocentre.mode }; });
+    check(`${what}: no error, the list is there and a row still goes to depth and fills the band`, !errs.length && s.rows > 5 && s.docked >= 0 && s.card, `${errs.length} errors ${errs[0] || ''}; ${s.rows} rows; docked ${s.docked}`);
+    if (what === 'with no WebGL 2') check(`${what}: the Earth's place says so in words, beside the list, with no figures or wave button left floating`, s.msg && s.msgClear && s.labs === 0 && !s.wave && s.mode === 'overlay', JSON.stringify(s));
+    else check(`${what}: the Earth is drawn as usual`, !s.msg && s.labs > 0, JSON.stringify(s));
+    await ctx3.close(); }
 }
 
 await browser.close(); await server.close();

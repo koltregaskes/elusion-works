@@ -15,6 +15,11 @@ function rule(name, file, text, re, ok = () => false) {
 }
 const cssNoComments = css.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '));
 
+// Structure: a stray closing brace silently swallows the rule after it, so every brace in the style sheet must pair up.
+{ const name = 'every brace in the style sheet pairs up', bare = cssNoComments.replace(/(["'])(?:(?!\1)[^\\\n]|\\.)*\1/g, m => ' '.repeat(m.length)); counts[name] = 0; let depth = 0;
+  for (let i = 0; i < bare.length; i++) { const ch = bare[i]; if (ch === '{') { depth++; counts[name]++; } else if (ch === '}') { if (--depth < 0) { fails.push(`${name}\n    styles.css:${lineOf(bare, i)}  a closing brace with nothing open`); depth = 0; } } }
+  if (depth) fails.push(`${name}\n    styles.css  ${depth} left open at the end`); }
+
 // Motion
 rule('never "transition: all"', 'styles.css', cssNoComments, /transition(-property)?\s*:[^;}]*\ball\b[^;}]*/g);
 rule('transitions and animations run 300 ms or less', 'styles.css', cssNoComments, /(?:transition|animation)(?:-duration)?\s*:[^;}]*/g,

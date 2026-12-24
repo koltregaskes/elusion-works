@@ -38,10 +38,10 @@ Run everything from the repository root:
 
 ```
 node demos/hypocentre/tools/test-signature.mjs      # 248 checks: 2 modes x 3 viewports
-node demos/hypocentre/tools/test-dock.mjs           # 352 checks: the band, the marks, the figures, motion, loading, the phone sheet; 2 modes x 2 widths
+node demos/hypocentre/tools/test-dock.mjs           # 360 checks: the band, the marks, the figures, motion, loading, no WebGL 2, the phone sheet; 2 modes x 2 widths
 node demos/hypocentre/tools/test-waves.mjs          # 114 checks: the wave replay by key, button and tap; stills with reduced motion; S never inside the liquid core
 node demos/hypocentre/tools/test-rays.mjs           # 22 checks: the ray tracer against published travel times
-node demos/hypocentre/tools/test-widths.mjs         # 126 checks: the band at thirteen screen sizes, the search, and the state messages from 360 to 1920 wide
+node demos/hypocentre/tools/test-widths.mjs         # 150 checks: the band at fourteen screen sizes, the search, and the state messages from 320 to 1920 wide
 node demos/hypocentre/tools/lint-craft.mjs          # 21 static craft rules
 node demos/hypocentre/tools/capture.mjs             # stills and H.264 recordings at 1440 and 390 wide, both modes
 node demos/hypocentre/tools/measure-load.mjs        # download size, LCP and CLS on a throttled phone profile
@@ -199,7 +199,7 @@ it left by, with an arrow, and a click or tap on it brings the row back.
 Screen sizes: up to 1019 px wide the page takes the phone layout (Earth on top, band, then the list as a sheet), which
 also serves a tablet held upright. From 1020 to 1259 px the card stands above the scale in the band; from 1260 to
 1399 px the card's column is narrower and the layer names take two lines; from 1400 px the band is as designed.
-`tools/test-widths.mjs` holds thirteen sizes from 360 to 1920 wide. A phone held sideways is not designed for.
+`tools/test-widths.mjs` holds fourteen sizes from 320 to 1920 wide. A phone held sideways is not designed for.
 
 On a phone the list is a sheet under the band: three rows at rest, the whole list when its handle is pressed, and it
 never rests with a row cut in half at its top.

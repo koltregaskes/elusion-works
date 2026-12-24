@@ -374,8 +374,12 @@ export const CAM_DIR = (() => { const a = 26 * RAD, e = 13 * RAD; return [Math.s
 const FOV = 30 * RAD;
 
 export function createScene(canvas) {
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
-  if (!gl) return null;
+  const real = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+  // Without WebGL 2 the page still has to work as a list. Everything below then talks to a stand-in that draws nothing:
+  // constants read as their own names, calls do nothing, and the few status questions are answered "fine". The camera
+  // sums (project, worldOf, radius) are plain arithmetic and go on working, so nothing else in the page needs to know.
+  const gl = real || new Proxy({}, { get: (t, k) => typeof k !== 'string' ? undefined : k === 'canvas' ? canvas : /^[A-Z][A-Z0-9_]*$/.test(k) ? k
+    : k === 'getShaderParameter' ? () => true : k === 'getProgramParameter' ? (p, q) => q === 'ACTIVE_UNIFORMS' ? 0 : true : k === 'checkFramebufferStatus' ? () => 'FRAMEBUFFER_COMPLETE' : () => 0 });
   const earth = program(gl, EARTH_VS, EARTH_FS), line = program(gl, LINE_VS, LINE_FS), waveP = program(gl, WAVE_VS, WAVE_FS), point = program(gl, POINT_VS, POINT_FS), stalk = program(gl, STALK_VS, STALK_FS), html = program(gl, HTML_VS, HTML_FS);
   const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1, -1, -1, 1, -1, -1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -691,6 +695,7 @@ export function createScene(canvas) {
       pending = done < t.h; return pending;
     },
     get pending() { return pending; },
+    get live() { return !!real; },
     // rect in CSS px; uv scale lets a texture larger than the element be reused.
     // Everything outside the picture is cleared, so the Earth never shows round the edges of a panel.
     mat(r) {
