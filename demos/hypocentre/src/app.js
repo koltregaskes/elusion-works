@@ -658,7 +658,7 @@ function paint(changed) {
     rowsHeld = !!heldSince && paintStart - heldSince < 900 && [...live].some(k => !tiles[k].tex); if (rowsHeld) { deskDirty = true; moving = true; } else heldSince = 0;
     try { // The table is reported as changed whenever a row inside it repaints. It is uploaded again unless that is the known
     // cause (this page changed a row, or the list scrolled); anything else (a style sheet, a font, a resize) uploads it.
-    if (!deskTarget.tex || (!rowsHeld && (!set || deskDirty || (set.has(desk) && !scrolled && !(nested && rowsTouched > 0))))) { uploadElement(deskTarget, desk); deskDirty = false; perf.deskUploads++; } if (scrolled) rowsTouched = 3; else if (rowsTouched > 0) rowsTouched--; } catch (err) { /* no snapshot yet; the next paint has one */ }
+    if (!rowsHeld && (!deskTarget.tex || (!set || deskDirty || (set.has(desk) && !scrolled && !(nested && rowsTouched > 0))))) { uploadElement(deskTarget, desk); deskDirty = false; perf.deskUploads++; } if (scrolled) rowsTouched = 3; else if (rowsTouched > 0) rowsTouched--; } catch (err) { /* no snapshot yet; the next paint has one */ }
     for (const b of [...bars, thumb, stuck, slotBack]) { try { if (!b.tex || !set || set.has(b.el)) uploadElement(b, b.el); } catch (err) { /* no snapshot yet */ } }
     for (const p of pinned.values()) { try { if (!p.gapTile.tex || !set || set.has(p.gap)) uploadElement(p.gapTile, p.gap); } catch (err) { /* first frame */ } }
     for (const l of labels) { try { if (l.shown && (!l.tex || !set || set.has(l.el))) uploadElement(l, l.el); } catch (err) { /* no snapshot yet */ } }
@@ -676,7 +676,7 @@ function paint(changed) {
   if (perf.scale < 1 && !moving) settleTimer = setTimeout(invalidate, 110);
   const L = view.layout.desk;
   if (HIC && deskTarget.tex) {
-    scene.drawHtml(deskTarget.tex, L); if (!rowsHeld) { drawRows(); drawBars(); drawStuck(); drawThumb(); }
+    if (deskTarget.tex) scene.drawHtml(deskTarget.tex, L); if (!rowsHeld) { drawRows(); drawBars(); drawStuck(); drawThumb(); }
     place(desk, L.x, L.y);
   }
   const docked = dockI(); let flying = false;
@@ -748,7 +748,7 @@ function paint(changed) {
       scene.veil({ x: x0, y: P.y, w: P.x + P.w - x0, h: y1 - P.y }, 1 - earthIn.x, earthIn.bg); if (earthIn.t0) moving = true; }
     else document.documentElement.dataset.earth = '1';
   }
-  dirty = false; if (!painted++) document.documentElement.dataset.painted = '1'; // the band and the buttons come up with the first whole picture, not before it
+  dirty = false; if (!(HIC && !deskTarget.tex) && !painted++) document.documentElement.dataset.painted = '1'; // the band and the buttons come up with the first whole picture, not before it
   perf.paintMs = performance.now() - paintStart; if (perf.paintMs > perf.paintMax) perf.paintMax = perf.paintMs;
   if (moving) invalidate();
 }
@@ -913,7 +913,7 @@ const stateEl = $('state'), STATES = {
   offline: ['You are offline', 'The list needs a connection the first time. It will load by itself when you are back.', 'Try again'],
 };
 function setState(kind, detail = '') {
-  if (HIC && kind === 'ready' && document.documentElement.dataset.state === 'loading' && deskTarget.tex) heldSince = performance.now();
+  if (HIC && kind === 'ready' && document.documentElement.dataset.state === 'loading') heldSince = performance.now(); // also when the feed is in before the first picture: then the list's first picture waits for its rows
   document.documentElement.dataset.state = kind;
   stateEl.hidden = !STATES[kind]; $('skeleton').hidden = kind !== 'loading'; scroller.hidden = kind !== 'ready';
   if (STATES[kind]) { const [title, body, action] = STATES[kind];
@@ -937,5 +937,5 @@ async function loadFeed() {
 stateEl.querySelector('button').addEventListener('click', loadFeed);
 addEventListener('online', () => { if (document.documentElement.dataset.state === 'offline') loadFeed(); });
 // A small surface for tests and the capture harness; not used by the page itself.
-window.hypocentre = { onFace, tiles, putBack, get rowsHeld() { return rowsHeld; }, get painted() { return painted; }, get docked() { return dockI(); }, marks, showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get sheetUp() { return sheetUp; }, setSheet, get earthIn() { return earthIn.x; }, get busy() { return dirty || warming || (marks.o > 0 && marks.o < 1) || (earthIn.map && earthIn.x < 1) || !sheet.settled || !!(wave && !wave.field) || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+window.hypocentre = { onFace, tiles, putBack, get rowsHeld() { return rowsHeld || !!heldSince; }, get painted() { return painted; }, get docked() { return dockI(); }, marks, showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get sheetUp() { return sheetUp; }, setSheet, get earthIn() { return earthIn.x; }, get busy() { return dirty || warming || (marks.o > 0 && marks.o < 1) || (earthIn.map && earthIn.x < 1) || !sheet.settled || !!(wave && !wave.field) || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });
