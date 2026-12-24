@@ -38,8 +38,8 @@ Run everything from the repository root:
 
 ```
 node demos/hypocentre/tools/test-signature.mjs      # 248 checks: 2 modes x 3 viewports
-node demos/hypocentre/tools/test-dock.mjs           # 324 checks: the band, the marks, the figures, the phone sheet; 2 modes x 2 widths
-node demos/hypocentre/tools/test-waves.mjs          # 86 checks: the wave replay by key, button and tap; stills with reduced motion; S never inside the liquid core
+node demos/hypocentre/tools/test-dock.mjs           # 352 checks: the band, the marks, the figures, motion, loading, the phone sheet; 2 modes x 2 widths
+node demos/hypocentre/tools/test-waves.mjs          # 114 checks: the wave replay by key, button and tap; stills with reduced motion; S never inside the liquid core
 node demos/hypocentre/tools/test-rays.mjs           # 22 checks: the ray tracer against published travel times
 node demos/hypocentre/tools/test-widths.mjs         # 126 checks: the band at thirteen screen sizes, the search, and the state messages from 360 to 1920 wide
 node demos/hypocentre/tools/lint-craft.mjs          # 21 static craft rules
@@ -171,6 +171,13 @@ the button then offers Play.
 
 Motion: a row sent to depth flies for about half a second and the band says where it is only once it is nearly
 there; a turn the page makes takes 0.6 to 1.3 s and eases in and out; Reset view pulls back over about a second.
+The card comes up out of its row over its first 200 ms instead of changing shape in one frame. The Earth is never
+shown half made: until its map is in, the page background stands in its place, then it comes up once with its figures.
+
+On a desk, while waves are followed, the Earth stands back by about a twelfth and what the replay says is set beneath
+it like a subtitle, in at most two lines; the figures' leader lines step back so the fronts are read first. First
+arrival times inside the core are evened along the angle, because relaxation over a grid much finer round the centre
+than along the radius left small steps that drew the front in zigzags.
 
 With reduced motion nothing runs: each press shows a still four minutes on, and the last still is the ending. The
 replay is transient and is not written to the address.

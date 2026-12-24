@@ -340,7 +340,7 @@ function showWave(i, t = 0, run = false) {
   // The caption stands in the bottom corner of the picture, clear of the band and the controls. On a phone, where the
   // picture has no room to spare, it takes the place of the depth scale for as long as the replay lasts, with the clock.
   const small = narrow.matches; (small ? $('dockScale') : document.body).append(waveSay); if (small) waveSay.prepend(waveNote.querySelector('.wave-clock') || waveSay.querySelector('.wave-clock'), waveNote.querySelector('.wave-key') || waveSay.querySelector('.wave-key')); else waveNote.prepend(document.querySelector('.wave-key'), document.querySelector('.wave-clock'));
-  if (wave && !small) { const P = view.layout.pic; waveSay.style.cssText = `left:${P.x + 16}px;bottom:${view.h - P.y - P.h + 10}px;`; const b = waveSay.getBoundingClientRect(); sayRect = { x: b.left, y: b.top - 30, w: 300, h: b.height + 30 }; } else { waveSay.style.cssText = ''; sayRect = null; }
+  if (wave && !small) { const P = view.layout.pic; waveSay.style.cssText = `left:${P.x + 16}px;right:${view.w - P.x - P.w + 16}px;bottom:${view.h - P.y - P.h + 6}px;`; const b = waveSay.getBoundingClientRect(); sayRect = { x: b.left, y: b.top - 4, w: b.width, h: b.height + 8 }; } else { waveSay.style.cssText = ''; sayRect = null; }
   $('waveStop').firstChild.textContent = wave && !wave.run && reducedMotion.matches ? 'Next' : 'Stop';
   if (held) (wave ? $('waveStop') : waveBtn).focus({ preventScroll: true });
   waveText(); invalidate();
@@ -358,6 +358,7 @@ wavePause.addEventListener('click', () => { if (!wave) return; if (wave.field &&
 waveTrack.addEventListener('input', () => { if (!wave || !wave.field) return; wave.run = false; wave.t = waveTrack.value / 1000 * wave.end; wavePause.textContent = 'Play'; waveText(); invalidate(); });
 
 let wasArriving = false;
+const frameBack = new Spring(0, { stiffness: 90 }), BACK = 0.085;
 const earthIn = { map: false, t0: 0, x: 0, bg: null };
 const turn = { to: null, from: null, t: 0, dur: 1 };
 function step(now) {
@@ -379,6 +380,9 @@ function step(now) {
   const z = view.zoom.x, s = Math.min(1, Math.max(0, z / 1.6)), k = s * s * (3 - 2 * s) * 0.93;
   // Zooming closes in on the selected hypocentre itself, so the focus sits at its depth along the section target.
   if (!view.stretch.settled) { view.stretch.step(dt); moving = true; }
+  // While waves are followed on a desk the Earth stands back a little and a little higher, so what the replay says is
+  // read beneath it and not over it.
+  frameBack.target = wave && !narrow.matches ? 1 : 0; if (!frameBack.settled) { frameBack.step(dt); moving = true; }
   if (wave && !wave.field) waveText(); // picks the arrival times up as soon as they are ready
   if (wave && wave.run) { // runs to its ending and rests there, so the last picture (the S shadow) can be read; Stop clears it
     if (!wave.field) { /* the paths are still being worked out: the clock waits */ } else if (wave.t < wave.end) wave.t = Math.min(wave.end, wave.t + dt * WAVE.rate); else { wave.run = false; wavePause.textContent = 'Play'; }
@@ -387,7 +391,7 @@ function step(now) {
   const want = scene.radius(Math.max(0, cursor >= 0 ? store.depth[cursor] : 0));
   if (Math.abs(want - focusR) > 1e-5) { focusR += (want - focusR) * (1 - Math.exp(-dt * 13)); if (z > 0.01) moving = true; } else focusR = want;
   const f = k * focusR;
-  scene.setCamera({ w: view.w, h: view.h, dpr: view.dpr, q: view.q, zoom: z, focus: [TARGET[0] * f, TARGET[1] * f, TARGET[2] * f], view: zoomView(k), cut: view.cut, stretch: view.stretch.x });
+  scene.setCamera({ w: view.w, h: view.h, dpr: view.dpr, q: view.q, zoom: z, focus: [TARGET[0] * f, TARGET[1] * f, TARGET[2] * f], view: (v => { const s = BACK * frameBack.x * Math.max(0, 1 - k); return s ? { cx: v.cx, cy: v.cy - v.radius * s, radius: v.radius * (1 - s) } : v; })(zoomView(k)), cut: view.cut, stretch: view.stretch.x });
   return moving;
 }
 // Zoomed in, the core lies to the left of the focus. Where the table stands on that side the focus moves right, so the
@@ -621,7 +625,7 @@ function paint(changed) {
   }
   // The governor only cares whether the camera changed since the last frame, not whether a card is in flight.
   scene.setWave(wave ? { lon: store.lon[wave.i], lat: store.lat[wave.i], km: store.depth[wave.i], t: wave.t, field: wave.field } : null);
-  const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29 + focusR * view.zoom.x * 31;
+  const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29 + focusR * view.zoom.x * 31 + frameBack.x * 37;
   const camMoving = sig !== lastSig || !!view.qTarget || !view.zoom.settled || !!drag; lastSig = sig;
   perf.scale = govern(wasMoving ? lastInterval : 16.7, camMoving); wasMoving = camMoving;
   const moreWorld = scene.drawWorld(perf.scale, sig, governor.strips || 1); if (moreWorld) moving = true;

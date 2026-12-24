@@ -344,7 +344,9 @@ kbd + kbd { margin-inline-start: 0; }
 .row.is-out .c-time::after { content: "\00a0UTC"; }
 .row.is-out:focus-visible::before { outline: 2px solid var(--focus); outline-offset: -2px; }
 .sheet-btn { display: none; }
-div.wave-say { position: fixed; z-index: 2; max-inline-size: 300px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid); color: var(--fg); font-size: 12.5px; line-height: 1.45; min-block-size: 0; }
+/* On a desk what the replay says is set like a subtitle: one or two centred lines beneath the Earth, with no box. */
+div.wave-say { position: fixed; z-index: 2; padding: 0; border: 0; background: none; color: var(--fg); font-size: 13px; line-height: 1.45; min-block-size: 0; text-align: center; text-wrap: balance; }
+div.wave-say .wave-text { display: block; max-inline-size: 86ch; margin-inline: auto; }
 div.wave-say[hidden] { display: none; }
 /* Phone: the Earth across the top, the band and its controls beneath, and the list as a sheet that comes up over them. */
 @media (max-width: 1019px) {
@@ -416,3 +418,7 @@ div.wave-say[hidden] { display: none; }
 html:not([data-earth]) body > .lab, html:not([data-earth]) #marks { opacity: 0; }
 html[data-earth="in"] body > .lab, html[data-earth="in"] #marks { animation: earth-in 300ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both; }
 @keyframes earth-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* While waves are followed the figures' leader lines step back, so the fronts are read first. */
+.marks line.lead, .marks line.casing { transition: opacity 200ms ease-out; }
+.waving .marks line.lead, .waving .marks line.casing:has(+ line.lead) { opacity: 0.42; }

@@ -102,6 +102,19 @@ export function* tracing(depthKm, { step = 6, first = 200, slice = 24 } = {}) {
           if (t < T[k2] - 1e-3) { T[k2] = t; push(t, k2); } }
         if (++pops % 800 === 0) yield count;
       }
+      // The grid is far finer round the centre than along the radius, and relaxation over so uneven a mesh leaves
+      // small steps in the times, which showed as a front drawn in zigzags. The times inside the core are therefore
+      // evened along the angle over about one radial cell's width (three times), which moves no time by more than a fraction
+      // of a second.
+      const rows = Math.ceil(CMB / cellR) - 1, tmp = new Float32Array(ND);
+      for (let pass = 0; pass < 3; pass++) for (let i = 1; i < rows; i++) { const h = Math.min(14, Math.max(1, Math.round(cellR / (i * cellR * cellD) / 2))), o = i * ND;
+        for (let j = 0; j < ND; j++) { let sum = 0, m = 0; for (let d = -h; d <= h; d++) { let q = j + d; if (q < 0) q = -q; else if (q >= ND) q = 2 * ND - 2 - q; const v = T[o + q]; if (v !== Infinity) { sum += v; m++; } } tmp[j] = T[o + j] === Infinity || !m ? T[o + j] : sum / m; }
+        T.set(tmp, o); if (i % 16 === 0) yield count; }
+      // and once along the radius, each point with the one above and the one below it
+      { const prev = new Float32Array(ND), cur = new Float32Array(ND); prev.set(T.subarray(ND, 2 * ND));
+        for (let i = 2; i < rows - 1; i++) { const o = i * ND; cur.set(T.subarray(o, o + ND));
+          for (let j = 0; j < ND; j++) { const a = prev[j], b = cur[j], c = T[o + ND + j]; if (a !== Infinity && b !== Infinity && c !== Infinity) T[o + j] = (a + 2 * b + c) / 4; }
+          prev.set(cur); } }
     }
     out.push(T);
     if (kind === 1 && graze) { const path = []; shoot(graze.i0, path); count--; out.graze = path; } // [r as a fraction, angle, ...] from the hypocentre to the ground

@@ -165,10 +165,10 @@ for (const v of RUNS) {
 
   // ---- the replay ----
   const still = async t => { await page.evaluate(({ d, t }) => window.hypocentre.showWave(d, t), { d: deep, t }); await page.waitForFunction(() => window.hypocentre.wave && window.hypocentre.wave.field, null, { timeout: 20000 }); await settle(page); return read(); };
-  // The picture to compare against is the Earth as it stands during a replay: at its true depth scale, with no waves.
-  await page.keyboard.press('s'); await settle(page); await page.waitForTimeout(300); await settle(page);
+  // The picture to compare against is the Earth as it stands during a replay (at its true depth scale, stood back on a
+  // desk) at the instant of the earthquake, before any front has left it.
+  await still(0); await page.waitForTimeout(900); await settle(page);
   const base = await pixels(page, { x: 0, y: 0, width: v.w, height: s.pic.y + s.pic.h });
-  await page.keyboard.press('s'); await settle(page); await page.waitForTimeout(300); await settle(page);
   s = await still(700);
   check('a still that is not at the end offers Play', await page.evaluate(() => document.getElementById('wavePause').textContent) === 'Play');
   check('the replay clock gives minutes and seconds with their units', /^\d+ min \d\d s of \d+ min \d\d s$/.test(s.clock), s.clock);
@@ -185,6 +185,13 @@ for (const v of RUNS) {
     for (let y = 0; y < img.h; y++) for (let x = a.pic.x; x < img.w; x++) { const k = (y * img.w + x) * 4; if (Math.abs(img.d[k] - base.d[k]) + Math.abs(img.d[k + 1] - base.d[k + 1]) + Math.abs(img.d[k + 2] - base.d[k + 2]) < 60) continue;
       if (skip.some(b => x >= b.x - 2 && x <= b.x + b.w + 2 && y >= b.y - 2 && y <= b.y + b.h + 2)) continue; Math.hypot(x - a.centre.x, y - a.centre.y) > R ? out++ : inn++; }
     check(`replay at ${t > 1e6 ? 'the end' : t + ' s'}: fronts, hatching and shadow edge are drawn, and none of it leaves the Earth`, inn > 150 && out <= 12, `${inn} changed pixels on the Earth, ${out} off it`);
+  }
+  if (v.w >= 1020) { // On a desk what the replay says is read beneath the Earth, never over it.
+    const a = await still(600); await page.waitForTimeout(900); await settle(page);
+    const g = await page.evaluate(() => { const h = window.hypocentre, c = h.scene.project([0, 0, 0]), e = Math.hypot(...h.scene.cam.eye), limb = 1 / (Math.sqrt(e * e - 1) * h.scene.cam.px) / h.view.dpr, s = document.querySelector('.wave-text').getBoundingClientRect(), lines = Math.round(s.height / parseFloat(getComputedStyle(document.querySelector('.wave-text')).lineHeight));
+      return { bottom: c.y + limb, top: c.y - limb, say: [s.left, s.top, s.right, s.bottom], lines, pic: h.view.layout.pic, lead: getComputedStyle(document.querySelector('.marks line.lead')).opacity }; });
+    check('during a replay on a desk the Earth stands back and what the replay says is set beneath it, in at most two lines, inside the picture', g.say[1] >= g.bottom - 1 && g.lines <= 2 && g.say[0] >= g.pic.x && g.say[2] <= g.pic.x + g.pic.w && g.say[3] <= g.pic.y + g.pic.h && g.top >= g.pic.y + 4, JSON.stringify(g));
+    check('and the figures\' leader lines step back while the fronts are followed', +g.lead < 0.6, g.lead);
   }
   { // The P front does not break where the two faces meet: beside the fold, what is lit on one side is lit on the other.
     let a, img, fx; const ys = side => { const out = [];
