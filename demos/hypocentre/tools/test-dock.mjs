@@ -216,6 +216,12 @@ for (const v of RUNS) {
   if (small) {
     await page.click('#sheetBtn'); await settle(page); s = await read();
     check('phone: the handle brings the whole list up over the band, and the band and marks step aside', s.sheetUp && s.rowsShown >= 8 && s.desk.y < s.dock.y && s.card.away && !s.ring, `${s.rowsShown} rows`);
+    { // by its pixels: every row's place in the list holds a row; nothing drawn for the band lies over the list
+      const box = await page.evaluate(() => { const r = document.getElementById('scroller').getBoundingClientRect(), L = window.hypocentre.view.layout.desk, d = document.getElementById('desk').getBoundingClientRect(); return { x: Math.round(L.x + r.left - d.left + 8), y: Math.round(L.y + r.top - d.top), width: Math.round(r.width - 24), height: Math.round(r.height) }; });
+      await page.waitForTimeout(300); const png = (await page.screenshot({ clip: box, type: 'png' })).toString('base64');
+      const blank = await page.evaluate(async b64 => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, k = c.height / innerHeight * 0 + c.width / (c.width / devicePixelRatio) ; let run = 0, worst = 0, at = 0;
+        for (let y = 0; y < c.height; y++) { let lit = false; for (let x = 0; x < c.width && !lit; x++) { const i = (y * c.width + x) * 4; if (d[i] + d[i + 1] + d[i + 2] > 360) lit = true; } if (lit) run = 0; else if (++run > worst) { worst = run; at = y; } } return { worst: worst / devicePixelRatio, at: at / devicePixelRatio }; }, png);
+      check('phone, whole list: no row\'s place in the list is blank (no empty strip taller than 30 px between rows)', blank.worst <= 30, `${blank.worst.toFixed(0)} px without a lit pixel, ending ${blank.at.toFixed(0)} px down the list`); }
     check('phone: the handle says what it will do and is a full touch target', await page.evaluate(() => { const b = document.getElementById('sheetBtn'); return b.getAttribute('aria-expanded') === 'true' && /Back to the Earth/.test(b.textContent); }) && await hit('#sheetBtn', -21) && await hit('#sheetBtn', 21));
     await page.click('#sheetBtn'); await settle(page); s = await read();
     check('phone: the handle puts the list back and the card returns to the band', !s.sheetUp && !s.card.away && JSON.stringify(s.card.rect) === JSON.stringify(card0));

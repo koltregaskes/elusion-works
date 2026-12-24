@@ -202,7 +202,7 @@ function pull(i, { animate = true } = {}) {
   const p = { i, el: r, gap, t: new Spring(0, { stiffness: 120, damping: 0.92 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false, born: animate && !reducedMotion.matches ? performance.now() : -1e9, lift: animate && !reducedMotion.matches ? 0 : 1 };
   r.classList.add('is-out');
   if (!HIC) { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
-  p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1); else { wasArriving = true; fromEmpty = !pinned.size; $('dock').classList.add('arriving', 'used'); }
+  p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1); else { wasArriving = true; fromEmpty = !pinned.size && !sheetUp; /* sent from the whole list on a phone, the band comes back into sight without its old words: the card is already on its way to them */ $('dock').classList.add('arriving', 'used'); }
   pinned.set(i, p); markGaps();
   view.qTarget = targetFor(i); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; }
   refreshStates(); invalidate();
@@ -395,6 +395,7 @@ function step(now) {
   let arriving = false;
   for (const p of pinned.values()) if (!p.t.settled) { p.t.step(dt); moving = true; if (p.t.target === 1 && p.t.x < 0.98) arriving = true; }
   for (const p of [...pinned.values()]) if (p.leaving && (p.t.settled || p.t.x < 0.02)) recall(p.i); // the card is back at its row
+  if (!arriving && wasArriving && view.qTarget && !(marks.o > 0)) arriving = true; // the Earth is still turning the earthquake into view: the band waits and says where it is as its mark comes up
   if (arriving !== wasArriving) { wasArriving = arriving; $('dock').classList.toggle('arriving', arriving); } // the band says where the card is only once the card is nearly there
   if (view.zoom.settled && view.zoom.k !== 220) view.zoom.k = 220;
   const z = view.zoom.x, s = Math.min(1, Math.max(0, z / 1.6)), k = s * s * (3 - 2 * s) * 0.93;
@@ -693,7 +694,7 @@ function paint(changed) {
     place(desk, L.x, L.y);
   }
   const docked = dockI(); let flying = false;
-  if (HIC && slotBack.tex) { const s = view.layout.slot; scene.drawHtml(slotBack.tex, { x: s.x, y: s.y, w: s.w, h: s.h }); place(slotBack.el, s.x, s.y); }
+  if (HIC && slotBack.tex) { const s = view.layout.slot; if (sheetUp) place(slotBack.el, -4000, -4000); /* the list is up over the band: its card place is not drawn across the list */ else { scene.drawHtml(slotBack.tex, { x: s.x, y: s.y, w: s.w, h: s.h }); place(slotBack.el, s.x, s.y); } }
   for (const p of pinned.values()) {
     p.w = p.el.offsetWidth; p.h = p.el.offsetHeight;
     const r = p.rect = cardRect(p);
