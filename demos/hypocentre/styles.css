@@ -285,3 +285,5 @@ kbd + kbd { margin-inline-start: 0; }
 .lab.tick { padding-inline-start: 15px; }
 .lab.tick::before { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: calc(50% - 0.5px); inline-size: 11px; block-size: 1px; background: oklch(0.97 0.02 85); box-shadow: 0 0 0 1px oklch(0.10 0.03 40 / 0.75); }
 .waving .scale-note span { display: none; }
+/* Between a phone and a wide desk the scale note keeps to its heading, so it and the wave control both fit under the globe. */
+@media (min-width: 761px) and (max-width: 1399px) { .scale-note span, .wave-stop kbd { display: none; } }
