@@ -452,6 +452,7 @@ export function createScene(canvas) {
   }
   const RIND = 700 / EARTH_KM, RIND3 = 3 * RIND;
   // Drawn radius for a depth in km; the same mapping as warp() in the shaders.
+  let veilTex = null;
   let lastWave = null; // the wave lines last built: seven numbers a segment (two points and its kind), for the tests
   let waveState = null; // { lon, lat, km, t, field }: the earthquake whose wave fronts are drawn, seconds since it, and its arrival times
   // Where the fronts are, t seconds after the earthquake. `field` holds the first arrival time of each kind of wave at
@@ -693,6 +694,12 @@ export function createScene(canvas) {
       const d = cam.dpr, W = canvas.width, H = canvas.height, x0 = Math.round(r.x * d), x1 = Math.round((r.x + r.w) * d), y0 = Math.round((cam.h - r.y - r.h) * d), y1 = Math.round((cam.h - r.y) * d);
       for (const [x, y, w, h] of [[0, 0, x0, H], [x1, 0, W - x1, H], [x0, 0, x1 - x0, y0], [x0, y1, x1 - x0, H - y1]]) if (w > 0 && h > 0) { gl.scissor(x, y, w, h); gl.clear(gl.COLOR_BUFFER_BIT); }
       gl.disable(gl.SCISSOR_TEST);
+    },
+    // A flat sheet of one colour over part of the picture: the page background, drawn over the Earth while it is not yet whole.
+    veil(rect, alpha, rgb) {
+      if (!veilTex) { veilTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, veilTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([rgb[0], rgb[1], rgb[2], 255]));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+      this.drawHtml(veilTex, rect, { alpha });
     },
     drawHtml(texture, rect, { alpha = 1, planeZ = null, uvScale = [1, 1], clip = null } = {}) {
       if (clip) { gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.round(clip.x * cam.dpr), Math.round((cam.h - clip.y - clip.h) * cam.dpr), Math.max(0, Math.round(clip.w * cam.dpr)), Math.max(0, Math.round(clip.h * cam.dpr))); }

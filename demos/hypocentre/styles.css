@@ -411,3 +411,8 @@ div.wave-say[hidden] { display: none; }
   .slot-globe { inset-block-start: 6px; block-size: calc(var(--earth) - 6px); }
 }
 @media (min-width: 381px) and (max-width: 410px) { .dock-ctl { gap: 6px; } .dock .chip, .dock .wave-btn, .dock .scale-note { padding-inline: 10px; } }
+
+/* The figures on the Earth come up with it, not before it. */
+html:not([data-earth]) body > .lab, html:not([data-earth]) #marks { opacity: 0; }
+html[data-earth="in"] body > .lab, html[data-earth="in"] #marks { animation: earth-in 300ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both; }
+@keyframes earth-in { from { opacity: 0; } to { opacity: 1; } }

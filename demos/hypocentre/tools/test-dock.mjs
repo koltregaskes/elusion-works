@@ -144,13 +144,15 @@ for (const v of RUNS) {
     await page.evaluate(i => window.hypocentre.recall(i), deep); for (let n = 0; n < 5; n++) await page.keyboard.press('Shift+ArrowLeft'); await settle(page);
     const mv = await page.evaluate(i => new Promise(done => { const h = window.hypocentre, ang = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
       const q0 = h.view.q.slice(), t0 = performance.now(), fr = []; h.setCursor(i); h.pull(i);
-      const tick = () => { const p = h.pinned.get(i), now = performance.now() - t0; fr.push({ t: now, a: ang(q0, h.view.q), x: p.t.x, held: document.getElementById('dock').classList.contains('arriving'), turning: !!h.view.qTarget });
+      const tick = () => { const p = h.pinned.get(i), now = performance.now() - t0; fr.push({ t: now, a: ang(q0, h.view.q), x: p.t.x, l: p.lift, held: document.getElementById('dock').classList.contains('arriving'), turning: !!h.view.qTarget });
         if ((h.view.qTarget || !p.t.settled) && now < 4000) requestAnimationFrame(tick); else done({ fr, total: ang(q0, h.view.q) }); };
       requestAnimationFrame(tick); }), deep);
     await settle(page);
     const turnEnd = mv.fr.findLast(f => f.turning), early = mv.fr.filter(f => f.t <= 120).at(-1), steps = mv.fr.map((f, k) => k ? f.a - mv.fr[k - 1].a : f.a);
     check('sent from the far side, the Earth takes at least 0.6 s to turn to it and starts gently', mv.total > 0.8 && turnEnd && turnEnd.t >= 560 && early && early.a < mv.total * 0.2, `turned ${(mv.total * 57.3).toFixed(0)} degrees in ${turnEnd ? Math.round(turnEnd.t) : '?'} ms; ${(early.a / mv.total * 100).toFixed(0)}% done after ${Math.round(early.t)} ms`);
     check('the band does not say where the card is until the card is nearly there', mv.fr.filter(f => f.x < 0.75).every(f => f.held) && !mv.fr.at(-1).held, JSON.stringify(mv.fr.filter(f => f.x < 0.75 && !f.held).slice(0, 3)));
+    { const first = mv.fr[0], rising = mv.fr.every((f, k) => !k || f.l >= mv.fr[k - 1].l - 1e-6), full = mv.fr.find(f => f.l >= 1);
+      check('the row does not become a card in one frame: the card comes up over about 200 ms', first.l < 0.5 && rising && full && full.t >= 150 && full.t <= 420, `first frame ${first.l.toFixed(2)} at ${Math.round(first.t)} ms; full at ${full ? Math.round(full.t) : '?'} ms`); }
     // Reset from a close view: the camera pulls back over several frames, not in one.
     for (let n = 0; n < 4; n++) await page.keyboard.press('+'); await settle(page);
     const zs = await page.evaluate(() => new Promise(done => { const h = window.hypocentre, t0 = performance.now(), z0 = h.view.zoom.x, fr = []; document.getElementById('viewBtn').click();
@@ -225,6 +227,26 @@ for (const v of RUNS) {
 // The same things are called the same on a phone as on a desk.
 { const keys = Object.keys(words), a = words[keys[0]], check = (name, ok, detail = '') => results.push({ label: 'all', name, ok: !!ok, detail });
   for (const k of ['names', 'figs', 'note', 'where', 'chips', 'depth']) check(`the same wording at every size and in both modes: ${k}`, keys.every(key => JSON.stringify(words[key][k]) === JSON.stringify(a[k])), keys.map(key => JSON.stringify(words[key][k])).filter((x, i, all) => all.indexOf(x) === i).join(' vs ')); }
+
+// ---- loading: the Earth is never shown half made ----
+for (const mode of ['canvas', 'overlay']) if (!process.env.ONLY || process.env.ONLY.split(',').includes(mode + 1440)) {
+  const label = `${mode} 1440x900 loading`, check = (name, ok, detail = '') => results.push({ label, name, ok: !!ok, detail: String(detail) });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }), page = await ctx.newPage();
+  let release; const held = new Promise(r => { release = r; });
+  await page.route('**/earth.webp', async r => { await held; r.continue(); });
+  await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : ''), { waitUntil: 'commit' });
+  await page.waitForFunction(() => window.hypocentre && window.hypocentre.view.layout && window.hypocentre.view.layout.pic, null, { timeout: 20000 }); await page.waitForTimeout(900);
+  const pic = await page.evaluate(() => { const p = window.hypocentre.view.layout.pic, d = window.hypocentre.view.layout.desk; return { x: Math.ceil(Math.max(p.x, d.x + d.w) + 4), y: Math.ceil(p.y + 4), width: Math.floor(p.x + p.w - Math.max(p.x, d.x + d.w) - 8), height: Math.floor(p.h - 8) }; });
+  const img = await pixels(page, pic); let lit = 0; const b = [img.d[0], img.d[1], img.d[2]];
+  for (let k = 0; k < img.d.length; k += 4) if (Math.abs(img.d[k] - b[0]) + Math.abs(img.d[k + 1] - b[1]) + Math.abs(img.d[k + 2] - b[2]) > 12) lit++;
+  const labs = await page.evaluate(() => [...document.querySelectorAll('body > .lab')].filter(e => !e.hidden && getComputedStyle(e).opacity !== '0' && e.getBoundingClientRect().width > 0).length);
+  check('while the map of the Earth is still on its way, the Earth is not drawn at all: no bare blue ball, no figures on black', lit < img.w * img.h * 0.002 && labs === 0 && await page.evaluate(() => window.hypocentre.earthIn === 0), `${lit} of ${img.w * img.h} pixels differ from the background; ${labs} figures showing`);
+  const up = page.evaluate(() => new Promise(done => { const h = window.hypocentre, fr = [], t0 = performance.now(); const tick = () => { const x = h.earthIn; if (x > 0 || fr.length) fr.push({ t: performance.now() - t0, x }); if (x < 1 && performance.now() - t0 < 15000) requestAnimationFrame(tick); else done(fr); }; requestAnimationFrame(tick); }));
+  release(); const fr = await up, rising = fr.every((f, k) => !k || f.x >= fr[k - 1].x), took = fr.length ? fr.at(-1).t - fr[0].t : 0;
+  check('once it is whole it comes up once, over about half a second, and never goes back', fr.length >= 3 && fr[0].x < 0.6 && fr.at(-1).x === 1 && rising && took >= 250 && took <= 1500, `${fr.length} frames, first ${fr[0] ? fr[0].x.toFixed(2) : '?'}, ${Math.round(took)} ms`);
+  await settle(page); check('and then the figures stand on it', await page.evaluate(() => document.documentElement.dataset.earth === '1' && [...document.querySelectorAll('.lab')].some(e => !e.hidden && getComputedStyle(e).opacity === '1')));
+  await ctx.close();
+}
 
 await browser.close(); await server.close();
 let failed = 0; for (const r of results) { if (!r.ok) failed++; console.log(`${r.ok ? 'ok  ' : 'FAIL'} [${r.label}] ${r.name}${r.detail ? ' :: ' + r.detail : ''}`); }

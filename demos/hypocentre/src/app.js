@@ -197,7 +197,7 @@ function pull(i, { animate = true } = {}) {
   // The place the row left keeps the row's own figures in the row's own columns, marked as away: no sentence, no extra line.
   gap.append(...figures(i));
   rowsEl.append(gap);
-  const p = { i, el: r, gap, t: new Spring(0, { stiffness: 120, damping: 0.92 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false };
+  const p = { i, el: r, gap, t: new Spring(0, { stiffness: 120, damping: 0.92 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false, born: animate && !reducedMotion.matches ? performance.now() : -1e9, lift: animate && !reducedMotion.matches ? 0 : 1 };
   r.classList.add('is-out');
   if (!HIC) { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
   p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1); else { wasArriving = true; $('dock').classList.add('arriving'); }
@@ -358,6 +358,7 @@ wavePause.addEventListener('click', () => { if (!wave) return; if (wave.field &&
 waveTrack.addEventListener('input', () => { if (!wave || !wave.field) return; wave.run = false; wave.t = waveTrack.value / 1000 * wave.end; wavePause.textContent = 'Play'; waveText(); invalidate(); });
 
 let wasArriving = false;
+const earthIn = { map: false, t0: 0, x: 0, bg: null };
 const turn = { to: null, from: null, t: 0, dur: 1 };
 function step(now) {
   const dt = Math.min(0.1, lastT && now - lastT < 400 ? (now - lastT) / 1000 : 0.016); lastT = now; let moving = false;
@@ -623,7 +624,8 @@ function paint(changed) {
   const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29 + focusR * view.zoom.x * 31;
   const camMoving = sig !== lastSig || !!view.qTarget || !view.zoom.settled || !!drag; lastSig = sig;
   perf.scale = govern(wasMoving ? lastInterval : 16.7, camMoving); wasMoving = camMoving;
-  if (scene.drawWorld(perf.scale, sig, governor.strips || 1)) moving = true;
+  const moreWorld = scene.drawWorld(perf.scale, sig, governor.strips || 1); if (moreWorld) moving = true;
+  if (earthIn.map && !moreWorld && !earthIn.t0) { earthIn.t0 = performance.now(); document.documentElement.dataset.earth = reducedMotion.matches ? '1' : 'in'; }
   scene.mat(view.layout.pic);
   // A frame drawn below full size is always followed by a full one once the view has been still for a moment.
   clearTimeout(settleTimer);
@@ -639,12 +641,15 @@ function paint(changed) {
     const r = p.rect = cardRect(p);
     // Only the docked earthquake's row is on show; the others at depth keep their marks on the Earth and their places in the list.
     p.off = !onFace(p.i); p.hidden = false; const gone = p.away = p.i !== docked || sheetUp; if (!gone && r.t < 0.98) flying = true;
+    // Lift-off: the row does not turn into a card in one frame. Over its first 200 ms the card comes up out of the
+    // row's place, growing from nine tenths of its size about the edge nearest the list, while the row's own figures stay behind it.
+    const lu = Math.min(1, Math.max(0, (performance.now() - p.born) / 200)), lift = p.lift = lu * lu * (3 - 2 * lu), sc = 0.9 + 0.1 * lift; if (lift < 1) invalidate();
     if (HIC) {
       const tex = tiles[p.i] && tiles[p.i].tex;
-      if (tex && !gone) scene.drawHtml(tex, r);
+      if (tex && !gone) scene.drawHtml(tex, lift < 1 ? { x: r.x, y: r.y + r.h * (1 - sc) / 2, w: r.w * sc, h: r.h * sc } : r, { alpha: lift });
       place(p.el, gone ? -4000 : r.x, gone ? -4000 : r.y);
     } else {
-      p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = gone ? '0' : '1'; p.el.style.pointerEvents = gone ? 'none' : '';
+      p.el.style.transformOrigin = '0 50%'; p.el.style.transform = lift < 1 ? `translate(${r.x}px, ${r.y}px) scale(${sc.toFixed(4)})` : `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = gone ? '0' : lift < 1 ? lift.toFixed(3) : '1'; p.el.style.pointerEvents = gone ? 'none' : '';
     }
   }
   drawMarks(docked, !flying); syncDock(docked);
@@ -689,6 +694,15 @@ function paint(changed) {
     if (HIC) { if (l.tex) scene.drawHtml(l.tex, r, out ? {} : { planeZ: 0.0005 }); place(l.el, r.x, r.y); }
     else l.el.style.transform = `translate(${r.x}px, ${r.y}px)`;
   });
+  // The Earth is never shown half made. Until its map is in and one whole picture is drawn, the page background stands
+  // in its place; then it comes up once, over 450 ms, with its figures.
+  if (earthIn.x < 1) {
+    const u = earthIn.t0 ? Math.min(1, (performance.now() - earthIn.t0) / 450) : 0; earthIn.x = earthIn.t0 && reducedMotion.matches ? 1 : 1 - Math.pow(1 - u, 3);
+    if (earthIn.x < 1) { const P = view.layout.pic, x0 = !narrow.matches && L.x + L.w > P.x && L.x < P.x ? L.x + L.w : P.x, y1 = narrow.matches ? Math.min(P.y + P.h, Math.max(P.y, L.y)) : P.y + P.h;
+      if (!earthIn.bg) { const g = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); g.canvas.width = g.canvas.height = 1; g.fillStyle = getComputedStyle(document.documentElement).backgroundColor; g.fillRect(0, 0, 1, 1); earthIn.bg = [...g.getImageData(0, 0, 1, 1).data]; }
+      scene.veil({ x: x0, y: P.y, w: P.x + P.w - x0, h: y1 - P.y }, 1 - earthIn.x, earthIn.bg); if (earthIn.t0) moving = true; }
+    else document.documentElement.dataset.earth = '1';
+  }
   dirty = false;
   perf.paintMs = performance.now() - paintStart; if (perf.paintMs > perf.paintMax) perf.paintMax = perf.paintMs;
   if (moving) invalidate();
@@ -837,7 +851,7 @@ async function boot() {
     fetch('data/earth.webp').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
     fetch('data/ocean.webp').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
   ]);
-  scene.setMap(map, ocean); scene.setLines(lines); warming = true; setTimeout(() => { calibrate(); warming = false; invalidate(); }, 250);
+  scene.setMap(map, ocean); scene.setLines(lines); earthIn.map = true; warming = true; setTimeout(() => { calibrate(); warming = false; invalidate(); }, 250);
   const dv = new DataView(lines), n = dv.getUint32(4, true); let o = 8 + n * 4;
   for (let i = 0; i < n; i++) { const kind = dv.getUint8(8 + i * 4), cnt = dv.getUint16(10 + i * 4, true);
     if (kind === 1) for (let j = 0; j < cnt - 1; j++) subduction.push([0, 2, 4, 6].map(k => dv.getInt16(o + j * 4 + k, true) / 32767 * 180));
@@ -877,5 +891,5 @@ async function loadFeed() {
 stateEl.querySelector('button').addEventListener('click', loadFeed);
 addEventListener('online', () => { if (document.documentElement.dataset.state === 'offline') loadFeed(); });
 // A small surface for tests and the capture harness; not used by the page itself.
-window.hypocentre = { onFace, get docked() { return dockI(); }, marks, showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get sheetUp() { return sheetUp; }, setSheet, get busy() { return dirty || warming || !sheet.settled || !!(wave && !wave.field) || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+window.hypocentre = { onFace, get docked() { return dockI(); }, marks, showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get sheetUp() { return sheetUp; }, setSheet, get earthIn() { return earthIn.x; }, get busy() { return dirty || warming || (earthIn.map && earthIn.x < 1) || !sheet.settled || !!(wave && !wave.field) || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });
