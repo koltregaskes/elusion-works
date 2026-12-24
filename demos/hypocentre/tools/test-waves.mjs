@@ -103,7 +103,7 @@ for (const v of RUNS) {
   const last = await lines(early.end);
   const ground = last.hatch.filter(e => e.ra > 0.99 && e.rb > 0.99), stray = last.hatch.filter(e => (e.ra >= CORE + 0.012 || e.rb >= CORE + 0.012) && !(e.ra > 0.99 && e.rb > 0.99));
   check('at the end the ground no direct S wave reaches is hatched, at full strength, and nothing between the core and the ground is', ground.length > 100 && ground.every(e => e.fade < 0.01) && stray.length === 0, JSON.stringify({ ground: ground.length, stray: stray.length }));
-  check('the last caption says it is direct S waves that do not arrive, and points at the hatching', /no direct S wave reaches the hatched ground/.test(last.say), last.say);
+  check('the last caption says it is direct S waves that do not arrive, and names only the dashed ring, which is in view from any side (the hatched ground may be turned away)', /no direct S wave reaches the ground beyond the dashed ring/.test(last.say) && !/hatch/i.test(last.say), last.say);
   { // the key and the caption name a mark only while that mark is in the picture, all the way through the replay
     const end = last.end, bad = [];
     for (let tt = 20; tt <= end + 40; tt += 40) { await page.evaluate(([i, tt]) => window.hypocentre.showWave(i, tt), [deep, tt]); await settle(page); await page.waitForTimeout(80); await settle(page);

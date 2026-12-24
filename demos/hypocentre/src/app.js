@@ -202,7 +202,7 @@ function pull(i, { animate = true } = {}) {
   const p = { i, el: r, gap, t: new Spring(0, { stiffness: 120, damping: 0.92 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false, born: animate && !reducedMotion.matches ? performance.now() : -1e9, lift: animate && !reducedMotion.matches ? 0 : 1 };
   r.classList.add('is-out');
   if (!HIC) { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
-  p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1); else { wasArriving = true; fromEmpty = !pinned.size && !sheetUp; /* sent from the whole list on a phone, the band comes back into sight without its old words: the card is already on its way to them */ $('dock').classList.add('arriving', 'used'); }
+  p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1); else { wasArriving = true; fromEmpty = !pinned.size && !sheetUp && sheet.settled; /* sent from the whole list on a phone, the band comes back into sight without its old words: the card is already on its way to them */ $('dock').classList.add('arriving', 'used'); }
   pinned.set(i, p); markGaps();
   view.qTarget = targetFor(i); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; }
   refreshStates(); invalidate();
@@ -342,7 +342,7 @@ function waveText() {
   if (!wave.field && (wave.field = fieldFor(wave.i))) { wave.end = wave.field.end; wave.t = Math.min(wave.want, wave.end); const far = arrival(wave.field, 0, 0.9995, Math.PI); wave.pFar = far > wave.field.coreAt && far < wave.end ? far : Infinity; /* when the P wave reaches the ground on the far side */ }
   const clock = wave.field ? `${fmtClock(wave.t)} of ${fmtClock(wave.end)}` : ''; if (clock !== wave.clock) { wave.clock = clock; { const of = document.createElement('span'); of.className = 'wave-of'; of.textContent = wave.field ? ` of ${fmtClock(wave.end)}` : ''; document.querySelector('.wave-clock').replaceChildren(wave.field ? fmtClock(wave.t) : '', of); } if (!waveTrack.matches(':active')) waveTrack.value = wave.field ? Math.round(wave.t / wave.end * 1000) : 0; waveTrack.setAttribute('aria-valuetext', clock); }
   const has = wave.field ? scene.waveHas() : [0, 0, 0, 0], hatched = has[3] >= 4; // the key and the caption name a mark only while it is in the picture
-  const say = !wave.field ? 'Working out the paths through the Earth\u2026' : !view.stretch.settled && wave.t === 0 ? 'Depths go to their true scale, so the waves keep their true shape.' : (wave.t >= wave.end ? 'S waves cannot cross the liquid outer core, so no direct S wave reaches the hatched ground on the far side, beyond the dashed ring.' : wave.t >= wave.pFar ? `P waves crossed the whole Earth in ${fmtClock(wave.pFar)}. The ${hatched ? 'hatched ' : ''}liquid core stops S waves; the rest go on towards the dashed ring.` : wave.t > wave.field.coreAt ? `The liquid outer core stops S waves${hatched ? ': it is hatched' : ''}.${has[0] ? ' P waves bend into it and go on.' : ''} Dashed: the last S wave to pass it.` : wave.run || !reducedMotion.matches ? `Replayed ${WAVE.rate}\u00d7 faster. P waves lead; S waves follow more slowly.` : 'W shows the next 4 minutes.') + (view.w < 520 ? '' : PATHS); // a phone's band has no room for the source of the model, which the list's foot gives
+  const say = !wave.field ? 'Working out the paths through the Earth\u2026' : !view.stretch.settled && wave.t === 0 ? 'Depths go to their true scale, so the waves keep their true shape.' : (wave.t >= wave.end ? 'S waves cannot cross the liquid outer core, so no direct S wave reaches the ground beyond the dashed ring, on the far side of the Earth.' : wave.t >= wave.pFar ? `P waves crossed the whole Earth in ${fmtClock(wave.pFar)}. The ${hatched ? 'hatched ' : ''}liquid core stops S waves; the rest go on towards the dashed ring.` : wave.t > wave.field.coreAt ? `The liquid outer core stops S waves${hatched ? ': it is hatched' : ''}.${has[0] ? ' P waves bend into it and go on.' : ''} Dashed: the last S wave to pass it.` : wave.run || !reducedMotion.matches ? `Replayed ${WAVE.rate}\u00d7 faster. P waves lead; S waves follow more slowly.` : 'W shows the next 4 minutes.') + (view.w < 520 ? '' : PATHS); // a phone's band has no room for the source of the model, which the list's foot gives
   if (say !== wave.said) { wave.said = say; waveSay.querySelector('.wave-text').textContent = say; }
   const keyed = has.map((n, k) => n >= (k === 3 ? 4 : 1) ? 1 : 0).join(''); if (keyed !== wave.keyed) { wave.keyed = keyed; for (const e of document.querySelectorAll('.wave-key [data-kind]')) e.parentNode.hidden = keyed[+e.dataset.kind] !== '1'; }
 }
@@ -395,7 +395,7 @@ function step(now) {
   let arriving = false;
   for (const p of pinned.values()) if (!p.t.settled) { p.t.step(dt); moving = true; if (p.t.target === 1 && p.t.x < 0.98) arriving = true; }
   for (const p of [...pinned.values()]) if (p.leaving && (p.t.settled || p.t.x < 0.02)) recall(p.i); // the card is back at its row
-  if (!arriving && wasArriving && view.qTarget && !(marks.o > 0)) arriving = true; // the Earth is still turning the earthquake into view: the band waits and says where it is as its mark comes up
+  if (!arriving && wasArriving && view.qTarget) arriving = true; // the Earth is still turning the earthquake into view: the band waits, and says where it is as the mark comes up at the end of the turn
   if (arriving !== wasArriving) { wasArriving = arriving; $('dock').classList.toggle('arriving', arriving); } // the band says where the card is only once the card is nearly there
   if (view.zoom.settled && view.zoom.k !== 220) view.zoom.k = 220;
   const z = view.zoom.x, s = Math.min(1, Math.max(0, z / 1.6)), k = s * s * (3 - 2 * s) * 0.93;
@@ -712,7 +712,7 @@ function paint(changed) {
       p.el.style.transformOrigin = '0 50%'; p.el.style.transform = lift < 1 ? `translate(${r.x}px, ${r.y}px) scale(${sc.toFixed(4)})` : `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = gone ? '0' : lift < 1 ? lift.toFixed(3) : '1'; p.el.style.pointerEvents = gone ? 'none' : '';
     }
   }
-  drawMarks(docked, !flying); syncDock(docked);
+  drawMarks(docked, !flying && !(wasArriving && view.qTarget)); syncDock(docked); // the mark comes up once, when the turn that brings it into view is over: never faintly, gone, and back
   { const n = m3v(scene.cam.rot, [0, 1, 0]), deg = Math.round(Math.atan2(n[0] * camRight[0] + n[1] * camRight[1] + n[2] * camRight[2], n[0] * camUp[0] + n[1] * camUp[1] + n[2] * camUp[2]) / RAD); if (deg !== view.north) { view.north = deg; $('northArrow').style.setProperty('--north', deg + 'deg'); } }
   // Labels: in rank order, a label is shown only if it clears every label already placed, every card and the table.
   // A card behind rock still shows faintly through it, so labels keep clear of that one too.
