@@ -172,7 +172,7 @@ for (const v of RUNS) {
   s = await still(700);
   check('a still that is not at the end offers Play', await page.evaluate(() => document.getElementById('wavePause').textContent) === 'Play');
   check('the replay clock gives minutes and seconds with their units', /^\d+ min \d\d s of \d+ min \d\d s$/.test(s.clock), s.clock);
-  check('the caption names the model and can be read', s.say && /\(PREM\)/.test(s.say.text) && s.say.size >= 12 && ratio(lum(...rgb(s.say.color)), lum(...rgb(s.say.bg))) >= 7, s.say && `${s.say.size}px, ${ratio(lum(...rgb(s.say.color)), lum(...rgb(s.say.bg))).toFixed(1)} to 1`);
+  check('the caption can be read, and names the model wherever the band has room for it (on a phone the foot of the list names it)', s.say && (v.w < 520 || /\(PREM\)/.test(s.say.text)) && s.say.size >= 12 && ratio(lum(...rgb(s.say.color)), lum(...rgb(s.say.bg))) >= 7, s.say && `${s.say.size}px, ${ratio(lum(...rgb(s.say.color)), lum(...rgb(s.say.bg))).toFixed(1)} to 1`);
   check('the caption is clear of the replay bar and inside the screen', s.say && s.waveNote && !overlap(s.say.box, s.waveNote, 2) && s.say.box.x >= 0 && s.say.box.x + s.say.box.w <= v.w && (small ? overlap(s.say.box, s.band) : s.say.box.y + s.say.box.h <= s.pic.y + s.pic.h + 1), s.say && JSON.stringify(s.say.box));
   check('the replay bar fits and its buttons are full touch targets', s.waveNote && s.waveNote.x >= 0 && s.waveNote.x + s.waveNote.w <= v.w && s.chips.filter(c => /wave/.test(c.id)).every(c => c.box.h >= 42 && c.box.w >= 44), s.chips.map(c => `${c.id} ${Math.round(c.box.w)}x${Math.round(c.box.h)}`).join(', '));
   check('replay: the card has not moved or changed size', JSON.stringify(s.card.rect) === JSON.stringify(card0));

@@ -29,7 +29,7 @@ function sampler() {
     if (h && h.store && h.view && h.view.layout) {
       s.busy = h.busy; const d = h.docked; s.docked = d; s.paths = d >= 0 && h.pathsReady ? h.pathsReady(d) : false;
       const any = h.pinned.size ? [...h.pinned.values()].at(-1) : null;
-      if (any) s.card = { i: any.i, tx: +any.t.x.toFixed(4), lift: +(+any.lift).toFixed(3), rect: any.rect ? [any.rect.x, any.rect.y, any.rect.w, any.rect.h].map(v => Math.round(v * 10) / 10) : null };
+      if (any) s.card = { i: any.i, tx: +any.t.x.toFixed(4), lift: +(+any.lift).toFixed(3), rect: any.rect ? [any.rect.x, any.rect.y, any.rect.w, any.rect.h].map(v => Math.round(v * 10) / 10) : null, edge: parseFloat(getComputedStyle(any.el, '::before').borderTopWidth) || 0, nameOff: (() => { const c = any.el.querySelector('.c-place'); return c ? c.getBoundingClientRect().left - any.el.getBoundingClientRect().left : 0; })(), homeName: (() => { const c = any.gap && any.gap.querySelector('.c-place'); return c && any.from ? any.from.x + c.getBoundingClientRect().left - any.gap.getBoundingClientRect().left : null; })() };
       const P = h.view.layout.pic, ring = $('ring'); s.ring = { o: eo(ring), x: ring ? +ring.getAttribute('cx') + P.x : 0, y: ring ? +ring.getAttribute('cy') + P.y : 0 };
       if (d >= 0) { const w = h.scene.worldOf(h.store.lon[d], h.store.lat[d], h.store.depth[d]), p = h.scene.project(w); s.at = [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]; s.onFace = h.onFace(d); s.seen = h.marks.seen; }
       s.depthLab = { o: eo($('depthLab')), b: box($('depthLab')) };
@@ -135,6 +135,9 @@ for (const run of RUNS) {
     const pops = []; for (let k = 1; k < S.length; k++) { const a = S[k - 1], b = S[k]; for (const [n, x, y] of [['mark', a.ring.o, b.ring.o], ['depth figure', a.depthLab.o, b.depthLab.o], ['where', a.where.o, b.where.o]]) if (Math.abs(x - y) > 0.7 && b.t - a.t < 90) pops.push(`${n} ${x.toFixed(2)} to ${y.toFixed(2)} at ${b.t} ms`); }
     check('put back: the mark, its figure and the line go over several frames, not in one', !pops.length, pops.slice(0, 3).join('; '));
     const air = S.filter(s => s.card && s.card.tx > 0.05 && s.card.tx < 0.95); check('put back: the card is seen travelling back to its row', air.length >= 3, `${air.length} samples in the air`);
+    check('put back: in the air the card has an edge of its own, so over the list it reads as a card', air.length >= 3 && air.every(s => s.card.edge >= 1), air.map(s => s.card.edge).join(','));
+    if (run.w >= 1020) { const dockX = (S.find(s => s.card && s.card.tx > 0.97) || S[0]).card.rect[0], low = air.at(-1), t = low.card.tx, x0 = (low.card.rect[0] - t * dockX) / (1 - t);
+      check('put back: the card comes down with its place name on the place name of its row', low.card.homeName != null && Math.abs(x0 + low.card.nameOff - low.card.homeName) <= 3, `name would land at ${(x0 + low.card.nameOff).toFixed(1)} px, the row's is at ${low.card.homeName == null ? 'none' : low.card.homeName.toFixed(1)} px`); }
     const last = S.at(-1); check('put back: afterwards the band has its words again and nothing of the card is left', last.empty > 0.9 && !last.card && last.ring.o < 0.05, `prompt ${last.empty.toFixed(2)}, card ${!!last.card}, mark ${last.ring.o.toFixed(2)}`); }
 
   // ---- the list while it scrolls (canvas mode draws rows from pictures of them: none may be missing) ----

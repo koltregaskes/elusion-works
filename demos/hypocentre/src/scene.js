@@ -588,6 +588,7 @@ export function createScene(canvas) {
 
   return {
     gl, cam, setCamera, project, worldOf, radius, ray, get waveLines() { return lastWave; },
+    waveHas() { const n = [0, 0, 0, 0]; if (lastWave && waveState) for (let i = 6; i < lastWave.length; i += 7) n[Math.min(3, Math.floor(lastWave[i]))]++; return n; }, // how many pieces of each kind of mark the last picture of the waves held
     get mapReady() { return mapReady; },
     // The coast distance field and lakes are exact (lossless); ocean depth is a smooth field kept apart at half size.
     setMap(image, oceanImage) {

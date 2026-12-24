@@ -344,6 +344,7 @@ div.wave-say .wave-key { margin-block-start: 6px; }
 .row.is-out, .row.is-out.flip, .row.is-out.above, .row.is-out.below { inline-size: 336px; max-inline-size: none; block-size: 64px; padding: 0 14px; align-content: center; row-gap: 7px; font-size: 13px; }
 .row.is-out::before, .row.is-out.flip::before { inset: 0; border: 0; border-radius: 5px 0 0 0; background: var(--panel-solid); }
 .row.is-out::after { display: none; }
+.row.is-out.flying::before { border: 1px solid color-mix(in oklch, var(--d) 55%, var(--line)); border-radius: 6px; background: oklch(0.17 0.02 265); }
 .row.is-out .c-place { max-inline-size: 268px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row.is-out .c-time::after { content: "\00a0UTC"; }
 .row.is-out:focus-visible::before { outline: 2px solid var(--focus); outline-offset: -2px; }
@@ -382,6 +383,13 @@ div.wave-say[hidden] { display: none; }
   html:not(.sheet-up) .desk-foot { display: none; }
   .dock-scale div.wave-say { display: grid; grid-template-columns: auto 1fr; align-content: start; gap: 6px 12px; } .dock-scale div.wave-say .wave-text { grid-column: 1 / -1; } .dock-scale div.wave-say .wave-key { justify-self: end; }
 }
+/* A phone: the clock and the key share two short lines, the caption has three under them, and all of it is inside the band. */
+@media (max-width: 519px) {
+  .dock-scale div.wave-say { display: flex; flex-wrap: wrap; align-content: start; align-items: center; gap: 4px 10px; padding: 8px 12px; font-size: 12px; line-height: 1.35; text-align: start; text-wrap: wrap; }
+  .dock-scale div.wave-say .wave-key { display: contents; } .dock-scale div.wave-say .wave-key > span { font: 500 11.5px/1 var(--mono); color: var(--fg-2); }
+  .dock-scale div.wave-say .wave-text { flex: 0 0 100%; max-inline-size: none; margin: 1px 0 0; }
+  .dock-scale .wave-of, .dock-scale .wave-long { display: none; }
+}
 
 /* Between a phone and a wide desk the band has less room. Under 1400 px the card's column is narrower; under 1260 px
    the card stands above the scale, as on a phone, and the Earth gives up the height. */
@@ -415,6 +423,8 @@ div.wave-say[hidden] { display: none; }
 .dock.leaving .dock-where > *, .dock.leaving .dock-scale .ev { opacity: 0; transition: opacity 140ms ease-out; }
 /* Coming to an empty band, the band's words fade as the card nears; what the band then says comes up, it does not pop. */
 .dock.arriving .dock-empty { opacity: 0; transition: opacity 240ms linear; }
+/* As the card leaves, the strip under its place lets it through: the card is drawn beneath the band and must not be cut by it. */
+.dock.leaving .dock-where { background: none; border-block-start-color: transparent; }
 .dock.used .dock-where > *, .dock.used .dock-empty { animation: come 200ms ease-out; } .dock.used.arriving .dock-empty { animation: none; }
 @keyframes come { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dock.used .dock-where > *, .dock.used .dock-empty { animation: none; } }

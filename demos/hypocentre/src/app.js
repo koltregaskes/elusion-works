@@ -220,7 +220,7 @@ function recall(i) {
   if (p.leaving) $('dock').classList.remove('leaving');
   p.el.classList.remove('is-out', 'flip', 'dim'); p.el.removeAttribute('style');
   p.el.style.top = `calc(var(--row) * ${i})`; p.el.style.setProperty('--d', css(...depthColour(store.depth[i])));
-  if (HIC) { canvas.clearElementGeometry(p.gap); placed.delete(p.gap); if (p.gapTile.tex) scene.gl.deleteTexture(p.gapTile.tex); if (tiles[i]) tiles[i].dirty = true; }
+  if (HIC) { canvas.clearElementGeometry(p.gap); placed.delete(p.gap); /* the row's own picture is still that of the card for a frame or two: until a fresh one is in, its place keeps the picture that stood there */ const t = tiles[i]; if (t) { t.dirty = true; if (t.ghost) scene.gl.deleteTexture(t.ghost); t.ghost = p.gapTile.tex; t.ghostN = 3; } else if (p.gapTile.tex) scene.gl.deleteTexture(p.gapTile.tex); }
   p.gap.remove();
   pinned.delete(i); refreshStates(); invalidate();
 }
@@ -340,10 +340,11 @@ const fmtClock = t => { const m = Math.floor(t / 60), sec = Math.floor(t % 60 / 
 function waveText() {
   if (!wave) return;
   if (!wave.field && (wave.field = fieldFor(wave.i))) { wave.end = wave.field.end; wave.t = Math.min(wave.want, wave.end); const far = arrival(wave.field, 0, 0.9995, Math.PI); wave.pFar = far > wave.field.coreAt && far < wave.end ? far : Infinity; /* when the P wave reaches the ground on the far side */ }
-  const clock = wave.field ? `${fmtClock(wave.t)} of ${fmtClock(wave.end)}` : ''; if (clock !== wave.clock) { wave.clock = clock; document.querySelector('.wave-clock').textContent = clock; if (!waveTrack.matches(':active')) waveTrack.value = wave.field ? Math.round(wave.t / wave.end * 1000) : 0; waveTrack.setAttribute('aria-valuetext', clock); }
-  const say = !wave.field ? 'Working out the paths through the Earth\u2026' : !view.stretch.settled && wave.t === 0 ? 'Depths go to their true scale, so the waves keep their true shape.' : (wave.t >= wave.end ? 'No direct S wave reaches the hatched ground beyond the dashed ring: S waves cannot cross the liquid outer core.' : wave.t >= wave.pFar ? `P waves crossed the whole Earth in ${fmtClock(wave.pFar)}. S waves stop at the liquid outer core, hatched here; the rest go on towards the dashed ring.` : wave.t > wave.field.coreAt ? 'S waves stop at the liquid outer core, hatched here. P waves bend into it and go on. Dashed: the last S wave to pass the core.' : wave.run || !reducedMotion.matches ? `Replayed ${WAVE.rate}\u00d7 faster. P waves lead; S waves follow more slowly.` : 'W shows the next 4 minutes.') + PATHS;
+  const clock = wave.field ? `${fmtClock(wave.t)} of ${fmtClock(wave.end)}` : ''; if (clock !== wave.clock) { wave.clock = clock; { const of = document.createElement('span'); of.className = 'wave-of'; of.textContent = wave.field ? ` of ${fmtClock(wave.end)}` : ''; document.querySelector('.wave-clock').replaceChildren(wave.field ? fmtClock(wave.t) : '', of); } if (!waveTrack.matches(':active')) waveTrack.value = wave.field ? Math.round(wave.t / wave.end * 1000) : 0; waveTrack.setAttribute('aria-valuetext', clock); }
+  const has = wave.field ? scene.waveHas() : [0, 0, 0, 0], hatched = has[3] >= 4; // the key and the caption name a mark only while it is in the picture
+  const say = !wave.field ? 'Working out the paths through the Earth\u2026' : !view.stretch.settled && wave.t === 0 ? 'Depths go to their true scale, so the waves keep their true shape.' : (wave.t >= wave.end ? 'S waves cannot cross the liquid outer core, so no direct S wave reaches the hatched ground on the far side, beyond the dashed ring.' : wave.t >= wave.pFar ? `P waves crossed the whole Earth in ${fmtClock(wave.pFar)}. The ${hatched ? 'hatched ' : ''}liquid core stops S waves; the rest go on towards the dashed ring.` : wave.t > wave.field.coreAt ? `The liquid outer core stops S waves${hatched ? ': it is hatched' : ''}.${has[0] ? ' P waves bend into it and go on.' : ''} Dashed: the last S wave to pass it.` : wave.run || !reducedMotion.matches ? `Replayed ${WAVE.rate}\u00d7 faster. P waves lead; S waves follow more slowly.` : 'W shows the next 4 minutes.') + (view.w < 520 ? '' : PATHS); // a phone's band has no room for the source of the model, which the list's foot gives
   if (say !== wave.said) { wave.said = say; waveSay.querySelector('.wave-text').textContent = say; }
-  const late = !!wave.field && wave.t > wave.field.coreAt; if (late !== wave.late) { wave.late = late; for (const e of document.querySelectorAll('.wave-key [data-kind="2"], .wave-key [data-kind="3"]')) e.parentNode.hidden = !late; }
+  const keyed = has.map((n, k) => n >= (k === 3 ? 4 : 1) ? 1 : 0).join(''); if (keyed !== wave.keyed) { wave.keyed = keyed; for (const e of document.querySelectorAll('.wave-key [data-kind]')) e.parentNode.hidden = keyed[+e.dataset.kind] !== '1'; }
 }
 function showWave(i, t = 0, run = false) {
   const was = wave;
@@ -426,7 +427,10 @@ function onFace(i) { if (!view.cut) return true; const w = scene.worldOf(store.l
 function cardRect(p) {
   // The card's place is the left part of the band under the Earth. It flies there from its place in the list.
   const t = p.t.x, snap = v => Math.round(v * view.dpr) / view.dpr, to = view.layout.slot;
-  return { x: snap(p.from.x + (to.x - p.from.x) * t), y: snap(p.from.y + (to.y - p.from.y) * t), w: p.w, h: p.h, t };
+  // In the list the card stands over its row's place name, so the name it carries leaves from, and comes back to, the name in the row.
+  if (p.dx == null && p.w) { const g = p.gap.getBoundingClientRect(), c = p.gap.querySelector('.c-place'); p.dx = c && g.width ? Math.max(0, Math.min(c.getBoundingClientRect().left - g.left - 14, p.from.w - p.w)) : 0; }
+  const fx = p.from.x + (p.dx || 0);
+  return { x: snap(fx + (to.x - fx) * t), y: snap(p.from.y + (to.y - p.from.y) * t), w: p.w, h: p.h, t };
 }
 // ---------- the dock: where the earthquake at depth is, in words, on the scale and on the Earth ----------
 const SVG = (tag, attrs = {}, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
@@ -627,7 +631,8 @@ function drawRows() {
     const r = rowScreen(k);
     if (pinned.has(k)) { const p = pinned.get(k); if (p.gapTile.tex) scene.drawHtml(p.gapTile.tex, r, { clip: r.clip }); place(p.gap, r.x, r.y); continue; }
     if (!live.has(k)) continue;
-    const t = tiles[k]; if (t && t.tex) scene.drawHtml(t.tex, r, { clip: r.clip });
+    const t = tiles[k]; if (t && t.ghost) { scene.drawHtml(t.ghost, r, { clip: r.clip }); t.dirty = true; invalidate(); if (--t.ghostN <= 0) { scene.gl.deleteTexture(t.ghost); t.ghost = null; } }
+    else if (t && t.tex) scene.drawHtml(t.tex, r, { clip: r.clip });
     place(rows[k], r.x, r.y);
   }
   for (const p of pinned.values()) if (p.i < v0 || p.i > v1) place(p.gap, -4000, -4000);
@@ -694,6 +699,7 @@ function paint(changed) {
     const r = p.rect = cardRect(p);
     // Only the docked earthquake's row is on show; the others at depth keep their marks on the Earth and their places in the list.
     p.off = !onFace(p.i); p.hidden = false; const gone = p.away = p.i !== docked || sheetUp; if (!gone && r.t < 0.98) flying = true;
+    { const air = !gone && r.t < 0.98; if (air !== p.air) { p.air = air; p.el.classList.toggle('flying', air); } } // in the air the card wears an edge of its own: over the list it must read as a card, not as loose words
     // Lift-off: the row does not turn into a card in one frame. Over its first 200 ms the card comes up out of the
     // row's place, growing from nine tenths of its size about the edge nearest the list, while the row's own figures stay behind it.
     const lu = Math.min(1, Math.max(0, (performance.now() - p.born) / 200)), lift = p.lift = lu * lu * (3 - 2 * lu), sc = 0.9 + 0.1 * lift; if (lift < 1) invalidate();
@@ -756,6 +762,7 @@ function paint(changed) {
       scene.veil({ x: x0, y: P.y, w: P.x + P.w - x0, h: y1 - P.y }, 1 - earthIn.x, earthIn.bg); if (earthIn.t0) moving = true; }
     else document.documentElement.dataset.earth = '1';
   }
+  if (wave && wave.field) { const k = scene.waveHas().join(); if (k !== wave.hasKey) { wave.hasKey = k; waveText(); } } // the key and the caption follow the picture just drawn
   dirty = false; if (!(HIC && !deskTarget.tex) && !painted++) document.documentElement.dataset.painted = '1'; // the band and the buttons come up with the first whole picture, not before it
   perf.paintMs = performance.now() - paintStart; if (perf.paintMs > perf.paintMax) perf.paintMax = perf.paintMs;
   if (moving) invalidate();

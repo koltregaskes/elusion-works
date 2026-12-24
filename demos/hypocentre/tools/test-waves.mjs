@@ -58,7 +58,7 @@ for (const v of RUNS) {
     check(v.touch ? 'a tap on the button starts the replay' : 'W starts the replay', s1.on && s1.run && s1.note && !s1.btn, JSON.stringify(s1));
     check('the clock runs, about 120 times faster than the waves', s2.t > s1.t && s2.t - s1.t > 30 && s2.t - s1.t < 200 && /^\d+ min \d\d s of \d+ min \d\d s$/.test(s2.clock), JSON.stringify({ s1: s1.t, s2: s2.t, clock: s2.clock }));
     check('starting the replay sends the earthquake to its depth', await page.evaluate(k => window.hypocentre.pinned.has(k), deep));
-    check('the caption names the model the paths come from', /standard model of the Earth \(PREM\)/.test(s1.say), s1.say);
+    check('the caption names the model the paths come from (on a phone the foot of the list does, the band having no room)', v.w < 520 ? await page.evaluate(() => /PREM/.test(document.querySelector('.desk-foot').textContent)) : /standard model of the Earth \(PREM\)/.test(s1.say), s1.say);
     if (v.touch) { const r = await page.evaluate(() => { const q = document.getElementById('waveStop').getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width, h: q.height }; }); check('the stop button is a full touch target', r.h + 12 >= 44 && r.w + 12 >= 44, JSON.stringify(r)); await page.touchscreen.tap(r.x, r.y); }
     else await page.keyboard.press('w');
     await settle(page); check('the same key or the Stop button ends it', await state().then(s => !s.on && !s.note && s.btn));
@@ -75,7 +75,7 @@ for (const v of RUNS) {
   for (const t of [420, 600, 900, 1200]) {
     await page.evaluate(({ k, t }) => window.hypocentre.showWave(k, t), { k: deep, t }); await settle(page); const c = await count(), say = (await state()).say; seen.push({ t, ...c });
     check(`${t} s after the earthquake: no S front inside the liquid core`, c.sCore === 0, JSON.stringify(c));
-    check(`${t} s: the caption says S waves stop at the liquid outer core`, /S waves stop at the liquid outer core/.test(say), say);
+    check(`${t} s: the caption says S waves stop at the liquid outer core`, /liquid (outer )?core stops S waves/.test(say), say);
   }
   check('across those moments the S front is seen in the mantle', Math.max(...seen.map(c => c.sMantle)) > 25, JSON.stringify(seen));
   check('across those moments the P front is seen inside the core', Math.max(...seen.map(c => c.pCore)) > 12, JSON.stringify(seen));
@@ -92,7 +92,7 @@ for (const v of RUNS) {
     check('the model gives a time for the P wave reaching the far side', far > 900 && far < 1400, String(far));
     const before = await lines(far - 60), after = await lines(far + 25);
     check('just before that time a P front is still drawn and the caption does not say P has crossed', before.p > 0 && !/crossed the whole Earth/.test(before.say), JSON.stringify({ p: before.p, say: before.say }));
-    check('after it no P front is drawn, and the caption says P waves crossed the whole Earth and in how long', after.p === 0 && /P waves crossed the whole Earth in \d+ min \d\d s\./.test(after.say) && /S waves stop at the liquid outer core/.test(after.say), JSON.stringify({ p: after.p, say: after.say })); }
+    check('after it no P front is drawn, and the caption says P waves crossed the whole Earth and in how long', after.p === 0 && /P waves crossed the whole Earth in \d+ min \d\d s\./.test(after.say) && /liquid core stops S waves/.test(after.say), JSON.stringify({ p: after.p, say: after.say })); }
   const early = await lines(120);
   check('while the waves are followed the Earth is at its true depth scale, so a round front is drawn round', early.stretch === 0, String(early.stretch));
   check('before the S front meets the core nothing but the two fronts is drawn: no shadow line, no hatching', early.p > 10 && early.s > 10 && early.edge.length === 0 && early.hatch.length === 0 && early.coreAt > 120, JSON.stringify({ p: early.p, s: early.s, e: early.edge.length, h: early.hatch.length }));
@@ -103,7 +103,17 @@ for (const v of RUNS) {
   const last = await lines(early.end);
   const ground = last.hatch.filter(e => e.ra > 0.99 && e.rb > 0.99), stray = last.hatch.filter(e => (e.ra >= CORE + 0.012 || e.rb >= CORE + 0.012) && !(e.ra > 0.99 && e.rb > 0.99));
   check('at the end the ground no direct S wave reaches is hatched, at full strength, and nothing between the core and the ground is', ground.length > 100 && ground.every(e => e.fade < 0.01) && stray.length === 0, JSON.stringify({ ground: ground.length, stray: stray.length }));
-  check('the last caption says it is direct S waves that do not arrive, and points at the hatching', /No direct S wave reaches the hatched ground/.test(last.say), last.say);
+  check('the last caption says it is direct S waves that do not arrive, and points at the hatching', /no direct S wave reaches the hatched ground/.test(last.say), last.say);
+  { // the key and the caption name a mark only while that mark is in the picture, all the way through the replay
+    const end = last.end, bad = [];
+    for (let tt = 20; tt <= end + 40; tt += 40) { await page.evaluate(([i, tt]) => window.hypocentre.showWave(i, tt), [deep, tt]); await settle(page); await page.waitForTimeout(80); await settle(page);
+      const v = await page.evaluate(() => { const has = window.hypocentre.scene.waveHas(); return { has, key: [...document.querySelectorAll('.wave-key > span:not([hidden]) [data-kind]')].map(e => +e.dataset.kind), say: document.querySelector('.wave-text').textContent }; });
+      for (const k of v.key) if (!v.has[k]) bad.push(`at ${tt} s the key lists mark ${k}, which is not drawn`);
+      for (const k of [0, 1, 2, 3]) if (v.has[k] >= (k === 3 ? 4 : 1) && !v.key.includes(k)) bad.push(`at ${tt} s mark ${k} is drawn and not in the key`);
+      if (/hatch/i.test(v.say) && v.has[3] < 4) bad.push(`at ${tt} s the caption speaks of hatching and none is drawn`);
+      if (/dashed/i.test(v.say) && !v.has[2]) bad.push(`at ${tt} s the caption speaks of a dashed line and none is drawn`);
+      if (/P waves? (lead|bend)/.test(v.say) && !v.has[0]) bad.push(`at ${tt} s the caption says what P waves are doing and none is drawn`); }
+    check('through the whole replay the key lists exactly the marks drawn, and the caption names hatching, dashes and P waves only while they are drawn', !bad.length, `${bad.length}: ${bad.slice(0, 3).join(' | ')}`); }
   await page.evaluate(() => window.hypocentre.showWave(null)); await settle(page);
   check('putting the replay away brings the depth scale back to how it was', await page.evaluate(() => window.hypocentre.view.stretch.target === 1));
   await page.evaluate(([i]) => window.hypocentre.showWave(i, 300), [deep]); await settle(page);
