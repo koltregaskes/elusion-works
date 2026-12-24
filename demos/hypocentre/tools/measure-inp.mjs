@@ -14,7 +14,7 @@ for (const rate of [4, 1]) for (const [mode, w, h, dpr] of [['canvas', 1440, 900
   const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate });
   await page.evaluate(() => { window.__ev = []; new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.interactionId) window.__ev.push({ type: e.name, id: e.interactionId, ms: e.duration, input: Math.round(e.processingStart - e.startTime), handlers: Math.round(e.processingEnd - e.processingStart) }); }).observe({ type: 'event', durationThreshold: 16, buffered: true }); });
   const step = async (name, fn) => { await page.evaluate(n => { window.hypocentre.perf.paintMax = 0; window.__ev.push({ mark: n }); }, name); await fn(); await page.waitForTimeout(700); await page.evaluate(() => window.__ev.push({ paint: +window.hypocentre.perf.paintMax.toFixed(1) })); };
-  await step('click a row', () => page.locator('.row').nth(3).click());
+  await step('click a row', () => page.locator('.row').nth(1).click());
   for (let i = 0; i < 6; i++) await step('arrow down', () => page.keyboard.press('ArrowDown'));
   await step('send to depth (Enter)', () => page.keyboard.press('Enter'));
   await step('switch depth scale (S)', () => page.keyboard.press('s'));

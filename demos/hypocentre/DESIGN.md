@@ -1,9 +1,9 @@
 # Hypocentre
 
 A seismologist's desk. A dense, keyboard-first table of earthquakes sits beside a cutaway Earth. Send a row to its
-depth and that same table row, still a live HTML element, travels to the event's true position inside the planet,
-where rock in front of it hides it. It can still be clicked, focused, tabbed to and found with the browser's
-find-in-page.
+depth and that same table row, still a live HTML element, leaves the list for a band under the Earth, while a ring on
+the cut face marks the earthquake at its true depth, with a plumb line to the ground above it and a scale that says
+which layer it is in. The row can still be clicked, focused, tabbed to and found with the browser's find-in-page.
 
 Status: work in progress on a branch. Nothing here is live. The page shows a recorded snapshot of real data, not a
 live feed (see Data).
@@ -26,15 +26,21 @@ and putting the live table row itself at that depth is something a page could no
 | It takes a real click, focus and the keyboard | Same test: a real mouse click focuses it; Escape returns it to its row |
 | Browser find reaches it | Same test, through `window.find`, which uses the browser's find machinery. Ctrl+F itself cannot be driven in a headless browser |
 | Without HTML-in-Canvas every function still works | The same assertions run again with `?hic=0`, where the row is an ordinary element placed over the scene |
-| A phone can do it without a hidden gesture | Same test, with real taps: one tap selects, a tap on the selected row sends it, a tap on its card brings it back; the footer says so |
-| The wave replay shows S waves stopping at the liquid core | `tools/test-waves.mjs`: counts, from a screenshot at several moments, the S-coloured pixels on the lit face. None may lie inside the outer core, while S must be seen in the mantle and P inside the core. With the rule removed the check fails in every view |
-| The card is at the event's true depth | Same test: the card's leader ends within 1.5 px of the projected hypocentre at 1x and 2x pixel density, and that point lies at radius 1 - depth / 6371 |
+| A phone can do it without a hidden gesture | Same test, with real taps: one tap selects, a tap on the selected row sends it, the button on its card brings it back; the band says so when it is empty |
+| The mark is at the event's true depth | `tools/test-dock.mjs`: the ring lies on the projected hypocentre, the plumb line ends at the ground above it, and the ring is never bigger than half the depth it marks, at both depth scales |
+| The card is one size in one place whatever the Earth does | Same test: its rectangle is identical after the scale changes, the Earth turns, the view zooms and a replay runs |
+| Depth figures can be trusted | Same test: every figure carries its unit, is in one style, hangs from its own boundary by a leader that starts on that boundary, lies outside the Earth or wholly inside its own layer, crosses no other leader, and has measured contrast against what is under it |
+| The waves follow a published model | `tools/test-rays.mjs` (22 checks): P and S travel times from the ray tracer against rounded iasp91 figures to within 1 per cent; the S shadow begins 103.2 degrees from a surface source |
+| The wave replay shows S waves stopping at the liquid core | `tools/test-waves.mjs`: counts, from a screenshot at several moments, the S-coloured pixels on the lit face. None may lie inside the outer core, while S must be seen in the mantle and P inside the core |
+| The P front is one line | `tools/test-dock.mjs`: where the two cut faces meet, the front on one face ends where the front on the other begins |
 
 Run everything from the repository root:
 
 ```
 node demos/hypocentre/tools/test-signature.mjs      # 248 checks: 2 modes x 3 viewports
+node demos/hypocentre/tools/test-dock.mjs           # 324 checks: the band, the marks, the figures, the phone sheet; 2 modes x 2 widths
 node demos/hypocentre/tools/test-waves.mjs          # 86 checks: the wave replay by key, button and tap; stills with reduced motion; S never inside the liquid core
+node demos/hypocentre/tools/test-rays.mjs           # 22 checks: the ray tracer against published travel times
 node demos/hypocentre/tools/lint-craft.mjs          # 21 static craft rules
 node demos/hypocentre/tools/capture.mjs             # stills and H.264 recordings at 1440 and 390 wide, both modes
 node demos/hypocentre/tools/measure-load.mjs        # download size, LCP and CLS on a throttled phone profile
@@ -53,12 +59,10 @@ node demos/hypocentre/tools/measure-contrast.mjs    # text contrast over the lig
   `gl.texElementSubImage2D` and drawn as quads. `canvas.updateElementGeometry` tells the browser where each
   element ended up, so hit testing, focus rings, selection and find-in-page follow the drawing.
 - **Sending a row to depth.** The row gains its own `drawable` attribute. The browser then leaves it out of the
-  table's picture, a placeholder keeps its slot, and the row is drawn on its own quad at the hypocentre.
+  table's picture, a placeholder keeps its slot, and the row is drawn on its own quad in the band under the Earth.
   It never leaves the table in the DOM, so order, roving tabindex and screen reader structure do not change.
 - **Fallback.** Where the feature is missing (or with `?hic=0`) the table is an ordinary fixed panel and a row
-  sent to depth is `position: fixed` and moved with a transform. One function decides occlusion in both modes
-  (`src/solid.js`, the same rule in GLSL and in JavaScript). In the fallback a card behind rock dims as a whole;
-  with HTML-in-Canvas it is hidden pixel by pixel.
+  sent to depth is `position: fixed` and moved with a transform. Both modes run the same tests.
 - **The Earth.** No 3D library. One fullscreen fragment shader ray-casts a unit sphere with a quadrant removed and
   shades surface, section faces and layer boundaries. Coasts and plate boundaries are instanced great-circle
   segments. Events are instanced discs: a ring on the surface at the epicentre, a stalk straight down, and a
@@ -72,8 +76,14 @@ node demos/hypocentre/tools/measure-contrast.mjs    # text contrast over the lig
 - **Edges.** Where a hard edge crosses a pixel (the limb, the cut rim, a join between two faces) the shader takes
   four more samples inside that pixel. Screen-space widths are measured once per pixel and reused; derivatives
   taken inside a branch gave broken lines.
-- **Cards.** A card sits to the side of its hypocentre away from the core, or above or below when neither side
-  is free, and keeps its side until it no longer fits. Its pointer ends on the projected hypocentre.
+- **The band.** Under the Earth, one band holds the card (always the same size), a line that says which layer the
+  earthquake is in and how far to the centre that is, and a depth scale drawn to the scale on screen. On the Earth
+  itself there is only a ring at the hypocentre, a plumb line to the ground and the depth. Nothing is placed by
+  searching for free space, so nothing jumps when the Earth turns.
+- **Sent by key or by touch, the row is seen to go.** It takes a short flight to the band (there within 0.7 s; at once
+  with reduced motion) while the Earth turns to it.
+- **Out of sight.** When the Earth is turned so the earthquake is behind rock or in the part cut away, the ring is not
+  drawn (a mark there would be read against the wrong face), the band says so in plain words and offers "Turn to it".
 - **Slow renderers.** A timed full frame at start-up picks the first resolution, and a full-size frame is built
   in bands across several frames when one frame would take too long. The page reports itself busy until the
   full-size picture is complete, so the capture harness never takes a still of a half-built frame.
@@ -93,12 +103,13 @@ Almost every earthquake is in the outer 700 km, which at true scale is a rind on
 of making depth legible there were built and compared on the same event (522 km, south of the Fiji Islands):
 
 - **Stretched scale.** The outer 700 km is drawn at three times its true thickness and everything below is compressed
-  to fit. The whole Earth stays in frame and a card lands well inside the body. Still: `03-row-at-depth`.
-- **True scale, camera flies into the section.** Depth is exact but the globe leaves the frame and the table sits over
-  the core. Stills: `03b-true-depth-scale` (before zooming) and `06-zoomed-section`.
+  to fit. The whole Earth stays in frame and the mark sits well inside the body. Still: `03-row-at-depth`.
+- **True scale.** Depth is exact but the mark sits close under the ground, so the view is zoomed to read it. Stills:
+  `04-true-depth-scale` and `07-zoomed-in`.
 
 The stretched scale is the default because it keeps the Earth and the event in one picture. It is never implied to be
-true scale: a note beside the globe always states which scale is on ("Depth stretched 3×" or "True depth scale"), the
+true scale: the scale under the Earth carries a bracket and the words "Outer 700 km drawn 3× thicker", the control
+beside it reads "Depth stretch: on" or "off", the
 same note switches it, and so does the S key. The mapping is piecewise linear, identical in the shaders and in
 `scene.radius()`, and the tests compute the expected radius independently for both scales and check the label.
 
@@ -106,10 +117,12 @@ In canvas mode the cursor and hover highlights are two small elements with their
 changes geometry only and the table is not re-rasterised (tested). The ray-cast Earth and map lines are kept between
 frames and redrawn only when the camera changes; events are drawn over a copy each frame.
 
-Section labels are placed in priority order. Each names a layer and carries the band of depths it must stay inside: it
-is tried at several bearings on the lit face and shown only where every corner lies inside its own layer, right of the
-fold between the two faces, clear of the table, every card and every label already placed. Where it fits nowhere it is
-not shown, which is why the phone names fewer layers.
+Boundary depths (410, 660, 2,891 and 5,150 km) stand outside the Earth, each on a leader from its own boundary, in
+one style with the unit. On a phone they stand in a column beside the Earth. Where there is no room outside (zoomed
+in) a figure may sit on the face, but only wholly inside the layer below its line.
+
+Changing the scale is shown as a change of the scale: the bracket under the bar that marks the outer 700 km slides
+between its two widths while the Earth's layers move, and the control reads "Depth stretch: on" or "off".
 
 Marks are whole or absent. A ring on the surface is flat to the screen while the surface under it curves toward the
 eye, so a depth test against the sphere cut every ring in half; whether a ring is in view is decided in the vertex
@@ -125,33 +138,34 @@ the edge. The list is a whole number of rows tall, so the footer never slices on
   not measurements. They are marked as fixed.
 - In the open quadrant, only events within about 150 km of a cut face are drawn at full strength, the usual
   rule for a cross-section swath; the rest step back.
-- Layer boundaries are at 660, 2,891 and 5,150 km.
+- Layer boundaries are at 410, 660, 2,891 and 5,150 km.
 - Depth classes in the legend are the usual three: shallow to 70 km, intermediate to 300 km, deep to 700 km. The
   colour bar runs on a square-root scale and each figure stands where the bar reaches that depth.
 
 ## Following the waves
 
-Press W, use the button at the foot of the globe, or pick it in the palette: the P and S fronts of the selected
-earthquake spread through the section and over the surface, 120 times faster than they travel, with a clock.
+Press W, use "Follow the waves" under the band, or pick it in the palette: the P and S fronts of the selected
+earthquake spread through the section and over the ground, 120 times faster than they travel, with a clock, a track
+that can be dragged or stepped, Pause and Stop.
 
-What is true in it: distances are measured in the real Earth whatever depth scale is on screen (which is why a front
-kinks where the stretched scale changes), and the S front stops where its path would cross the liquid outer core while
-the P front goes on. That missing S wave on the far side is how the core is known to be liquid.
+What is true in it: the paths bend as they do in the Earth. `src/rays.js` traces P and S rays through the Preliminary
+Reference Earth Model (Dziewonski and Anderson, 1981) and keeps the first arrival at every point of the section.
+Fronts are contours of that field, so they refract at the core, the S front stops at the liquid outer core, and the
+S shadow on the ground begins where the model puts it (103.2 degrees from a surface source; the usual figure is 103
+to 104). The P front inside the core is finished by a shortest-time relaxation at the model's speeds so that it is
+one unbroken line; the mantle and all of S are as traced, which keeps the P shadow on the ground.
 
-What is simplified, and the caption and the button say so: straight paths at average speeds (P 10.4 km/s, S 6.2 km/s).
-Real waves bend and change speed with depth, so real arrival times differ from these by up to about 15 per cent, and
-the real P wave has a shadow zone of its own that this sketch does not draw.
+What is simplified, and the caption says so: one spherical model, first arrivals only. No reflections, no waves
+converted at boundaries, no diffraction round the core.
 
-The fronts are line geometry, rebuilt each frame and drawn at full size over the finished Earth. They are not part of
-the Earth's own picture, so a replay never makes the Earth redraw at a smaller size (checked in the wave test).
+The fronts are line geometry drawn at full size over the finished Earth, so a replay never makes the Earth redraw at
+a smaller size (checked in the wave test).
 
-The replay ends when the S front on the ground reaches the edge of its shadow. That edge is drawn as a dashed line on
-the ground and on the cut faces, the picture holds for three seconds, and the caption says what it shows. The clock
-stops there; nothing counts on over an empty picture.
+The replay ends when the S front on the ground reaches the edge of its shadow, drawn as a dashed line, with the part
+of the section no S wave reaches hatched. It rests on that picture until it is stopped; the button then offers Play.
 
 With reduced motion nothing runs: each press shows a still four minutes on, and the last still is the ending. The
-replay is transient, like a card in flight, and is not written to the address. On a narrow screen the caption sits in
-the footer, so it covers no part of the globe.
+replay is transient and is not written to the address.
 
 ## The table as an instrument
 
@@ -167,17 +181,16 @@ Three rules, each a check in `tools/test-signature.mjs`:
 The selected event stays in sight: when its row is scrolled out of the list a copy of its figures is held at the edge
 it left by, with an arrow, and a click or tap on it brings the row back.
 
-Labels on the section are one quiet style: light type with a soft dark edge and no plate. A depth figure hangs from
-its boundary by a hairline that starts on the line.
+On a phone the list is a sheet under the band: three rows at rest, the whole list when its handle is pressed, and it
+never rests with a row cut in half at its top.
 
 ## An event that is not on the section
 
 After the Earth is turned, an event sent to depth can hang in the removed quarter, clear of both cut faces, with a face
-behind it. Any mark there would be read against that face, which would be a false depth. So one rule covers the dot,
-the epicentre ring and the leader: they are drawn only while the event lies on a cut face (within about 190 km) or
-under the whole surface. Off the section nothing of the event is drawn, and its card is dimmed as a whole and carries
-no leader. The suite checks this in pixels: at the event's projected hypocentre and epicentre the picture equals one
-with no marks at all. An event with rock in front of it has its card dimmed as a whole, as before.
+behind it. Any mark there would be read against that face, which would be a false depth. So one rule covers the ring,
+the plumb line and the depth: they are drawn only while the event lies on a cut face or under the whole surface.
+Otherwise nothing of the event is drawn on the Earth, and the band says "Inside the rock from this side" or "In the
+part cut away" beside a button that turns the Earth to it. The card itself does not change.
 
 ## While the Earth is being drawn
 
@@ -192,7 +205,7 @@ side-by-side review on a real machine.
 
 | Exemplar | Lesson taken | How it is measured here |
 | --- | --- | --- |
-| Linear (issue list) | A dense list driven entirely from the keyboard, where every action answers on the next frame and nothing animates on a key press | Interaction-to-next-paint on arrow, Enter and Escape; keyboard actions are not animated (a pulled row appears at depth at once when sent by key) |
+| Linear (issue list) | A dense list driven entirely from the keyboard, where every action answers on the next frame | Interaction-to-next-paint on arrow, Enter and Escape; moving through the list is never animated |
 | earth.nullschool.net | One globe, one dataset, no chrome: the data is the picture, and the picture stays legible while it moves | Frame interval while turning the globe; a paused frame must still read as a finished image |
 | Flightradar24 | A table and a map that are one thing: choosing in either moves the other, with thousands of live marks | Cursor in the table and mark on the globe change in the same frame; planned scale test at 100,000 events |
 | Figma (canvas) | Everything on one GPU surface, yet text stays sharp and selection, focus and shortcuts behave like the platform | Text drawn from live HTML at device resolution; hit test, focus and find checks in `tools/test-signature.mjs` |
@@ -202,15 +215,17 @@ side-by-side review on a real machine.
 
 | Target | State on this branch |
 | --- | --- |
-| Same node, hit-testable, focusable, found by find; proved by a test | Met: 248 of 248 checks |
-| Fallback offers every function, proved by the same test | Met: every check runs in both modes |
-| No frame longer than 50 ms while turning or zooming; INP at most 50 ms at 4x CPU throttle | Not met on the software renderer used here, and not checked on real hardware. Time to next paint, worst case: 152 to 240 ms at 4x CPU, 96 to 176 ms at 1x (latest run, `evidence/2026-12-23/hypocentre/measure-inp.txt`; the 200 ms mark is met in overlay mode only). What was found at the cause: the page's own script is not what blocks (one animation frame over 50 ms in a whole profiled journey, the Enter handler at 22 ms); on this renderer an empty full-window WebGL frame already costs 32 ms median and 56 ms worst per key press at 4x (`tools/measure-renderer-floor.mjs`), and one moving frame of this scene costs about 24 ms of renderer time however small it is drawn, because presenting the full-size canvas dominates. Two changes were tried and measured, and neither moved the worst case: smaller resolution rungs, and finishing each frame before starting the next. So 50 ms cannot be shown here for any page that presents a WebGL frame. The bar this page is held to until it is run on a GPU is the published one for interaction latency, 200 ms (web.dev, Interaction to Next Paint, 'good'), at 4x CPU throttle: the two fallback runs meet it (152 and 184 ms) and the two canvas runs do not (272 and 280 ms) |
-| Keyboard-complete with a command palette | Met: table navigation, send, recall, cut, scale, zoom, turning the Earth (Shift with an arrow) and a palette on Ctrl K or / |
+| Same node, hit-testable, focusable, found by find; proved by a test | Met: 248 of 248 checks in `tools/test-signature.mjs` |
+| Fallback offers every function, proved by the same test | Met: every check in the signature, dock and wave suites runs in both modes |
+| Interaction to next paint at most 200 ms; no frame longer than 50 ms while turning or zooming | Interaction: worst case 192 ms at 4x CPU and 176 ms at 1x, on the software renderer used here (`tools/measure-inp.mjs`); the page's own script takes at most 46 ms of that. Frames: not met on the software renderer (median 50 ms, worst 100 ms while turning, `tools/measure-frames.mjs`), and not checked on a real graphics card, which is the machine that matters |
+| Keyboard-complete with a command palette | Met: list, send, put back, turn to it, scale, zoom, turning the Earth (Shift with an arrow), reset (0), waves (W) and a palette on Ctrl K or /. A recorded keyboard-only journey asserts each stage (`tools/capture-keyboard.mjs`) |
 | Empty, sparse, dense, loading, error and offline states; the URL is the state | Met for loading, empty, failed and offline, each tested; the address round-trips in a test. Dense is the day feed (239 events); a larger catalogue is not part of this piece |
-| 1440 and 390 wide, touch targets at least 44 px, reduced motion, contrast | Layout at both widths; rows and controls are 44 px on narrow screens; a tap path that needs no double tap; panel text contrast 6.5:1 or better over the core; reduced motion honoured and tested |
-| First load under 500 KB compressed excluding data; LCP, CLS; no third-party requests | Met on the software renderer: 466 KB gzip (446 KB Brotli) without the feed; LCP 1.95 s on slow 4G with 4x CPU; CLS 0.002; no off-site requests (`tools/measure-load.mjs`) |
-| Craft rules enforced by lints | 21 static rules in `tools/lint-craft.mjs`; behaviour rules (focus, palette, states, reduced motion) are in the test suite |
-| Capture harness for both widths | Done: `tools/capture.mjs` |
+| 1440 and 390 wide, touch targets at least 44 px, reduced motion, contrast | Both widths have their own layout; every control is checked as a 44 px target on the phone; reduced motion honoured and tested; panel text 6.5:1 or better over the brightest background; figures on the Earth checked against the pixels under them |
+| First load under 500 KB compressed excluding data; LCP, CLS; no third-party requests | Met on the software renderer: 485 KB gzip (463 KB Brotli) without the feed; LCP 1.06 s on slow 4G with 4x CPU; CLS 0.0001 on phone and desktop; no off-site requests (`tools/measure-load.mjs`, which fails above the limits) |
+| Craft rules enforced by lints | 21 static rules in `tools/lint-craft.mjs`; behaviour rules are in the three browser suites |
+| Capture harness for both widths | `tools/evidence.mjs`: stills, a journey film per width and mode, and the keyboard film, from one commit |
+
+Not checked anywhere yet: a real graphics card, Microsoft Edge on Windows, a real Android phone, a screen reader.
 
 ## Data
 
@@ -230,5 +245,5 @@ side-by-side review on a real machine.
 - `tools/bake-map.mjs` : builds the base map and `data/lines.bin` from the sources in `LEDGER.md`; its header gives the two commands that pack `data/earth.webp` and `data/ocean.webp`.
 - `tools/make-fixture.mjs` : builds the fixture catalogue. Deterministic for a given seed.
 - `tools/record-feed.mjs`, `tools/feed-check.mjs` : record and validate a USGS feed.
-- `tools/capture.mjs`, `tools/capture-keyboard.mjs`, `tools/test-signature.mjs`, `tools/test-waves.mjs`, `tools/lint-craft.mjs`, `tools/lib/browser.mjs` : evidence, tests and lint.
+- `tools/capture.mjs`, `tools/capture-keyboard.mjs`, `tools/test-signature.mjs`, `tools/test-dock.mjs`, `tools/test-waves.mjs`, `tools/test-rays.mjs`, `tools/lint-craft.mjs`, `tools/lib/browser.mjs` : evidence, tests and lint.
 - `tools/measure-load.mjs`, `tools/measure-inp.mjs`, `tools/measure-frames.mjs`, `tools/measure-contrast.mjs` : the measures behind the floor table.

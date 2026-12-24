@@ -326,7 +326,7 @@ kbd + kbd { margin-inline-start: 0; }
 .dock .wave-note .chip { min-block-size: 42px; border-block: 0; border-inline-end: 0; border-radius: 0; } .dock .wave-note .chip:last-child { border-radius: 0 9px 9px 0; }
 .waving .dock-ctl > .chip { display: none; }
 .wave-track { flex: 1; min-inline-size: 60px; block-size: 42px; margin: 0; background: none; accent-color: var(--accent); cursor: pointer; }
-.marks { position: fixed; z-index: 1; pointer-events: none; overflow: hidden; }
+.marks { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 1; pointer-events: none; overflow: hidden; } /* no size until the script places it over the picture, so placing it shifts nothing */
 .marks line { stroke: var(--accent); stroke-width: 1.5; } .marks line.casing { stroke: oklch(0.10 0.03 40 / 0.75); stroke-width: 3; } .marks line.lead { stroke: oklch(0.97 0.02 85); stroke-width: 1; } .marks circle.lead { fill: oklch(0.97 0.02 85); stroke: oklch(0.10 0.03 40 / 0.75); stroke-width: 1; }
 .lab.tick.out { padding-inline-start: 5px; } .lab.tick.out::before { content: none; } .marks circle { fill: none; stroke: var(--accent); stroke-width: 2; }
 .marks #ground { fill: oklch(0.13 0.015 265); stroke-width: 1.5; }
