@@ -27,9 +27,9 @@ for (const tool of ['capture-keyboard.mjs', 'capture.mjs']) {
 
 const s = await serve(), { chromium } = playwright(), browser = await chromium.launch(), errors = [];
 const WIDE = { w: 1440, h: 900, dpr: 1 }, PHONE = { w: 390, h: 844, dpr: 2 };
-async function open(v, { query = '', before } = {}) {
+async function open(v, { query = '', before, quiet = false } = {}) { // quiet: a state that is made to fail logs its own failure
   const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, deviceScaleFactor: v.dpr, hasTouch: v.w < 600, isMobile: v.w < 600 });
-  const p = await ctx.newPage(); p.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); }); p.on('pageerror', e => errors.push(e.message.slice(0, 200)));
+  const p = await ctx.newPage(); p.on('console', m => { if (m.type() === 'error' && !quiet) errors.push(m.text().slice(0, 200)); }); p.on('pageerror', e => errors.push(e.message.slice(0, 200)));
   if (before) await before(p);
   await p.goto(s.url + PAGE + query); return p;
 }
@@ -40,7 +40,7 @@ const rest = async p => { await settle(p); await p.waitForTimeout(300); await se
 for (const v of [WIDE, PHONE]) {
   // The four states of the list.
   for (const kind of ['loading', 'empty', 'error', 'offline']) {
-    const p = await open(v, { before: async p => {
+    const p = await open(v, { quiet: true, before: async p => {
       await p.route('**/all_day.geojson', r => kind === 'loading' ? undefined : kind === 'empty' ? r.fulfill({ json: { type: 'FeatureCollection', metadata: {}, features: [] } }) : kind === 'error' ? r.fulfill({ status: 503, body: 'no' }) : r.abort('internetdisconnected'));
       if (kind === 'offline') await p.addInitScript(() => Object.defineProperty(navigator, 'onLine', { get: () => false }));
     } });
