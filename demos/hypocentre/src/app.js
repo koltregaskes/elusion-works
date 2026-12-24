@@ -299,6 +299,7 @@ function waveText() {
 }
 function showWave(i, t = 0, run = false) {
   wave = i == null || i < 0 ? null : { i, t: Math.min(t, waveEnd(i)), end: waveEnd(i), run, hold: WAVE.hold, said: '', clock: '' };
+  document.documentElement.classList.toggle('waving', !!wave); // the scale note shortens to its heading to make room for the caption
   dockWave();
   const held = document.activeElement === waveBtn || document.activeElement === $('waveStop'); // keep the keyboard where it was
   waveNote.hidden = !wave; waveBtn.hidden = !!wave || cursor < 0; waveBtn.setAttribute('aria-pressed', String(!!wave));
