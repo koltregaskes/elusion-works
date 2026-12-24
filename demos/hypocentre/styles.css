@@ -152,7 +152,7 @@ kbd + kbd { margin-inline-start: 0; }
 
 /* Command palette. It appears at once: it is opened from the keyboard, and keyboard actions are not animated. */
 .pal-open { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 2px; min-block-size: 28px; padding: 0 4px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--fg-2); font: 400 12px/1 var(--sans); cursor: pointer; position: relative; }
-.pal-open::before { content: ""; position: absolute; inset: -8px -4px; } /* 44 px target */
+.pal-open::before { content: ""; position: absolute; inset: -9px -4px; } /* 44 px target */
 .pal-open:active { transform: scale(0.97); } .pal-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (hover: hover) { .pal-open:hover { color: var(--fg); border-color: var(--fg-3); } }
 .pal-back { position: fixed; inset: 0; z-index: 20; display: grid; justify-items: center; align-content: start; padding: min(14vh, 120px) 12px 12px; background: oklch(0.10 0.02 265 / 0.6); }
@@ -289,3 +289,88 @@ kbd + kbd { margin-inline-start: 0; }
 @media (min-width: 761px) and (max-width: 1399px) { .scale-note span, .wave-stop kbd { display: none; } }
 /* A dimmed card (its event behind rock, or off the section) carries no leader: there is no mark for it to point at. */
 .row.is-out.dim::after { display: none; }
+
+/* ---- The dock: the earthquake at depth and the depth scale, one band under the Earth. The row sent to depth is drawn
+   in the band's left part; the dock's own elements never cover that part. ---- */
+.slot-globe { margin-block-end: 182px; }
+.dock { position: fixed; z-index: 2; inset-block-end: 14px; inset-inline: calc(32px + max(480px, (100vw - 32px) * 0.42)) 16px; display: grid; gap: 8px; pointer-events: none; }
+.dock-band { display: grid; grid-template-columns: 296px minmax(0, 1fr); block-size: 110px; border: 1px solid oklch(0.82 0.15 75 / 0.6); border-radius: 6px; }
+.dock-card { display: grid; grid-template-rows: 64px minmax(0, 1fr); min-inline-size: 0; }
+.dock-empty { grid-area: 1 / 1 / -1 / -1; margin: 0; padding: 0 16px; display: flex; align-items: center; background: var(--panel-solid); border-radius: 5px 0 0 5px; color: var(--fg-2); font-size: 13px; line-height: 1.45; }
+.dock-where { grid-area: 2 / 1; margin: 0; padding: 0 10px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 14px; background: var(--panel-solid); border-block-start: 1px solid var(--line-soft); border-radius: 0 0 0 5px; color: var(--fg-2); font-size: 12px; white-space: nowrap; }
+.dock-empty[hidden], .dock-where[hidden] { display: none; }
+.dock-scale { background: var(--panel-solid); border-inline-start: 1px solid var(--line-soft); border-radius: 0 5px 5px 0; pointer-events: auto; min-inline-size: 0; }
+.dock-scale svg { display: block; inline-size: 100%; block-size: 100px; margin-block-start: 4px; overflow: visible; }
+.dock-scale text { font: 500 11px/1 var(--sans); fill: var(--fg-2); }
+.dock-scale text.fig { font: 400 11px/1 var(--mono); fill: var(--fg); font-variant-numeric: tabular-nums; }
+.dock-scale text.ev { font: 600 11.5px/1 var(--mono); fill: var(--accent); }
+.dock-scale text.head { font: 500 10.5px/1 var(--mono); letter-spacing: 0.08em; fill: var(--fg-3); }
+.dock-scale text.note { font: 400 11px/1 var(--sans); fill: var(--fg-2); }
+.dock-scale line, .dock-scale path { stroke: var(--fg-3); stroke-width: 1; fill: none; }
+.dock-scale line.ev { stroke: var(--accent); stroke-width: 2; }
+.dock-ctl { display: flex; align-items: center; gap: 8px; min-block-size: 44px; }
+.dock-ctl > * { pointer-events: auto; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid); color: var(--fg); font: 500 12px/1 var(--sans); white-space: nowrap; cursor: pointer; position: relative; transition: background-color 120ms ease-out, transform 120ms ease-out; }
+.chip[hidden] { display: none; }
+.chip b { font-weight: 500; } .chip:active { transform: scale(0.97); }
+.chip:focus-visible, .wave-track:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { .chip:hover { background: var(--raise); } }
+.chip.small { min-block-size: 28px; padding: 0 9px; border-radius: 8px; pointer-events: auto; } .chip.small::before { content: ""; position: absolute; inset: -9px -6px; } .chip.small.icon::before { inset: -9px; }
+.chip.icon { padding: 0; inline-size: 28px; justify-content: center; } .chip.icon svg path { fill: none; stroke: var(--fg-2); stroke-width: 1.5; stroke-linecap: round; transform: none; }
+.dock-where span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
+.chip svg { flex: none; } .chip svg path { fill: var(--accent); transform-origin: 8px 8px; transform: rotate(var(--north, 0deg)); }
+.dock .wave-btn, .dock .scale-note, .dock .wave-note { position: static; inset: auto; }
+.dock .scale-note[aria-pressed="true"] b { color: var(--fg); }
+.dock .wave-note { flex: 1; inline-size: auto; display: flex; align-items: center; gap: 12px; min-block-size: 44px; padding: 0 0 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid); }
+.dock .wave-note[hidden] { display: none; }
+.dock .wave-note .chip { min-block-size: 42px; border-block: 0; border-inline-end: 0; border-radius: 0; } .dock .wave-note .chip:last-child { border-radius: 0 9px 9px 0; }
+.waving .dock-ctl > .chip { display: none; }
+.wave-track { flex: 1; min-inline-size: 60px; block-size: 42px; margin: 0; background: none; accent-color: var(--accent); cursor: pointer; }
+.marks { position: fixed; z-index: 1; pointer-events: none; overflow: hidden; }
+.marks line { stroke: var(--accent); stroke-width: 1.5; } .marks line.casing { stroke: oklch(0.10 0.03 40 / 0.75); stroke-width: 3; } .marks line.lead { stroke: oklch(0.97 0.02 85); stroke-width: 1; } .marks circle.lead { fill: oklch(0.97 0.02 85); stroke: oklch(0.10 0.03 40 / 0.75); stroke-width: 1; }
+.lab.tick.out { padding-inline-start: 5px; } .lab.tick.out::before { content: none; } .marks circle { fill: none; stroke: var(--accent); stroke-width: 2; }
+.marks #ground { fill: oklch(0.13 0.015 265); stroke-width: 1.5; }
+.marks [hidden] { display: none; }
+.lab.depth { position: fixed; z-index: 2; inset: 0 auto auto 0; padding: 2px 5px; color: var(--accent); font: 600 12px/1.25 var(--mono); letter-spacing: 0; text-transform: none; }
+.lab.depth[hidden] { display: none; }
+.lab.tick, .lab.depth { background: oklch(0.12 0.025 40 / 0.84); border-radius: 4px; text-shadow: none; }
+/* The row at depth is the card: a fixed size, so nothing in it moves when the Earth does. */
+.row.is-out, .row.is-out.flip, .row.is-out.above, .row.is-out.below { inline-size: 296px; max-inline-size: none; block-size: 64px; padding: 0 14px; align-content: center; row-gap: 7px; font-size: 13px; }
+.row.is-out::before, .row.is-out.flip::before { inset: 0; border: 0; border-radius: 5px 0 0 0; background: var(--panel-solid); }
+.row.is-out::after { display: none; }
+.row.is-out .c-place { max-inline-size: 268px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row.is-out .c-time::after { content: "\00a0UTC"; }
+.row.is-out:focus-visible::before { outline: 2px solid var(--focus); outline-offset: -2px; }
+.sheet-btn { display: none; }
+div.wave-say { position: fixed; z-index: 2; max-inline-size: 300px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid); color: var(--fg); font-size: 12.5px; line-height: 1.45; min-block-size: 0; }
+div.wave-say[hidden] { display: none; }
+/* Phone: the Earth across the top, the band and its controls beneath, and the list as a sheet that comes up over them. */
+@media (max-width: 760px) {
+  :root { --earth: clamp(200px, calc(100dvh - 554px), 330px); }
+  .frame { display: block; padding: 0; }
+  .slot-globe { position: absolute; inset: 0 0 auto 0; block-size: var(--earth); margin: 0; }
+  .slot-desk { position: absolute; inset: calc(var(--earth) + 264px) 8px 8px 8px; margin: 0; }
+  .sheet-up .slot-desk { inset-block-start: 84px; }
+  .dock { inset: calc(var(--earth) + 4px) 8px auto 8px; gap: 6px; transition: opacity 120ms ease-out; }
+  .sheet-up .dock, .sheet-up .marks, .sheet-up .lab.depth { visibility: hidden; opacity: 0; }
+  .dock-band { grid-template-columns: minmax(0, 1fr); block-size: auto; } .dock-card { grid-template-rows: 52px 44px; }
+  .dock-scale { border-inline-start: 0; border-block-start: 1px solid var(--line-soft); border-radius: 0 0 5px 5px; block-size: 104px; } .dock-empty { border-radius: 5px 5px 0 0; } .dock-where { border-radius: 0; }
+  .dock-scale svg { block-size: 104px; margin: 0; }
+  .dock .wave-btn, .dock .scale-note { min-block-size: 44px; font-size: 12px; padding: 0 12px; border-radius: 10px; } .dock .wave-btn::before, .dock .scale-note::before { content: none; }
+  .chip kbd { display: none; }
+  .dock .wave-note { gap: 8px; padding-inline-start: 10px; }
+  .waving .dock-scale svg { display: none; }
+  .dock-scale div.wave-say { position: static; max-inline-size: none; block-size: 104px; border: 0; border-radius: 0 0 5px 5px; padding: 10px 14px; font-size: 12.5px; line-height: 1.4; }
+  .dock-scale div.wave-say .wave-clock { font-size: 13px; }
+  .dock-scale div.wave-say[hidden] { display: none; }
+  .row.is-out, .row.is-out.flip { inline-size: calc(100vw - 18px); block-size: 52px; row-gap: 5px; } .row.is-out .c-place { max-inline-size: calc(100vw - 50px); }
+  /* The sheet's top strip is its handle: the title on the left, what the handle does on the right. */
+  .desk { position: relative; }
+  .desk-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 44px 44px; align-items: center; row-gap: 0; padding: 0 12px; }
+  .desk-head .mark { grid-area: 1 / 1; pointer-events: none; } .desk-head .feed { grid-area: 2 / 1; } .desk-head .pal-open { grid-area: 2 / 2; min-block-size: 36px; margin: 0; }
+  .sheet-btn { display: flex; align-items: center; justify-content: flex-end; gap: 8px; position: absolute; z-index: 1; inset: 0 0 auto 0; block-size: 44px; padding: 0 14px; border: 0; border-radius: var(--r-panel) var(--r-panel) 0 0; background: none; color: var(--fg-2); font: 500 12px/1 var(--sans); cursor: pointer; touch-action: none; }
+  .sheet-btn i { position: absolute; inset: 7px auto auto calc(50% - 16px); inline-size: 32px; block-size: 4px; border-radius: 2px; background: var(--fg-3); }
+  .sheet-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+  html:not(.sheet-up) .desk-foot { display: none; }
+  .dock-scale div.wave-say { display: grid; grid-template-columns: auto 1fr; align-content: start; gap: 6px 12px; } .dock-scale div.wave-say .wave-text { grid-column: 1 / -1; } .dock-scale div.wave-say .wave-key { justify-self: end; }
+}

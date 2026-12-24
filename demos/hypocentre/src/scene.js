@@ -661,6 +661,13 @@ export function createScene(canvas) {
     },
     get pending() { return pending; },
     // rect in CSS px; uv scale lets a texture larger than the element be reused.
+    // Everything outside the picture is cleared, so the Earth never shows round the edges of a panel.
+    mat(r) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0);
+      const d = cam.dpr, W = canvas.width, H = canvas.height, x0 = Math.round(r.x * d), x1 = Math.round((r.x + r.w) * d), y0 = Math.round((cam.h - r.y - r.h) * d), y1 = Math.round((cam.h - r.y) * d);
+      for (const [x, y, w, h] of [[0, 0, x0, H], [x1, 0, W - x1, H], [x0, 0, x1 - x0, y0], [x0, y1, x1 - x0, H - y1]]) if (w > 0 && h > 0) { gl.scissor(x, y, w, h); gl.clear(gl.COLOR_BUFFER_BIT); }
+      gl.disable(gl.SCISSOR_TEST);
+    },
     drawHtml(texture, rect, { alpha = 1, planeZ = null, uvScale = [1, 1], clip = null } = {}) {
       if (clip) { gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.round(clip.x * cam.dpr), Math.round((cam.h - clip.y - clip.h) * cam.dpr), Math.max(0, Math.round(clip.w * cam.dpr)), Math.max(0, Math.round(clip.h * cam.dpr))); }
       gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

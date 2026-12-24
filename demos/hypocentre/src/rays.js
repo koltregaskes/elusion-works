@@ -78,6 +78,31 @@ export function* tracing(depthKm, { step = 6, first = 200, slice = 24 } = {}) {
       if (far(prev, ray) && ray.i0 - prev.i0 > 1.75e-4) todo.push((prev.i0 + ray.i0) / 2); else { prev = ray; todo.pop(); if (kind === 1 && !ray.stopped && ray.deep < rs - 1 && (!graze || ray.deep < graze.deep)) graze = ray; }
       if (++since >= slice) { since = 0; yield count; }
     }
+    // Rays alone leave the P field broken inside the core. Just under its surface only rays that skim it arrive, a
+    // narrow pencil that no fan of rays samples well, so the front there came out in pieces. The P field inside the
+    // core is therefore finished by relaxation over the grid (Dijkstra's method, sixteen neighbours, the model's own
+    // speeds): a point takes a neighbour's time plus the time between them whenever that is sooner. First arrival
+    // times in the core are then continuous, as they are in the Earth, and the front there is one unbroken line.
+    // The mantle is left as traced, so the stretch of ground no direct P reaches stays empty until the waves that
+    // crossed the core come up. S is left as traced: it cannot enter the liquid core at all.
+    if (kind === 0) {
+      const N = Math.ceil(CMB / cellR) * ND, slow = new Float32Array(NR), key = new Float32Array(N * 4), id = new Int32Array(N * 4); let n = 0, pops = 0;
+      for (let i = 0; i < NR; i++) slow[i] = 1 / speed(Math.max(i, 0.5) * cellR, 0);
+      const push = (t, k) => { let c = n++; while (c > 0) { const p = (c - 1) >> 1; if (key[p] <= t) break; key[c] = key[p]; id[c] = id[p]; c = p; } key[c] = t; id[c] = k; };
+      const pop = () => { const top = id[0], t = key[--n], k = id[n]; let c = 0; for (;;) { let m = 2 * c + 1; if (m >= n) break; if (m + 1 < n && key[m + 1] < key[m]) m++; if (key[m] >= t) break; key[c] = key[m]; id[c] = id[m]; c = m; } key[c] = t; id[c] = k; return top; };
+      const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 2], [1, -2], [-1, 2], [-1, -2], [2, 1], [2, -1], [-2, 1], [-2, -1]];
+      const cosD = [1, Math.cos(cellD), Math.cos(2 * cellD)];
+      for (let k = 0; k < N; k++) { if (T[k] !== Infinity) push(T[k], k); if (k % 6000 === 5999) yield count; }
+      while (n > 0) {
+        const t0 = key[0], k = pop(); if (t0 > T[k]) continue;
+        const i = (k / ND) | 0, j = k - i * ND, r1 = i * cellR;
+        for (const [di, dj] of STEPS) { const i2 = i + di, j2 = j + dj; if (i2 < 0 || i2 * ND >= N || j2 < 0 || j2 >= ND || n >= key.length - 1) continue;
+          const r2 = i2 * cellR, len = Math.sqrt(Math.max(0, r1 * r1 + r2 * r2 - 2 * r1 * r2 * cosD[dj < 0 ? -dj : dj]));
+          const w = di === 2 || di === -2 ? (slow[i] + 2 * slow[i + di / 2] + slow[i2]) / 4 : (slow[i] + slow[i2]) / 2, t = t0 + len * w, k2 = i2 * ND + j2;
+          if (t < T[k2] - 1e-3) { T[k2] = t; push(t, k2); } }
+        if (++pops % 800 === 0) yield count;
+      }
+    }
     out.push(T);
     if (kind === 1 && graze) { const path = []; shoot(graze.i0, path); count--; out.graze = path; } // [r as a fraction, angle, ...] from the hypocentre to the ground
   }

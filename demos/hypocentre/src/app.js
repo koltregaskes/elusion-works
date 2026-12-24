@@ -9,7 +9,7 @@ import { tracing } from './rays.js';
 const $ = id => document.getElementById(id);
 const canvas = $('stage'), desk = $('desk'), rowsEl = $('rows'), scroller = $('scroller'), grid = $('grid');
 const params = new URLSearchParams(location.search);
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width: 760px)');
 Spring.instant = reducedMotion.matches; reducedMotion.addEventListener('change', () => { Spring.instant = reducedMotion.matches; });
 const css = (r, g, b) => `rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)})`;
 document.documentElement.style.setProperty('--ramp', `linear-gradient(90deg, ${DEPTH_RAMP.map(s => `${css(s[1], s[2], s[3])} ${(Math.sqrt(s[0] / 700) * 100).toFixed(1)}%`).join(', ')})`);
@@ -109,9 +109,14 @@ function buildRows() {
 
 // ---------- layout ----------
 function measure() {
+  for (const l of labels) l.so = l.si = null;
   const d = $('slotDesk').getBoundingClientRect(), g = $('slotGlobe').getBoundingClientRect();
   view.w = innerWidth; view.h = innerHeight; view.dpr = Math.min(devicePixelRatio || 1, 2) * (+params.get('scale') || 1);
-  view.layout = { desk: { x: Math.round(d.left), y: Math.round(d.top), w: Math.round(d.width), h: Math.round(d.height) }, globe: { cx: g.left + g.width / 2, cy: g.top + g.height / 2, radius: Math.min(g.width, g.height) * (g.width < 600 ? 0.48 : 0.45) } };
+  view.layout = { desk: { x: Math.round(d.left), y: Math.round(d.top), y0: Math.round(d.top), w: Math.round(d.width), h: Math.round(d.height) }, globe: { cx: g.left + g.width / 2, cy: g.top + g.height / 2, radius: Math.min(g.width, g.height) * 0.48 } };
+  // The picture: the part of the screen that is the Earth's alone. Nothing of the Earth is drawn outside it.
+  { const P = narrow.matches ? { x: 0, y: 0, w: view.w, h: Math.round(Math.min(g.bottom + 4, d.top - 4)) } : { x: Math.round(g.left - 8), y: 0, w: Math.round(view.w - g.left + 8), h: Math.round(g.bottom + 8) };
+    view.layout.pic = P; const m = $('marks'); m.style.cssText = `left:${P.x}px;top:${P.y}px;width:${P.w}px;height:${P.h}px`;
+    const c = $('dockCard').getBoundingClientRect(), sc = $('dockScale').getBoundingClientRect(); view.layout.slot = { x: Math.round(c.left), y: Math.round(c.top) }; view.layout.scaleW = Math.round(sc.width); scaleSig = ''; }
   canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
   const L = view.layout.desk;
   desk.style.width = L.w + 'px'; desk.style.height = L.h + 'px';
@@ -179,8 +184,14 @@ function figures(i) {
   return [el('span', 'c-time', fmtTime(store.time[i])), el('span', 'c-mag' + (store.mag[i] >= 5 ? ' big' : ''), fmtMag(store.mag[i])), d, el('span', 'c-place', store.place[i])];
 }
 const markGaps = () => { for (const [k, p] of pinned) p.gap.classList.toggle('cur', k === cursor); };
+// The dock shows one earthquake: the selected one if it is at depth, otherwise the one sent there last.
+let lastPulled = -1;
+const dockI = () => pinned.has(cursor) ? cursor : pinned.has(lastPulled) ? lastPulled : pinned.size ? [...pinned.keys()].at(-1) : -1;
 function pull(i, { animate = true } = {}) {
   if (pinned.has(i)) return;
+  lastPulled = i; setSheet(false);
+  // Its wave paths are worked out once the row has landed, so the replay starts at once when it is asked for.
+  setTimeout(() => { if (pinned.has(i) && lastPulled === i) fieldFor(i); }, animate ? 900 : 0);
   const r = rows[i], b = r.getBoundingClientRect();
   const gap = el('div', 'gap'); if (HIC) gap.setAttribute('drawable', ''); gap.style.top = r.style.top; gap.style.setProperty('--d', r.style.getPropertyValue('--d')); gap.setAttribute('aria-hidden', 'true');
   // The place the row left keeps the row's own figures in the row's own columns, marked as away: no sentence, no extra line.
@@ -212,23 +223,30 @@ function recall(i) {
 // Labels on the section. Each has the band of depths it must stay inside: a layer name sits wholly within its layer and
 // a depth figure sits wholly in the band just above its boundary, so no line ever runs through a word. Each is tried at a
 // few bearings and takes the first where it fits; where it fits nowhere it is not shown (it returns when zoomed in).
-const NAME_AT = [-27, -42, -58, -72, -80, 12, 30, 'col'], TICK_AT = [-63, -52, -74, -40, -82];
+const NAME_AT = [-27, -42, -58, -72, -80, 12, 30, 'col'], TICK_AT = [-63, -52, -74, -40, -82], SWEEP = Array.from({ length: 41 }, (_, i) => 20 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 5);
 const LABELS = [ // text, note, class, rank, least zoom, depth of anchor, band [shallow, deep] in km
-  ['Inner\ncore', 'solid', 'on-light stack', 0, 0, 6371, [5150, 6371]], ['Outer core', 'liquid iron', 'on-light', 0, 0, 3900, [2891, 5150]], ['Lower mantle', '', '', 1, 0, 1800, [660, 2891]],
-  ['Transition zone', '', '', 3, 0, 535, [410, 660]], ['Upper mantle', '', '', 2, 0, 215, [35, 410]],
-  ['5,150\u00a0km', '', 'tick on-light', 6, 0, 5150, [2891, 5150]], ['2,891\u00a0km', '', 'tick', 5, 0, 2891, [660, 2891]], ['660\u00a0km', '', 'tick', 4, 0, 660, [410, 660]],
+  ['5,150\u00a0km', '', 'tick', 6, 0, 5150, [2891, 5150]], ['2,891\u00a0km', '', 'tick', 5, 0, 2891, [660, 2891]], ['660\u00a0km', '', 'tick', 4, 0, 660, [410, 660]],
   ['410\u00a0km', '', 'tick', 7, 0, 410, [35, 410]]];
+const SVGN = (tag, attrs = {}) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.setAttribute('hidden', ''); return e; };
 const labels = LABELS.map(([text, note, cls, rank, zmin, km, band]) => {
   const e = el('div', 'lab ' + cls, text); if (note) e.append(el('small', '', note));
   if (HIC) { e.setAttribute('drawable', ''); canvas.appendChild(e); } else document.body.appendChild(e);
-  return { el: e, km, band, tick: cls.startsWith('tick'), core: km >= 6371, rank, zmin, at: null, tex: null, tw: 0, th: 0, shown: true };
+  const svg = [SVGN('line', { class: 'casing' }), SVGN('line', { class: 'lead' }), SVGN('circle', { class: 'lead', r: 2 })]; $('marks').prepend(...svg);
+  return { el: e, km, band, svg, tick: cls.startsWith('tick'), core: km >= 6371, rank, zmin, at: null, tex: null, tw: 0, th: 0, shown: true };
 }).sort((a, b) => a.rank - b.rank);
 // Where on the section plane (z = 0) a screen point lies, as a distance from the centre in world units.
 function sectionRadius(x, y) { const { ro, rd } = scene.ray(x, y), t = -ro[2] / rd[2]; return Math.hypot(ro[0] + rd[0] * t, ro[1] + rd[1] * t); }
+// A figure's size in either dress (on the face, or outside on a leader), measured once per layout. A hidden element has
+// no size, so it is shown for the measurement: a figure that waited to be shown before it had a size never came back.
+function labSize(l, out) {
+  const key = out ? 'so' : 'si'; if (l[key]) return l[key];
+  const e = l.el, was = e.hidden, cls = e.classList.contains('out'); e.hidden = false; e.classList.toggle('out', out);
+  const size = [e.offsetWidth, e.offsetHeight]; e.classList.toggle('out', cls); e.hidden = was; if (size[0] > 0) l[key] = size; return size;
+}
 function labelRect(l, deg) {
   // Zoomed in, the bearings close up toward the section target so the labels stay beside the selected hypocentre.
   const k = Math.pow(2, -view.zoom.x), a = SECTION_ANGLE + ((+deg || 0) * RAD - SECTION_ANGLE) * k, snap = v => Math.round(v * view.dpr) / view.dpr;
-  const w = l.w = l.el.offsetWidth || l.w || 0, h = l.h = l.el.offsetHeight || l.h || 0;
+  const [w, h] = labSize(l, false);
   if (l.core) { const c = scene.project([0.012, 0, 0]); return { x: snap(c.x), y: snap(c.y - h / 2), w, h }; }
   if (deg === 'col') {
     // Last resort on a small globe: the name sits in a column just right of the fold, below the centre, in the middle of its band.
@@ -245,6 +263,8 @@ function labelRect(l, deg) {
 function inBand(l, r) {
   const m = 2 * Math.hypot(...scene.cam.eye) * scene.cam.px / view.dpr, lo = scene.radius(l.band[1]) + (l.band[1] >= 6371 ? -1 : m), hi = scene.radius(l.band[0]) - m;
   if (!l.tick) for (const [x, y] of [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]]) { const rr = sectionRadius(x, y); if (rr < lo || rr > hi) return false; }
+  // A figure on the face: its text lies wholly between its own line and the next one out.
+  if (l.tick) for (const [x, y] of [[r.x + 14, r.y + 2], [r.x + r.w, r.y + 2], [r.x + 14, r.y + r.h - 2], [r.x + r.w, r.y + r.h - 2]]) { const rr = sectionRadius(x, y); if (rr < lo - 2 * m || rr > hi) return false; }
   // Every label stays on the lit face, to the right of the fold between the two cut faces.
   return r.x >= scene.project([0, 0, 0]).x + 2;
 }
@@ -297,35 +317,29 @@ function fieldFor(i) {
 }
 const PATHS = ' Paths bend as in a standard model of the Earth (PREM).';
 let wave = null; // { i, t, run, said, field, end }
-const waveBtn = $('waveBtn'), waveNote = $('waveNote');
+const waveBtn = $('waveBtn'), waveNote = $('waveNote'), waveSay = $('waveSay'), waveTrack = $('waveTrack'), wavePause = $('wavePause');
+let sayRect = null;
 const fmtClock = t => { const m = Math.floor(t / 60), sec = Math.floor(t % 60 / 10) * 10; return `${m} min ${String(sec).padStart(2, '0')} s`; };
 function waveText() {
   if (!wave) return;
   if (!wave.field && (wave.field = fieldFor(wave.i))) { wave.end = wave.field.end; wave.t = Math.min(wave.want, wave.end); }
-  const clock = wave.field ? `${fmtClock(wave.t)} of ${fmtClock(wave.end)}` : ''; if (clock !== wave.clock) { wave.clock = clock; waveNote.querySelector('.wave-clock').textContent = clock; waveNote.style.setProperty('--at', wave.field ? (wave.t / wave.end * 100).toFixed(2) + '%' : '0%'); }
-  const say = !wave.field ? 'Working out the paths through the Earth\u2026' : (wave.t >= wave.end ? 'No S waves reach the ground past the dashed line: they cannot cross the liquid outer core.' : wave.t > wave.field.coreAt ? 'S waves stop at the liquid outer core. P waves bend into it and go on.' : wave.run ? `Replayed ${WAVE.rate}\u00d7 faster. P waves lead; S waves follow more slowly.` : 'W shows the next 4 minutes.') + PATHS;
-  if (say !== wave.said) { wave.said = say; waveNote.querySelector('.wave-say').textContent = say; }
+  const clock = wave.field ? `${fmtClock(wave.t)} of ${fmtClock(wave.end)}` : ''; if (clock !== wave.clock) { wave.clock = clock; document.querySelector('.wave-clock').textContent = clock; if (!waveTrack.matches(':active')) waveTrack.value = wave.field ? Math.round(wave.t / wave.end * 1000) : 0; waveTrack.setAttribute('aria-valuetext', clock); }
+  const say = !wave.field ? 'Working out the paths through the Earth\u2026' : (wave.t >= wave.end ? 'No S waves reach the ground past the dashed line: they cannot cross the liquid outer core.' : wave.t > wave.field.coreAt ? 'S waves stop at the liquid outer core. P waves bend into it and go on.' : wave.run || !reducedMotion.matches ? `Replayed ${WAVE.rate}\u00d7 faster. P waves lead; S waves follow more slowly.` : 'W shows the next 4 minutes.') + PATHS;
+  if (say !== wave.said) { wave.said = say; waveSay.querySelector('.wave-text').textContent = say; }
 }
 function showWave(i, t = 0, run = false) {
   wave = i == null || i < 0 ? null : { i, t: 0, want: t, end: Infinity, field: null, run, hold: WAVE.hold, said: '', clock: null };
   document.documentElement.classList.toggle('waving', !!wave); // the scale note shortens to its heading to make room for the caption
-  dockWave();
   const held = document.activeElement === waveBtn || document.activeElement === $('waveStop'); // keep the keyboard where it was
-  waveNote.hidden = !wave; waveBtn.hidden = !!wave || cursor < 0; waveBtn.setAttribute('aria-pressed', String(!!wave));
-  $('waveStop').firstChild.textContent = wave && !wave.run ? 'Next' : 'Stop';
+  waveNote.hidden = waveSay.hidden = !wave; waveBtn.hidden = !!wave || cursor < 0; wavePause.hidden = reducedMotion.matches; wavePause.textContent = wave && !wave.run ? 'Play' : 'Pause';
+  // The caption stands in the bottom corner of the picture, clear of the band and the controls. On a phone, where the
+  // picture has no room to spare, it takes the place of the depth scale for as long as the replay lasts, with the clock.
+  const small = narrow.matches; (small ? $('dockScale') : document.body).append(waveSay); if (small) waveSay.prepend(waveNote.querySelector('.wave-clock') || waveSay.querySelector('.wave-clock'), waveNote.querySelector('.wave-key') || waveSay.querySelector('.wave-key')); else waveNote.prepend(document.querySelector('.wave-key'), document.querySelector('.wave-clock'));
+  if (wave && !small) { const P = view.layout.pic; waveSay.style.cssText = `left:${P.x + 16}px;bottom:${view.h - P.y - P.h + 10}px;`; const b = waveSay.getBoundingClientRect(); sayRect = { x: b.left, y: b.top - 30, w: 300, h: b.height + 30 }; } else { waveSay.style.cssText = ''; sayRect = null; }
+  $('waveStop').firstChild.textContent = wave && !wave.run && reducedMotion.matches ? 'Next' : 'Stop';
   if (held) (wave ? $('waveStop') : waveBtn).focus({ preventScroll: true });
   waveText(); invalidate();
 }
-// On a narrow screen the caption sits over the footer's hint and credits, not over the globe, so it hides no wave.
-const narrow = matchMedia('(max-width: 760px)');
-function dockWave() {
-  const hint = document.querySelector('.hint-touch'), foot = document.querySelector('.desk-foot'), on = !!wave && narrow.matches;
-  hint.style.visibility = foot.querySelector('.credit').style.visibility = on ? 'hidden' : '';
-  if (!on) { waveNote.style.cssText = ''; return; }
-  const a = hint.getBoundingClientRect(), b = foot.getBoundingClientRect();
-  waveNote.style.cssText = `inset: ${Math.round(a.top - 2)}px auto auto ${Math.round(a.left)}px; inline-size: ${Math.round(a.width)}px; block-size: ${Math.round(b.bottom - a.top - 6)}px;`;
-}
-narrow.addEventListener('change', dockWave); addEventListener('resize', dockWave);
 function toggleWave() {
   if (wave && !reducedMotion.matches) return showWave(null);
   if (wave) { if (wave.t >= wave.end) return showWave(null); wave.t = Math.min(wave.end, wave.t + WAVE.stride); waveText(); return invalidate(); } // the next still; the last one is the ending
@@ -334,6 +348,9 @@ function toggleWave() {
   showWave(cursor, still ? WAVE.stride : 0, !still);
 }
 waveBtn.addEventListener('click', toggleWave); $('waveStop').addEventListener('click', toggleWave);
+// Pause holds the fronts where they are; the track moves them to any moment, by pointer or by the arrow keys.
+wavePause.addEventListener('click', () => { if (!wave) return; wave.run = !wave.run; if (wave.run && wave.t >= wave.end) wave.t = 0; wave.hold = WAVE.hold; wavePause.textContent = wave.run ? 'Pause' : 'Play'; waveText(); invalidate(); });
+waveTrack.addEventListener('input', () => { if (!wave || !wave.field) return; wave.run = false; wave.t = waveTrack.value / 1000 * wave.end; wavePause.textContent = 'Play'; waveText(); invalidate(); });
 
 function step(now) {
   const dt = Math.min(0.1, lastT && now - lastT < 400 ? (now - lastT) / 1000 : 0.016); lastT = now; let moving = false;
@@ -343,6 +360,7 @@ function step(now) {
     if (qangle(view.q, view.qTarget) < 2e-4) { view.q = view.qTarget; view.qTarget = null; } else moving = true;
   }
   if (!view.zoom.settled) { view.zoom.step(dt); moving = true; }
+  if (!sheet.settled) { sheet.step(dt); moving = true; } { const L = view.layout.desk, y = Math.round(L.y0 + sheet.x); if (y !== L.y) { L.y = y; if (!HIC) desk.style.top = y + 'px'; } }
   for (const p of pinned.values()) if (!p.t.settled) { p.t.step(dt); moving = true; }
   const z = view.zoom.x, s = Math.min(1, Math.max(0, z / 1.6)), k = s * s * (3 - 2 * s) * 0.93;
   // Zooming closes in on the selected hypocentre itself, so the focus sits at its depth along the section target.
@@ -368,30 +386,99 @@ function zoomView(k) {
 // clear of both faces, where any mark would be read against the wrong layer.
 function onFace(i) { if (!view.cut) return true; const w = scene.worldOf(store.lon[i], store.lat[i], store.depth[i]); return !(w[0] > OFF_FACE && w[2] > OFF_FACE); }
 function cardRect(p) {
-  const a = scene.project(scene.worldOf(store.lon[p.i], store.lat[p.i], store.depth[p.i]));
-  const t = p.t.x, snap = v => Math.round(v * view.dpr) / view.dpr;
-  // Where the card sits: beside its hypocentre on the side away from the core, never over the core or the table while
-  // another place is free. If neither side is free it goes above or below, with its pointer still on the hypocentre.
-  const c = scene.project([0, 0, 0]), eye = scene.cam.eye, coreR = scene.radius(2891) / (Math.hypot(eye[0], eye[1], eye[2]) * scene.cam.px) / view.dpr + 6, L = view.layout.desk;
-  // Above or below, the pointer is as long as it takes for the card to stand clear of the core.
-  const note = wave ? waveNote.getBoundingClientRect() : null;
-  const vertical = p.side === 'above' || p.side === 'below', body = vertical ? p.h - (p.pl || 27) : p.h - 7;
-  const rectFor = side => { if (side === 'right') return { x: a.x, y: a.y - p.h / 2, h: p.h }; if (side === 'left') return { x: a.x - p.w, y: a.y - p.h / 2, h: p.h };
-    const x = Math.min(Math.max(a.x - p.w / 2, 8), view.w - 8 - p.w), over = x < c.x + coreR && x + p.w > c.x - coreR;
-    const pl = Math.round(Math.max(27, over ? (side === 'above' ? a.y - (c.y - coreR) : c.y + coreR - a.y) : 0));
-    return { x, y: side === 'above' ? a.y - body - pl : a.y, h: body + pl, pl }; };
-  const fits = side => { const r = rectFor(side); if (r.x < 8 || r.y < 8 || r.x + p.w > view.w - 8 || r.y + r.h > view.h - 8) return false;
-    if (r.x < L.x + L.w && r.x + p.w > L.x && r.y < L.y + L.h && r.y + r.h > L.y) return false;
-    if (note && r.x < note.right + 6 && r.x + p.w > note.left - 6 && r.y < note.bottom + 6 && r.y + r.h > note.top - 6) return false; // the wave caption
-    if (r.pl) return r.pl < 140; // a pointer longer than this is no longer a pointer
-    const nx = Math.min(Math.max(c.x, r.x + 10), r.x + p.w - 10), ny = Math.min(Math.max(c.y, r.y + 8), r.y + r.h - 8); return Math.hypot(nx - c.x, ny - c.y) > coreR; };
-  const h1 = a.x >= c.x ? 'right' : 'left', h2 = h1 === 'right' ? 'left' : 'right', v1 = a.y < c.y ? 'above' : 'below', v2 = v1 === 'above' ? 'below' : 'above';
-  const side = p.side && fits(p.side) ? p.side : [h1, v1, v2, h2].find(fits) || p.side || h1;
-  if (side !== p.side) { p.side = side; for (const k of ['flip', 'above', 'below']) p.el.classList.toggle(k, k === (side === 'left' ? 'flip' : side)); }
-  const at = rectFor(side), tx = at.x, ty = at.y;
-  if (at.pl) { const px = Math.round(a.x - at.x); if (px !== p.px) { p.px = px; p.el.style.setProperty('--px', px + 'px'); } if (at.pl !== p.pl) { p.pl = at.pl; p.el.style.setProperty('--pl', at.pl + 'px'); } }
-  return { x: snap(p.from.x + (tx - p.from.x) * t), y: snap(p.from.y + (ty - p.from.y) * t), w: p.w, h: p.h, dist: a.dist, t, side };
+  // The card's place is the left part of the band under the Earth. It flies there from its place in the list.
+  const t = p.t.x, snap = v => Math.round(v * view.dpr) / view.dpr, to = view.layout.slot;
+  return { x: snap(p.from.x + (to.x - p.from.x) * t), y: snap(p.from.y + (to.y - p.from.y) * t), w: p.w, h: p.h, t };
 }
+// ---------- the dock: where the earthquake at depth is, in words, on the scale and on the Earth ----------
+const SVG = (tag, attrs = {}, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+const LAYERS = [['Upper mantle', 0, 410, 'oklch(0.33 0.08 350)'], ['Transition zone', 410, 660, 'oklch(0.40 0.12 20)'], ['Lower mantle', 660, 2891, 'oklch(0.48 0.14 35)'], ['Outer core', 2891, 5150, 'oklch(0.76 0.16 65)'], ['Inner core', 5150, 6371, 'oklch(0.93 0.05 95)']];
+const layerOf = km => km < 35 ? 'Crust' : LAYERS.find(l => km < l[2])[0];
+const fmtKm = km => Math.round(km).toLocaleString('en-GB') + NBSP + 'km';
+const wayIn = km => { const p = km / EARTH_KM * 100; return (p < 0.05 ? 'less than 0.1' : p < 1 ? p.toFixed(1) : String(Math.round(p))) + '% of the way to the centre'; };
+const scale = (() => { const root = $('scale');
+  const head = SVG('text', { class: 'head', x: 14, y: 17 }, 'DEPTH BELOW THE SURFACE'), note = SVG('text', { class: 'note', y: 94 }), bracket = SVG('path');
+  const layers = LAYERS.map(([name, a, b, fill]) => ({ a, b, rect: SVG('rect', { y: 44, height: 14, fill }), text: SVG('text', { y: 36 }, name), lead: SVG('line'), w: 0 }));
+  const figs = [0, 410, 660, 2891, 5150, 6371].map(km => ({ km, text: SVG('text', { class: 'fig', y: 75 }, fmtKm(km)), lead: SVG('line'), w: 0 }));
+  const ev = { km: 0, text: SVG('text', { class: 'ev', y: 75 }), lead: SVG('line', { class: 'ev' }), tick: SVG('line', { class: 'ev', y1: 40, y2: 62 }), w: 0, ev: true };
+  root.append(head, ...layers.flatMap(l => [l.rect, l.lead, l.text]), ...figs.flatMap(f => [f.lead, f.text]), bracket, note, ev.tick, ev.lead, ev.text);
+  return { root, head, note, bracket, layers, figs, ev }; })();
+// Labels keep the order of the things they name, are centred on them where there is room and stand aside where there is not.
+function spread(items, lo, hi, gap) {
+  let edge = lo; for (const it of items) { it.l = Math.max(edge, Math.min(hi - it.w, it.x - it.w / 2)); edge = it.l + it.w + gap; }
+  edge = hi; for (let k = items.length - 1; k >= 0; k--) { const it = items[k]; if (it.l + it.w > edge) it.l = edge - it.w; edge = it.l - gap; }
+}
+let scaleSig = '', dockSig = '';
+function drawScale(i) {
+  const W0 = view.layout.scaleW; if (!W0) return;
+  const sig = W0 + '|' + view.stretch.x.toFixed(4) + '|' + i; if (sig === scaleSig) return; scaleSig = sig;
+  const small = narrow.matches, pad = small ? 9 : 14, W = W0 - pad * 2, x = km => pad + W * (1 - scene.radius(km)), wide = t => t.w || (t.w = t.text.getComputedTextLength() || t.text.textContent.length * 6.6);
+  for (const l of scale.layers) { const a = x(l.a), b = x(l.b); l.rect.setAttribute('x', a.toFixed(1)); l.rect.setAttribute('width', Math.max(0.5, b - a - 1).toFixed(1)); l.x = (a + b) / 2; wide(l); }
+  if (small) { const A = scale.layers.filter((_, k) => k % 2 === 0), B = scale.layers.filter((_, k) => k % 2); spread(A, pad, pad + W, 10); spread(B, pad, pad + W, 10); } else spread(scale.layers, pad, pad + W, 12);
+  scale.layers.forEach((l, k) => { l.ty = small && k % 2 === 0 ? 24 : 36; l.text.setAttribute('y', l.ty); }); scale.head.style.display = small ? 'none' : '';
+  for (const l of scale.layers) { l.text.setAttribute('x', l.l.toFixed(1)); const c = Math.min(l.l + l.w - 4, Math.max(l.l + 4, l.x)), off = Math.abs(l.l + l.w / 2 - l.x) > 3;
+    for (const [k, v] of [['x1', c], ['y1', l.ty + 3], ['x2', l.x], ['y2', 44]]) l.lead.setAttribute(k, (+v).toFixed(1)); l.lead.style.display = off || l.ty < 30 ? '' : 'none'; }
+  const ev = scale.ev, on = i >= 0; ev.tick.style.display = ev.lead.style.display = ev.text.style.display = on ? '' : 'none';
+  if (on) { const t = fmtKm(store.depth[i]); if (ev.text.textContent !== t) { ev.text.textContent = t; ev.w = 0; } ev.km = store.depth[i]; }
+  const figs = (on ? [...scale.figs, ev] : scale.figs.slice()).sort((a, b) => a.km - b.km);
+  for (const f of figs) { f.x = x(f.km); wide(f); }
+  spread(figs, pad, pad + W, small ? 5 : 7);
+  for (const f of figs) { f.text.setAttribute('x', f.l.toFixed(1)); const c = Math.min(f.l + f.w - 3, Math.max(f.l + 3, f.x));
+    for (const [k, v] of [['x1', f.x], ['y1', f.ev ? 62 : 58], ['x2', c], ['y2', 65]]) f.lead.setAttribute(k, (+v).toFixed(1)); }
+  if (on) { ev.tick.setAttribute('x1', ev.x.toFixed(1)); ev.tick.setAttribute('x2', ev.x.toFixed(1)); }
+  // The stretch is shown on the scale itself: the bracket marks the outer 700 km, and it is three times as wide when stretched.
+  const b0 = x(0), b1 = x(700), stretched = view.stretch.target > 0.5;
+  scale.bracket.setAttribute('d', `M${b0.toFixed(1)} 86v5H${b1.toFixed(1)}v-5`);
+  scale.note.setAttribute('x', (b1 + 8).toFixed(1)); const say = stretched ? 'Outer 700\u00a0km drawn 3\u00d7 thicker' : 'Outer 700\u00a0km at its true thickness'; if (scale.note.textContent !== say) scale.note.textContent = say;
+}
+// The marks on the Earth for the docked earthquake: a ring at the hypocentre, a plumb line up to the ground, and its depth.
+const marks = { plumb: $('plumb'), ground: $('ground'), ring: $('ring'), lab: $('depthLab'), rect: null, seen: true };
+function drawMarks(i, settled) {
+  const P = view.layout.pic, hide = (...e) => { for (const x of e) x.setAttribute('hidden', ''); };
+  marks.rect = null; marks.seen = true;
+  if (i < 0) { hide(marks.plumb, marks.ground, marks.ring); marks.lab.hidden = true; return; }
+  const km = store.depth[i], w = scene.worldOf(store.lon[i], store.lat[i], km), g = scene.worldOf(store.lon[i], store.lat[i], 0), a = scene.project(w), b = scene.project(g);
+  const inPic = p => p.x > P.x && p.x < P.x + P.w && p.y > P.y && p.y < P.y + P.h;
+  marks.seen = onFace(i) && !occluded(scene.cam.eye, w, view.cut);
+  if (!(marks.seen && settled && inPic(a))) { hide(marks.plumb, marks.ground, marks.ring); marks.lab.hidden = true; return; }
+  const len = Math.hypot(b.x - a.x, b.y - a.y), R = Math.min(narrow.matches ? 7 : 9, Math.max(3.5, len / 2)), line = len >= R + 7, ux = line ? (b.x - a.x) / len : 0.7, uy = line ? (b.y - a.y) / len : -0.7;
+  marks.ring.removeAttribute('hidden'); marks.ring.setAttribute('r', R); marks.ring.setAttribute('cx', (a.x - P.x).toFixed(1)); marks.ring.setAttribute('cy', (a.y - P.y).toFixed(1));
+  if (line) { for (const [k, v] of [['x1', a.x + ux * R - P.x], ['y1', a.y + uy * R - P.y], ['x2', b.x - ux * 3 - P.x], ['y2', b.y - uy * 3 - P.y]]) marks.plumb.setAttribute(k, v.toFixed(1));
+    marks.ground.setAttribute('cx', (b.x - P.x).toFixed(1)); marks.ground.setAttribute('cy', (b.y - P.y).toFixed(1)); marks.plumb.removeAttribute('hidden'); marks.ground.removeAttribute('hidden'); } else hide(marks.plumb, marks.ground);
+  // The depth is written level at the head of the line, outside the Earth; where that is off the picture, beside the mark.
+  const t = fmtKm(km); if (marks.lab.textContent !== t) { marks.lab.textContent = t; marks.w = 0; } marks.lab.hidden = false;
+  const lw = marks.w || (marks.w = marks.lab.offsetWidth), lh = 19, at = (p, dx, dy, d) => ({ x: Math.round(p.x + dx * d - (dx < -0.3 ? lw : dx > 0.3 ? 0 : lw / 2)), y: Math.round(p.y + dy * d - (dy < -0.5 ? lh : dy > 0.5 ? 0 : lh / 2)), w: lw, h: lh });
+  const inside = r => r.x > P.x + 4 && r.y > P.y + 4 && r.x + r.w < P.x + P.w - 4 && r.y + r.h < P.y + P.h - 4;
+  const sx = ux >= 0 ? -1 : 1, r = (line ? [at(b, ux, uy, 9), at(b, 0, -1, 8), at(b, 0, 1, 8)] : []).concat([at(a, sx, 0, R + 6), at(a, 0, uy > 0 ? -1 : 1, R + 5), at(a, -sx, 0, R + 6)]).find(inside);
+  if (!r) { marks.lab.hidden = true; return; }
+  marks.rect = r; marks.lab.style.transform = `translate(${r.x}px, ${r.y}px)`;
+}
+function syncDock(i) {
+  drawScale(i);
+  const sig = i + '|' + (i >= 0 ? marks.seen + '|' + onFace(i) : '');
+  if (sig === dockSig) return; dockSig = sig;
+  $('dockEmpty').hidden = i >= 0; const where = $('dockWhere'); where.hidden = i < 0; if (i < 0) return;
+  const km = store.depth[i];
+  where.firstChild.textContent = marks.seen ? `${layerOf(km)} \u00b7 ${wayIn(km)}` : onFace(i) ? 'Inside the rock from this side' : 'In the part cut away';
+  $('turnBtn').hidden = marks.seen;
+}
+// On a phone the list is a sheet: it rests under the band and comes up over it. It slides; with reduced motion it steps.
+const sheet = new Spring(0, { stiffness: 260 }); let sheetUp = false;
+function setSheet(up) {
+  up = up && narrow.matches; if (up === sheetUp) return; sheetUp = up;
+  const y0 = view.layout.desk.y; document.documentElement.classList.toggle('sheet-up', up);
+  const b = $('sheetBtn'); b.setAttribute('aria-expanded', String(up)); b.lastChild.textContent = up ? 'Back to the Earth' : 'Show the whole list';
+  measure(); sheet.set(y0 - view.layout.desk.y0); sheet.target = 0; if (reducedMotion.matches) sheet.set(0); invalidate();
+}
+{ const b = $('sheetBtn'); let y = null;
+  b.addEventListener('pointerdown', e => { y = e.clientY; }); b.addEventListener('pointerup', e => { if (y != null && Math.abs(e.clientY - y) > 24) { setSheet(e.clientY < y); b.dataset.swiped = '1'; } y = null; });
+  b.addEventListener('click', () => { if (b.dataset.swiped) { delete b.dataset.swiped; return; } setSheet(!sheetUp); });
+  narrow.addEventListener('change', () => setSheet(false)); }
+function turnTo(i) { if (i < 0) return; view.qTarget = targetFor(i); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; } invalidate(); }
+$('turnBtn').addEventListener('click', () => turnTo(dockI()));
+$('backBtn').addEventListener('click', () => { const i = dockI(); if (i >= 0) { recall(i); rows[i].focus({ preventScroll: true }); } });
+function resetView() { view.zoom.target = 0; view.qTarget = HOME_Q(); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; view.zoom.set(0); } invalidate(); }
+$('viewBtn').addEventListener('click', resetView);
 
 function uploadElement(target, e) {
   const gl = scene.gl, size = canvas.getElementImageDefaultSize(e), w = Math.max(1, Math.ceil(size.width)), h = Math.max(1, Math.ceil(size.height));
@@ -520,6 +607,7 @@ function paint(changed) {
   const camMoving = sig !== lastSig || !!view.qTarget || !view.zoom.settled || !!drag; lastSig = sig;
   perf.scale = govern(wasMoving ? lastInterval : 16.7, camMoving); wasMoving = camMoving;
   if (scene.drawWorld(perf.scale, sig, governor.strips || 1)) moving = true;
+  scene.mat(view.layout.pic);
   // A frame drawn below full size is always followed by a full one once the view has been still for a moment.
   clearTimeout(settleTimer);
   if (perf.scale < 1 && !moving) settleTimer = setTimeout(invalidate, 110);
@@ -528,40 +616,62 @@ function paint(changed) {
     scene.drawHtml(deskTarget.tex, L); drawRows(); drawBars(); drawStuck(); drawThumb();
     place(desk, L.x, L.y);
   }
+  const docked = dockI(); let flying = false;
   for (const p of pinned.values()) {
     p.w = p.el.offsetWidth; p.h = p.el.offsetHeight;
-    const r = p.rect = cardRect(p), world = scene.worldOf(store.lon[p.i], store.lat[p.i], store.depth[p.i]);
-    // A card whose hypocentre has left the globe's part of the screen (zoomed past it, or under the table) is put away
-    // until it returns; a card whose hypocentre is behind rock is hidden by that rock.
-    const a = scene.project(world), away = r.t > 0.98 && (a.x < -8 || a.x > view.w + 8 || a.y < -8 || a.y > view.h + 8 || (a.x > L.x && a.x < L.x + L.w && a.y > L.y && a.y < L.y + L.h));
-    p.off = r.t > 0.98 && !onFace(p.i);
-    p.away = away; p.hidden = away || p.off || (r.t > 0.98 && occluded(scene.cam.eye, world, view.cut));
-    if (p.el.classList.contains('dim') !== (p.hidden && !away)) p.el.classList.toggle('dim', p.hidden && !away); // a dimmed card has no leader: there is no mark for it to point at
-    // A dimmed card is not drawn where it would lie under a bright one: only its leader would show, as a stray line.
-    if (p.hidden && !away) for (const o of pinned.values()) if (o !== p && o.rect && o.t.settled && !o.hidden && overlap(r, o.rect, 2)) { p.away = true; break; }
-    const gone = p.away;
+    const r = p.rect = cardRect(p);
+    // Only the docked earthquake's row is on show; the others at depth keep their marks on the Earth and their places in the list.
+    p.off = !onFace(p.i); p.hidden = false; const gone = p.away = p.i !== docked || sheetUp; if (!gone && r.t < 0.98) flying = true;
     if (HIC) {
       const tex = tiles[p.i] && tiles[p.i].tex;
-      if (tex && !gone) scene.drawHtml(tex, r, { alpha: p.hidden ? 0.4 : 1 }); // a card is never cut by the rock: it is whole, and dimmed as a whole while its hypocentre is behind rock
+      if (tex && !gone) scene.drawHtml(tex, r);
       place(p.el, gone ? -4000 : r.x, gone ? -4000 : r.y);
     } else {
-      p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = gone ? '0' : p.hidden ? '0.4' : '1'; p.el.style.pointerEvents = p.hidden ? 'none' : '';
+      p.el.style.transform = `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = gone ? '0' : '1'; p.el.style.pointerEvents = gone ? 'none' : '';
     }
   }
+  drawMarks(docked, !flying); syncDock(docked);
+  { const n = m3v(scene.cam.rot, [0, 1, 0]), deg = Math.round(Math.atan2(n[0] * camRight[0] + n[1] * camRight[1] + n[2] * camRight[2], n[0] * camUp[0] + n[1] * camUp[1] + n[2] * camUp[2]) / RAD); if (deg !== view.north) { view.north = deg; $('northArrow').style.setProperty('--north', deg + 'deg'); } }
   // Labels: in rank order, a label is shown only if it clears every label already placed, every card and the table.
   // A card behind rock still shows faintly through it, so labels keep clear of that one too.
-  const placed = [L]; for (const p of pinned.values()) if (p.rect && !p.away) placed.push(p.rect);
-  for (const l of labels) {
-    const fits = q => q.w > 0 && q.x > 0 && q.y > 0 && q.x + q.w < view.w && q.y + q.h < view.h && inBand(l, q) && !placed.some(o => overlap(q, o));
-    // A label keeps the bearing it has while that still fits, so it does not hop about as the view moves.
-    let r = null; if (view.cut) for (const deg of [l.at, ...(l.tick ? TICK_AT : NAME_AT)]) { if (deg == null) continue; const q = labelRect(l, deg); if (fits(q)) { r = q; l.at = deg; break; } }
-    const show = !!r;
-    if (show) placed.push(r);
-    if (show !== l.shown) { l.shown = show; l.el.hidden = !show; if (show) moving = true; }
-    if (!show) continue;
-    if (HIC) { if (l.tex) scene.drawHtml(l.tex, r, { planeZ: 0.0005 }); place(l.el, r.x, r.y); }
-    else l.el.style.transform = `translate(${r.x}px, ${r.y}px)`;
+  const placed = [L], P = view.layout.pic; if (marks.rect) placed.push(marks.rect); if (wave && sayRect) placed.push(sayRect);
+  // The boundary figures stand outside the Earth, each joined to its own line by a leader along the radius, so no figure
+  // ever lies on a layer. They fan out below the earthquake's own line. Zoomed in past the edge of the Earth, a figure
+  // goes on the face instead, and only where it fits wholly between its line and the next.
+  const C0 = scene.project([0, 0, 0]), eyeD = Math.hypot(...scene.cam.eye), limbPx = 1 / (Math.sqrt(eyeD * eyeD - 1) * scene.cam.px) / view.dpr, snapPx = v => Math.round(v * view.dpr) / view.dpr;
+  const callout = (l, deg) => { const a = deg * RAD, r0 = scene.radius(l.km), B = scene.project([Math.cos(a) * r0, Math.sin(a) * r0, 0]), S = scene.project([Math.cos(a), Math.sin(a), 0]), d = Math.hypot(S.x - C0.x, S.y - C0.y) || 1, ux = (S.x - C0.x) / d, uy = (S.y - C0.y) / d;
+    const [w, h] = labSize(l, true), at = Math.max(d, limbPx) + 12;
+    return { x: snapPx(C0.x + ux * at), y: snapPx(C0.y + uy * at - h / 2), w, h, lead: [B.x, B.y, C0.x + ux * (at - 3), C0.y + uy * (at - 3)] }; };
+  const clear = q => q.w > 0 && q.x > P.x + 3 && q.y > P.y + 3 && q.x + q.w < P.x + P.w - 3 && q.y + q.h < P.y + P.h - 3 && !placed.some(o => overlap(q, o));
+  const byDepth = labels.slice().sort((a, b) => b.km - a.km); let base, fan = 0;
+  if (view.cut) search: for (const f of narrow.matches ? [10, 12, 9] : [12, 10]) for (const b of [-22, -28, -34, -40, -46, -52, -16, -10]) {
+    const q = byDepth.map((l, k) => callout(l, b - k * f)); if (q.every((r, i) => clear(r) && q.every((o, j) => j <= i || !overlap(r, o, 3)))) { base = b; fan = f; break search; } }
+  // Where the fan has no room (a phone), the figures stand in one column beside the Earth, deepest at the top, and their
+  // leaders leave from one radius, so the order down the column is the order along the radius and no leader crosses another.
+  let column = null;
+  if (view.cut && base === undefined) {
+    const ws = byDepth.map(l => labSize(l, true)[0]), h = labSize(byDepth[0], true)[1], x0 = snapPx(P.x + P.w - 5 - Math.max(...ws)), pitch = h + 4;
+    const off = q => [[q.x, q.y], [q.x + q.w, q.y], [q.x, q.y + q.h], [q.x + q.w, q.y + q.h]].every(c => Math.hypot(c[0] - C0.x, c[1] - C0.y) >= limbPx + 5);
+    find: for (const deg of [-34, -40, -28, -46]) for (let y0 = C0.y + 8; y0 + pitch * byDepth.length < P.y + P.h; y0 += 4) {
+      const a = deg * RAD, q = byDepth.map((l, k) => { const r0 = scene.radius(l.km), B = scene.project([Math.cos(a) * r0, Math.sin(a) * r0, 0]), y = snapPx(y0 + k * pitch); return { x: x0, y, w: ws[k], h, lead: [B.x, B.y, x0 - 3, y + h / 2] }; });
+      if (q.every(r => clear(r) && off(r) && r.lead[2] - r.lead[0] > 8)) { column = q; break find; } }
   }
+  byDepth.forEach((l, k) => {
+    let r = null, out = false;
+    if (base !== undefined) { r = callout(l, base - k * fan); out = true; }
+    else if (column) { r = column[k]; out = true; }
+    else if (view.cut) { const fits = q => clear(q) && inBand(l, q); for (const deg of [l.at, ...TICK_AT, ...SWEEP]) { if (deg == null) continue; const q = labelRect(l, deg); if (fits(q)) { r = q; l.at = deg; break; } } }
+    const show = !!r;
+    if (show) placed.push(r); l.rect = r; l.out = out; l.lead = show && out ? r.lead : null;
+    if (out !== l.wasOut) { l.wasOut = out; l.el.classList.toggle('out', out); if (HIC) moving = true; }
+    if (show !== l.shown) { l.shown = show; l.el.hidden = !show; if (show) moving = true; }
+    const [casing, line, dot] = l.svg;
+    if (l.lead) { for (const e of [casing, line]) { e.removeAttribute('hidden'); for (const [n, v] of [['x1', r.lead[0] - P.x], ['y1', r.lead[1] - P.y], ['x2', r.lead[2] - P.x], ['y2', r.lead[3] - P.y]]) e.setAttribute(n, v.toFixed(1)); } dot.removeAttribute('hidden'); dot.setAttribute('cx', (r.lead[0] - P.x).toFixed(1)); dot.setAttribute('cy', (r.lead[1] - P.y).toFixed(1)); }
+    else for (const e of l.svg) e.setAttribute('hidden', '');
+    if (!show) return;
+    if (HIC) { if (l.tex) scene.drawHtml(l.tex, r, out ? {} : { planeZ: 0.0005 }); place(l.el, r.x, r.y); }
+    else l.el.style.transform = `translate(${r.x}px, ${r.y}px)`;
+  });
   dirty = false;
   perf.paintMs = performance.now() - paintStart; if (perf.paintMs > perf.paintMax) perf.paintMax = perf.paintMs;
   if (moving) invalidate();
@@ -575,8 +685,7 @@ const scaleNote = $('scaleNote');
 function showScale() {
   const on = view.stretch.target > 0.5;
   scaleNote.setAttribute('aria-pressed', String(on));
-  scaleNote.querySelector('b').textContent = on ? 'Depth stretched 3\u00d7' : 'True depth scale';
-  scaleNote.querySelector('span').textContent = on ? 'Outer 700\u00a0km drawn 3\u00d7 thicker. That is where earthquakes happen.' : 'The outer 700\u00a0km is a thin rind at this scale.';
+  scaleNote.querySelector('b').textContent = on ? 'on' : 'off';
 }
 function toggleScale() { view.stretch.target = view.stretch.target > 0.5 ? 0 : 1; showScale(); invalidate(); }
 scaleNote.addEventListener('click', toggleScale); showScale();
@@ -599,6 +708,8 @@ addEventListener('keydown', e => {
   else if (e.key === 'c') { view.cut = !view.cut; invalidate(); }
   else if (e.key === 's') toggleScale();
   else if (e.key === 'w') toggleWave();
+  else if (e.key === '0') resetView();
+  else if (e.key === 't') turnTo(dockI());
   else if (e.key === '+' || e.key === '=') { view.zoom.target = Math.min(4.5, view.zoom.target + 0.5); invalidate(); }
   else if (e.key === '-' || e.key === '_') { view.zoom.target = Math.max(0, view.zoom.target - 0.5); invalidate(); }
 });
@@ -736,5 +847,5 @@ async function loadFeed() {
 stateEl.querySelector('button').addEventListener('click', loadFeed);
 addEventListener('online', () => { if (document.documentElement.dataset.state === 'offline') loadFeed(); });
 // A small surface for tests and the capture harness; not used by the page itself.
-window.hypocentre = { onFace, showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || warming || !!(wave && !wave.field) || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+window.hypocentre = { onFace, get docked() { return dockI(); }, marks, showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get sheetUp() { return sheetUp; }, setSheet, get busy() { return dirty || warming || !sheet.settled || !!(wave && !wave.field) || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });

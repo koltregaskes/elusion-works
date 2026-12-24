@@ -22,8 +22,14 @@ check('surface earthquake: P arrives again by 150 degrees, through the core', Nu
 const g = trace(522), ic = Math.floor((CMB - 60) / EARTH_KM * (NR - 1)), io = Math.ceil((ICB + 60) / EARTH_KM * (NR - 1));
 let sInCore = 0; for (let i = io; i <= ic; i++) for (let j = 0; j < ND; j++) if (g.T[1][i * ND + j] !== Infinity) sInCore++;
 check('522 km deep: no S arrival anywhere in the liquid outer core', sInCore === 0, `${sInCore} grid points`);
-let pInCore = 0, all = 0; for (let i = io; i <= ic; i++) for (let j = 0; j < ND; j++) { all++; if (g.T[0][i * ND + j] !== Infinity) pInCore++; }
-check('522 km deep: P reaches most of the outer core (over 85%; the rest is its own shadow)', pInCore / all > 0.85 && pInCore / all < 0.97, `${(pInCore / all * 100).toFixed(1)}%`);
+{ // Inside the core the P field has no holes and no jumps: between neighbours, times differ by no more than the trip between them.
+  const top = Math.ceil(CMB / EARTH_KM * (NR - 1)), cell = EARTH_KM / (NR - 1), T = g.T[0]; let holes = 0, jumps = 0, worst = 0;
+  for (let i = 1; i < top; i++) for (let j = 0; j < ND; j++) { const a = T[i * ND + j]; if (a === Infinity) { holes++; continue; }
+    for (const [di, dj] of [[1, 0], [0, 1]]) { const i2 = i + di, j2 = j + dj; if (i2 >= top || j2 >= ND) continue; const b = T[i2 * ND + j2]; if (b === Infinity) continue;
+      const len = di ? cell : i * cell * Math.PI / (ND - 1), most = len / Math.min(speed(i * cell, 0), speed(i2 * cell, 0)), over = Math.abs(a - b) / most; if (over > worst) worst = over; if (over > 1.08) jumps++; } }
+  check('522 km deep: P reaches every point of the core', holes === 0, `${holes} grid points unreached`);
+  check('522 km deep: P times in the core never jump between neighbouring points', jumps === 0, `${jumps} jumps, worst ${worst.toFixed(2)} of the trip between them`);
+}
 const e5 = shadowEdge(g);
 check('522 km deep: the S shadow begins a little nearer than for a surface earthquake', e5 < edge && e5 > edge - 6, `${e5.toFixed(1)} degrees`);
 check('522 km deep: the S front meets the core before the last S wave reaches the ground', g.coreAt > 200 && g.coreAt < g.end && g.end > 1300 && g.end < 1600, `core ${g.coreAt.toFixed(0)} s, end ${g.end.toFixed(0)} s`);

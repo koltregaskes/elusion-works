@@ -127,7 +127,7 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     await look('two cards');
     await page.keyboard.press('Shift+ArrowLeft'); await look('turned');
     await page.keyboard.press('='); await page.keyboard.press('='); await look('zoomed');
-    check('every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels; no dimmed card under a bright one', faults.length === 0 && (v.w < 600 || first.shown >= 5), `${views.join(', ')}; ${faults.slice(0, 6).join('; ')}`);
+    check('every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels; no dimmed card under a bright one', faults.length === 0 && (v.w < 600 || first.shown >= 4), `${views.join(', ')}; ${faults.slice(0, 6).join('; ')}`);
     await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
   }
 
@@ -233,17 +233,18 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
   check('hit testing at the card finds that element', s.hitIsNode && !s.hitIsOther);
   // The card is pinned to its hypocentre: its leader ends at the projected point (left edge, or right edge when flipped).
   const dx = Math.abs(s.tip.x - s.anchor.x), dy = Math.abs(s.tip.y - s.anchor.y);
-  check("the card's pointer ends at the projected hypocentre (within 1.5 px)", dx <= 1.5 && dy <= 1.5, `${s.side} dx ${dx.toFixed(2)} dy ${dy.toFixed(2)}`);
-  check('the card is whole on screen and does not cover the core', s.inView && s.clearOfCore > 0, `${s.side} in view ${s.inView}, clear of the core by ${s.clearOfCore.toFixed(1)} px`);
+  const ringAt = await page.evaluate(() => { const h = window.hypocentre, m = h.marks, P = h.view.layout.pic; return m.ring.hasAttribute('hidden') ? null : { x: +m.ring.getAttribute('cx') + P.x, y: +m.ring.getAttribute('cy') + P.y }; });
+  check("the earthquake's mark on the Earth is centred on the projected hypocentre (within 1.5 px)", !!ringAt && Math.abs(ringAt.x - s.anchor.x) <= 1.5 && Math.abs(ringAt.y - s.anchor.y) <= 1.5, JSON.stringify(ringAt));
+  check('the card is whole on screen, in the band under the Earth', s.inView && await page.evaluate(k => { const h = window.hypocentre, r = h.pinned.get(k).rect, b = document.querySelector('.dock-band').getBoundingClientRect(); return r.x >= b.left - 1 && r.y >= b.top - 1 && r.x + r.w <= b.right + 1 && r.y + r.h <= b.bottom + 1; }, i));
   // Depth. Computed here, not read from the page: true scale is radius 1 - d / 6371; the stretched scale draws the outer
   // 700 km at three times its thickness and compresses the rest. The page must say which one is on screen.
   const R = 6371, rind = 700 / R, expected = (d, stretched) => { const r = 1 - d / R, sk = stretched ? 3 * rind : rind; return r > 1 - rind ? 1 - (1 - r) / rind * sk : r / (1 - rind) * (1 - sk); };
   const depthState = () => page.evaluate(k => { const h = window.hypocentre, w = h.scene.worldOf(h.store.lon[k], h.store.lat[k], h.store.depth[k]), n = document.getElementById('scaleNote'); return { radius: Math.hypot(...w), depth: h.store.depth[k], label: n.textContent, pressed: n.getAttribute('aria-pressed'), visible: n.getBoundingClientRect().width > 0 }; }, i);
   const st = await depthState();
-  check('stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x', Math.abs(st.radius - expected(st.depth, true)) < 1e-4 && /stretched 3\u00d7/.test(st.label) && st.pressed === 'true' && st.visible, JSON.stringify(st));
+  check('stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x', Math.abs(st.radius - expected(st.depth, true)) < 1e-4 && /Depth stretch:\s*on/.test(st.label) && st.pressed === 'true' && st.visible, JSON.stringify(st));
   await page.evaluate(() => document.body.focus()); await page.keyboard.press('s'); await settle(page);
   const tr = await depthState();
-  check('true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true', Math.abs(tr.radius - (1 - tr.depth / R)) < 1e-4 && tr.radius < 0.95 && /True depth scale/.test(tr.label) && tr.pressed === 'false', JSON.stringify(tr));
+  check('true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true', Math.abs(tr.radius - (1 - tr.depth / R)) < 1e-4 && tr.radius < 0.95 && /Depth stretch:\s*off/.test(tr.label) && tr.pressed === 'false', JSON.stringify(tr));
   await page.keyboard.press('s'); await settle(page);
 
   // What the user sees there really is the card: the pixels at the card differ from the same pixels after recall.
@@ -269,7 +270,7 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
   await page.evaluate(() => { const h = window.hypocentre, q = h.view.q, a = Math.PI / 2; h.view.q = [q[0] * Math.cos(a) + q[2] * Math.sin(a) * 0 - 0, q[1] * Math.cos(a) + q[3] * Math.sin(a), q[2] * Math.cos(a) - 0, q[3] * Math.cos(a) - q[1] * Math.sin(a)]; const n = Math.hypot(...h.view.q); h.view.q = h.view.q.map(x => x / n); h.invalidate(); });
   await settle(page);
   { const d2 = []; for (const top of [0, 463]) { await page.evaluate(t => { document.getElementById('scroller').scrollTop = t; }, top); await settle(page); const r = await countBands(); if (r.bands > r.max) d2.push(`${top}: ${r.bands} bands, at most ${r.max}`); } check('each row is drawn once after a row has been sent to depth', d2.length === 0, d2.join('; ')); }
-  check('with the Earth turned away the card is reported hidden by rock', await page.evaluate(k => window.hypocentre.pinned.get(k).hidden === true, i));
+  check('with the Earth turned away the band reports the earthquake out of sight and offers the way back', await page.evaluate(k => { const h = window.hypocentre; return h.docked === k && h.marks.seen === false && !document.getElementById('turnBtn').hidden; }, i));
 
   // Recall with the keyboard: the same element returns to its place in the table.
   await page.evaluate(() => window.__node.focus()); await page.keyboard.press('Escape'); await settle(page);
@@ -320,7 +321,7 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     const on0 = await page.evaluate(k => ({ on: window.hypocentre.onFace(k), dim: window.hypocentre.pinned.get(k).hidden }), k);
     let turns = 0; for (; turns < 12 && await page.evaluate(k => window.hypocentre.onFace(k), k); turns++) { await page.keyboard.press('Shift+ArrowLeft'); await settle(page); await frames(); }
     await settle(page); await frames(); await settle(page);
-    const st = await page.evaluate(k => { const h = window.hypocentre, p = h.pinned.get(k), a = h.scene.project(h.scene.worldOf(h.store.lon[k], h.store.lat[k], h.store.depth[k])), e = h.scene.project(h.scene.worldOf(h.store.lon[k], h.store.lat[k], 0)); return { on: h.onFace(k), dim: p.hidden, leader: getComputedStyle(p.el, '::after').display, a, e, w: innerWidth, hh: innerHeight }; }, k);
+    const st = await page.evaluate(k => { const h = window.hypocentre, p = h.pinned.get(k), a = h.scene.project(h.scene.worldOf(h.store.lon[k], h.store.lat[k], h.store.depth[k])), e = h.scene.project(h.scene.worldOf(h.store.lon[k], h.store.lat[k], 0)); return { on: h.onFace(k), dim: h.docked === k && !h.marks.seen && h.marks.ring.hasAttribute('hidden'), leader: getComputedStyle(p.el, '::after').display, a, e, w: innerWidth, hh: innerHeight }; }, k);
     const clip = q => ({ x: Math.max(0, Math.round(q.x) - 12), y: Math.max(0, Math.round(q.y) - 12), width: 24, height: 24 }), inView = q => q.x > 14 && q.y > 14 && q.x < st.w - 14 && q.y < st.hh - 14;
     const shots = async () => [inView(st.a) ? await page.screenshot({ clip: clip(st.a) }) : null, inView(st.e) ? await page.screenshot({ clip: clip(st.e) }) : null];
     const withMarks = await shots();
@@ -329,7 +330,7 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     const differs = async (a, b) => a && b ? page.evaluate(async ([x, y]) => { const px = async d => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; }; const p = await px(x), q = await px(y); let n = 0; for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 36) n++; return n; }, [a.toString('base64'), b.toString('base64')]) : 0;
     const dH = await differs(withMarks[0], noMarks[0]), dE = await differs(withMarks[1], noMarks[1]);
     check('an event on the cut face has its mark and a bright card', on0.on && !on0.dim, JSON.stringify(on0));
-    check('turned off the cut face, the event has no dot, ring or leader (pixels equal a picture with no marks) and its card is dimmed', turns > 0 && !st.on && st.dim && st.leader === 'none' && dH <= 4 && dE <= 4, JSON.stringify({ turns, on: st.on, dim: st.dim, leader: st.leader, dH, dE }));
+    check('turned off the cut face, the event has no dot, ring or leader (pixels equal a picture with no marks) and the band says it is out of sight', turns > 0 && !st.on && st.dim && st.leader === 'none' && dH <= 4 && dE <= 4, JSON.stringify({ turns, on: st.on, dim: st.dim, leader: st.leader, dH, dE }));
     await page.evaluate(k => { const h = window.hypocentre; h.recall(k); h.setCursor(k); }, k); await settle(page); await frames(); await settle(page);
   }
   const back = await page.evaluate(async k => {
@@ -354,7 +355,7 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     await page.waitForTimeout(450); m = await mid(1); await page.touchscreen.tap(m.x, m.y); await settle(page); const t2 = await st(1);
     await page.waitForTimeout(450); m = await mid(1); await page.touchscreen.tap(m.x, m.y); await settle(page); const t3 = await st(1);
     check('touch: one tap selects, a second sends the row to its depth, a tap on its card brings it back', t1.sel && !t1.out && t2.out && !t3.out, JSON.stringify({ t1, t2, t3 }));
-    check('touch: the footer says how', await page.evaluate(() => { const e = document.querySelector('.hint-touch'); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0; }));
+    check('touch: the band says how to send a row to depth, and a button on it brings the row back', await page.evaluate(() => /tap it twice/.test(document.getElementById('dockEmpty').textContent) && !!document.getElementById('backBtn')));
     check('narrow screen: the rows fill the list, no dead strip under them', await page.evaluate(() => { const g = document.querySelector('.grid'), s = document.getElementById('scroller'); return g.getBoundingClientRect().bottom - s.getBoundingClientRect().bottom < 8; }));
   }
   { const lg = await page.evaluate(() => { const bar = document.querySelector('.ramp i').getBoundingClientRect(); return [...document.querySelectorAll('.ramp span')].map(e => { const r = e.getBoundingClientRect(), at = +getComputedStyle(e).getPropertyValue('--at'), km = parseFloat(e.textContent); return { km, want: Math.sqrt(km / 700) * 100, at, inside: r.left >= bar.left - 1 && r.right <= bar.right + 1 }; }); });
