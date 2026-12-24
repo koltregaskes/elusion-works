@@ -20,7 +20,7 @@ function sampler() {
   const $ = id => document.getElementById(id);
   const take = () => {
     const h = window.hypocentre, s = { t: Math.round(performance.now() - rec.t0), earth: document.documentElement.dataset.earth || '' };
-    s.desk = box($('desk')); s.deskOp = eo($('desk'));
+    s.desk = box($('desk')); s.deskOp = eo($('desk')); s.dock = eo($('dock')); s.painted = h ? h.painted : 0; s.held = h ? h.rowsHeld : false; s.state = document.documentElement.dataset.state || '';
     s.scale = [...document.querySelectorAll('#dockScale svg text')].map(t => ({ s: t.textContent, o: eo(t), b: box(t), ev: t.classList.contains('ev') })).filter(t => t.o > 0.05 && t.b[2] > 0);
     s.empty = eo($('dockEmpty')); const wh = $('dockWhere'); s.where = { o: wh ? eo(wh.firstElementChild) : 0, s: wh && wh.firstElementChild ? wh.firstElementChild.textContent : '' }; s.back = eo($('backBtn'));
     s.cell = box($('dockCard'));
@@ -64,10 +64,12 @@ for (const run of RUNS) {
     let shown = false, gone = []; for (const s of S) { const on = s.desk && s.deskOp > 0.05 && s.desk[2] > 10; if (on) shown = true; else if (shown) gone.push(s.t); } check('load: once the list panel is shown it never drops out', !gone.length, gone.slice(0, 4).join(', '));
     const early = S.filter(s => !s.earth && s.labs.length); check('load: no figure stands on the Earth before the Earth is there', !early.length, early.length ? `${early[0].t} ms: ${early[0].labs[0].s}` : '');
     const jump = []; for (let k = 1; k < S.length; k++) for (const c of S[k].chips) { const p = S[k - 1].chips.find(x => x.id === c.id); if (p && p.o > 0.05 && c.o > 0.05 && Math.abs(p.b[0] - c.b[0]) + Math.abs(p.b[1] - c.b[1]) > 2) jump.push(`${S[k].t} ms ${c.id} ${Math.round(c.b[0] - p.b[0])},${Math.round(c.b[1] - p.b[1])}`); }
-    check('load: no button under the band moves once it is shown', !jump.length, jump.slice(0, 3).join('; ')); }
+    check('load: no button under the band moves once it is shown', !jump.length, jump.slice(0, 3).join('; '));
+    const lone = S.filter(s => s.dock > 0.05 && !s.painted); check('load: the band does not show before the first whole picture (it arrives with the list, not ahead of it)', !lone.length, lone.length ? `${lone.length} samples, first at ${lone[0].t} ms` : '');
+    if (run.mode === 'canvas') { const bare = S.filter(s => s.rows && s.state === 'ready' && s.rows.holes > 0 && !s.held); check('load: the list is never shown as an empty frame (rows without their pictures) once the feed is in', !bare.length, bare.length ? `${bare.length} samples, first at ${bare[0].t} ms with ${bare[0].rows.holes} of ${bare[0].rows.vis} rows undrawn` : ''); } }
 
   // ---- first focus: the buttons under the band keep their places when a row is chosen ----
-  const deep = await page.evaluate(() => { const h = window.hypocentre; let b = 0; for (let i = 1; i < h.store.count; i++) if (h.store.depth[i] > h.store.depth[b]) b = i; return b; });
+  const deep = await page.evaluate(() => { const h = window.hypocentre; let b = 0; for (let i = 1; i < h.rows.length; i++) if (h.store.depth[i] > h.store.depth[b]) b = i; return b; });
   { const S = sheets.focus = await record(page, 700, () => page.evaluate(i => window.hypocentre.setCursor(i), deep)), first = S[0], moved = [];
     for (const s of S) for (const c of s.chips) { const p = first.chips.find(x => x.id === c.id); if (p.o > 0.05 && c.o > 0.05 && Math.abs(p.b[0] - c.b[0]) > 2) { moved.push(`${c.id} by ${Math.round(c.b[0] - p.b[0])} px at ${s.t} ms`); } }
     check('choosing a row: the buttons already under the band do not move', !moved.length, moved[0] || ''); }
@@ -80,7 +82,7 @@ for (const run of RUNS) {
     const fly = S.filter(s => s.card && s.card.tx < 0.98);
     check('send to depth: the flight is sampled (the card is seen in the air at least four times)', fly.length >= 4, `${fly.length} samples in flight of ${S.length}`);
     const pre = fly.filter(s => s.where.o > 0.05 || s.back > 0.05 || s.scale.some(t => t.ev)); check('send to depth: the line that says where it is, the close button and its figure on the scale never show before the card has landed', !pre.length, pre.length ? `${pre.length} samples, first at ${pre[0].t} ms (card ${pre[0].card.tx}): where ${pre[0].where.o.toFixed(2)}, close ${pre[0].back.toFixed(2)}, figure ${pre[0].scale.some(t => t.ev)}` : '');
-    const bare = fly.filter(s => s.card.tx < 0.6 && s.empty < 0.05); check('send to depth: the band keeps its words until the card is most of the way there', !bare.length, bare.length ? `${bare.length} samples with an empty cell, first at ${bare[0].t} ms (card ${bare[0].card.tx})` : '');
+    const gone = []; for (let k = 1; k < S.length; k++) if (S[k - 1].empty - S[k].empty > 0.7 && S[k].t - S[k - 1].t < 90) gone.push(S[k].t); check('send to depth: the band\'s words fade as the card sets off; they are not cut in one frame', !gone.length, gone.length ? `cut at ${gone[0]} ms` : '');
     // what the eye sees in the cell: never a black hole
     const dark = []; for (const [k, buf] of shots.entries()) { const frac = await page.evaluate(async b64 => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 14) n++; return n / (d.length / 4); }, buf.toString('base64')); if (frac > 0.4) dark.push(`shot ${k}: ${(frac * 100).toFixed(0)}% black`); }
     check('send to depth: the card\'s place in the band is never a black hole', !dark.length, dark.join('; '));
@@ -93,7 +95,7 @@ for (const run of RUNS) {
   // ---- replay start ----
   { const S = sheets.replay = await record(page, 2200, () => page.evaluate(i => window.hypocentre.showWave(i, 0, true), deep)), W = S.filter(s => s.wave);
     const early = W.filter(s => s.wave.t > 3 && s.wave.t < 150); check('replay: the start is sampled', early.length >= 2, `${early.length} samples in the first 150 s of the clock`);
-    const none = W.filter(s => s.wave.t > 12 && s.wave.nP === 0); check('replay: a P front is drawn from the first seconds of the clock, not popped in later', !none.length && early.length >= 2, none.length ? `${none.length} samples without a front, clock ${none[0].wave.t} to ${none.at(-1).wave.t} s` : '');
+    const none = W.filter(s => s.wave.t > 12 && s.wave.t < 600 && s.wave.nP === 0); check('replay: a P front is drawn from the first seconds of the clock, not popped in later', !none.length && early.length >= 2, none.length ? `${none.length} samples without a front, clock ${none[0].wave.t} to ${none.at(-1).wave.t} s` : '');
     const first = W.find(s => s.wave.nP > 0); check('replay: the first front seen is small (it grows from the earthquake)', first && first.wave.far < 0.2, first ? `first seen at clock ${first.wave.t} s, reaching ${first.wave.far} of an Earth radius` : 'none');
     let back = []; for (let k = 1; k < W.length; k++) if (W[k].wave.t > W[k - 1].wave.t && W[k].wave.nP && W[k - 1].wave.nP && W[k].wave.far < W[k - 1].wave.far - 0.02 && W[k].wave.t < 600) back.push(W[k].wave.t); check('replay: the P front only grows over the first ten minutes of the clock', !back.length, back.slice(0, 3).join(', '));
     // truth: every kind of line drawn has its entry in the key, and the caption names only what is on the screen
@@ -114,7 +116,7 @@ for (const run of RUNS) {
     check('reset view: no figure on the Earth jumps more than 60 px between samples while showing', !lj.length, lj.slice(0, 3).join('; ')); }
 
   // ---- put back ----
-  { const S = sheets.back = await record(page, 1600, () => page.evaluate(i => window.hypocentre.recall(i), deep));
+  { const S = sheets.back = await record(page, 1600, () => page.evaluate(i => (window.hypocentre.putBack || window.hypocentre.recall)(i), deep)); // the same call the close button, Escape and a tap on the card make
     const pops = []; for (let k = 1; k < S.length; k++) { const a = S[k - 1], b = S[k]; for (const [n, x, y] of [['mark', a.ring.o, b.ring.o], ['depth figure', a.depthLab.o, b.depthLab.o], ['where', a.where.o, b.where.o]]) if (Math.abs(x - y) > 0.7 && b.t - a.t < 90) pops.push(`${n} ${x.toFixed(2)} to ${y.toFixed(2)} at ${b.t} ms`); }
     check('put back: the mark, its figure and the line go over several frames, not in one', !pops.length, pops.slice(0, 3).join('; '));
     const air = S.filter(s => s.card && s.card.tx > 0.05 && s.card.tx < 0.95); check('put back: the card is seen travelling back to its row', air.length >= 3, `${air.length} samples in the air`);

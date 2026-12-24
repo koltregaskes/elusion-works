@@ -118,7 +118,7 @@ function measure() {
   // The picture: the part of the screen that is the Earth's alone. Nothing of the Earth is drawn outside it.
   { const P = narrow.matches ? { x: 0, y: 0, w: view.w, h: Math.round(Math.min(g.bottom + 4, d.top - 4)) } : { x: Math.round(g.left - 8), y: 0, w: Math.round(view.w - g.left + 8), h: Math.round(g.bottom + 8) };
     view.layout.pic = P; const m = $('marks'); m.style.cssText = `left:${P.x}px;top:${P.y}px;width:${P.w}px;height:${P.h}px`;
-    const c = $('dockCard').getBoundingClientRect(), sc = $('dockScale').getBoundingClientRect(); view.layout.slot = { x: Math.round(c.left), y: Math.round(c.top) }; view.layout.scaleW = Math.round(sc.width); scaleSig = ''; }
+    const c = $('dockCard').getBoundingClientRect(), sc = $('dockScale').getBoundingClientRect(); view.layout.slot = { x: Math.round(c.left), y: Math.round(c.top), w: Math.round(c.width), h: Math.round(parseFloat(getComputedStyle($('dockCard')).gridTemplateRows) || 64) }; { const s = view.layout.slot, e = slotBack.el; e.style.width = s.w + 'px'; e.style.height = s.h + 'px'; if (!HIC) e.style.transform = `translate(${s.x}px, ${s.y}px)`; } view.layout.scaleW = Math.round(sc.width); scaleSig = ''; }
   canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
   const L = view.layout.desk;
   desk.style.width = L.w + 'px'; desk.style.height = L.h + 'px';
@@ -164,7 +164,7 @@ function targetFor(i) {
 function setCursor(i, { focus = true, scroll = true } = {}) {
   if (i < 0 || i >= store.n) return;
   if (cursor >= 0) { rows[cursor].tabIndex = -1; rows[cursor].removeAttribute('aria-selected'); }
-  cursor = i; const r = rows[i]; r.tabIndex = 0; r.setAttribute('aria-selected', 'true'); $('waveBtn').hidden = false; markGaps(); fillStuck();
+  cursor = i; const r = rows[i]; r.tabIndex = 0; r.setAttribute('aria-selected', 'true'); $('waveBtn').disabled = false; markGaps(); fillStuck();
   if (focus) r.focus({ preventScroll: true });
   if (scroll && !pinned.has(i)) {
     const h = r.offsetHeight, top = i * h;
@@ -202,14 +202,22 @@ function pull(i, { animate = true } = {}) {
   const p = { i, el: r, gap, t: new Spring(0, { stiffness: 120, damping: 0.92 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false, born: animate && !reducedMotion.matches ? performance.now() : -1e9, lift: animate && !reducedMotion.matches ? 0 : 1 };
   r.classList.add('is-out');
   if (!HIC) { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
-  p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1); else { wasArriving = true; $('dock').classList.add('arriving'); }
+  p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1); else { wasArriving = true; fromEmpty = !pinned.size; $('dock').classList.add('arriving', 'used'); }
   pinned.set(i, p); markGaps();
   view.qTarget = targetFor(i); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; }
   refreshStates(); invalidate();
 }
+// Put back by the reader: the card on show travels home to its row and the band lets go of it; anything else goes at once.
+function putBack(i) {
+  const p = pinned.get(i); if (!p || p.leaving) return;
+  if (reducedMotion.matches || i !== dockI() || sheetUp || p.t.x < 0.5) return recall(i);
+  if (wave && wave.i === i) showWave(null);
+  p.leaving = true; p.from = rowScreen(i); p.t.target = 0; $('dock').classList.add('leaving'); invalidate();
+}
 function recall(i) {
   if (wave && wave.i === i) showWave(null);
   const p = pinned.get(i); if (!p) return;
+  if (p.leaving) $('dock').classList.remove('leaving');
   p.el.classList.remove('is-out', 'flip', 'dim'); p.el.removeAttribute('style');
   p.el.style.top = `calc(var(--row) * ${i})`; p.el.style.setProperty('--d', css(...depthColour(store.depth[i])));
   if (HIC) { canvas.clearElementGeometry(p.gap); placed.delete(p.gap); if (p.gapTile.tex) scene.gl.deleteTexture(p.gapTile.tex); if (tiles[i]) tiles[i].dirty = true; }
@@ -327,8 +335,9 @@ function waveText() {
   if (!wave) return;
   if (!wave.field && (wave.field = fieldFor(wave.i))) { wave.end = wave.field.end; wave.t = Math.min(wave.want, wave.end); }
   const clock = wave.field ? `${fmtClock(wave.t)} of ${fmtClock(wave.end)}` : ''; if (clock !== wave.clock) { wave.clock = clock; document.querySelector('.wave-clock').textContent = clock; if (!waveTrack.matches(':active')) waveTrack.value = wave.field ? Math.round(wave.t / wave.end * 1000) : 0; waveTrack.setAttribute('aria-valuetext', clock); }
-  const say = !wave.field ? 'Working out the paths through the Earth\u2026' : (wave.t >= wave.end ? 'No direct S wave reaches the hatched ground past the dashed line: S waves cannot cross the liquid outer core.' : wave.t > wave.field.coreAt ? 'S waves stop at the liquid outer core. P waves bend into it and go on, leaving a band of ground they miss.' : wave.run || !reducedMotion.matches ? `Replayed ${WAVE.rate}\u00d7 faster. P waves lead; S waves follow more slowly.` : 'W shows the next 4 minutes.') + PATHS;
+  const say = !wave.field ? 'Working out the paths through the Earth\u2026' : (wave.t >= wave.end ? 'No direct S wave reaches the hatched ground beyond the dashed ring: S waves cannot cross the liquid outer core.' : wave.t > wave.field.coreAt ? 'S waves stop at the liquid outer core, hatched here. P waves bend into it and go on. Dashed: the last S wave to pass the core.' : wave.run || !reducedMotion.matches ? `Replayed ${WAVE.rate}\u00d7 faster. P waves lead; S waves follow more slowly.` : 'W shows the next 4 minutes.') + PATHS;
   if (say !== wave.said) { wave.said = say; waveSay.querySelector('.wave-text').textContent = say; }
+  const late = !!wave.field && wave.t > wave.field.coreAt; if (late !== wave.late) { wave.late = late; for (const e of document.querySelectorAll('.wave-key [data-kind="2"], .wave-key [data-kind="3"]')) e.parentNode.hidden = !late; }
 }
 function showWave(i, t = 0, run = false) {
   const was = wave;
@@ -339,10 +348,10 @@ function showWave(i, t = 0, run = false) {
   else if (!wave && was && was.restretch) { view.stretch.target = 1; showScale(); }
   document.documentElement.classList.toggle('waving', !!wave); // the scale note shortens to its heading to make room for the caption
   const held = document.activeElement === waveBtn || document.activeElement === $('waveStop'); // keep the keyboard where it was
-  waveNote.hidden = waveSay.hidden = !wave; waveBtn.hidden = !!wave || cursor < 0; wavePause.hidden = reducedMotion.matches; wavePause.textContent = wave && (!wave.run || (wave.field && wave.t >= wave.end)) ? 'Play' : 'Pause';
+  waveNote.hidden = waveSay.hidden = !wave; waveBtn.hidden = !!wave; waveBtn.disabled = cursor < 0; wavePause.hidden = reducedMotion.matches; wavePause.textContent = wave && (!wave.run || (wave.field && wave.t >= wave.end)) ? 'Play' : 'Pause';
   // The caption stands in the bottom corner of the picture, clear of the band and the controls. On a phone, where the
   // picture has no room to spare, it takes the place of the depth scale for as long as the replay lasts, with the clock.
-  const small = narrow.matches; (small ? $('dockScale') : document.body).append(waveSay); if (small) waveSay.prepend(waveNote.querySelector('.wave-clock') || waveSay.querySelector('.wave-clock'), waveNote.querySelector('.wave-key') || waveSay.querySelector('.wave-key')); else waveNote.prepend(document.querySelector('.wave-key'), document.querySelector('.wave-clock'));
+  const small = narrow.matches; (small ? $('dockScale') : document.body).append(waveSay); if (small) waveSay.prepend(waveNote.querySelector('.wave-clock') || waveSay.querySelector('.wave-clock'), waveNote.querySelector('.wave-key') || waveSay.querySelector('.wave-key')); else { waveNote.prepend(document.querySelector('.wave-clock')); waveSay.append(document.querySelector('.wave-key')); }
   if (wave && !small) { const P = view.layout.pic; waveSay.style.cssText = `left:${P.x + 16}px;right:${view.w - P.x - P.w + 16}px;bottom:${view.h - P.y - P.h + 6}px;`; const b = waveSay.getBoundingClientRect(); sayRect = { x: b.left, y: b.top - 4, w: b.width, h: b.height + 8 }; } else { waveSay.style.cssText = ''; sayRect = null; }
   $('waveStop').firstChild.textContent = wave && !wave.run && reducedMotion.matches ? 'Next' : 'Stop';
   if (held) (wave ? $('waveStop') : waveBtn).focus({ preventScroll: true });
@@ -360,7 +369,7 @@ waveBtn.addEventListener('click', toggleWave); $('waveStop').addEventListener('c
 wavePause.addEventListener('click', () => { if (!wave) return; if (wave.field && wave.t >= wave.end) { wave.run = true; wave.t = 0; } else wave.run = !wave.run; wavePause.textContent = wave.run ? 'Pause' : 'Play'; waveText(); invalidate(); });
 waveTrack.addEventListener('input', () => { if (!wave || !wave.field) return; wave.run = false; wave.t = waveTrack.value / 1000 * wave.end; wavePause.textContent = 'Play'; waveText(); invalidate(); });
 
-let wasArriving = false;
+let wasArriving = false, fromEmpty = false, rowsHeld = false, heldSince = 0, painted = 0;
 const frameBack = new Spring(0, { stiffness: 90 }), BACK = 0.085;
 const earthIn = { map: false, t0: 0, x: 0, bg: null };
 const turn = { to: null, from: null, t: 0, dur: 1 };
@@ -377,7 +386,8 @@ function step(now) {
   if (!view.zoom.settled) { view.zoom.step(dt); moving = true; }
   if (!sheet.settled) { sheet.step(dt); moving = true; } { const L = view.layout.desk, y = Math.round(L.y0 + sheet.x); if (y !== L.y) { L.y = y; if (!HIC) desk.style.top = y + 'px'; } }
   let arriving = false;
-  for (const p of pinned.values()) if (!p.t.settled) { p.t.step(dt); moving = true; if (p.t.target === 1 && p.t.x < 0.8) arriving = true; }
+  for (const p of pinned.values()) if (!p.t.settled) { p.t.step(dt); moving = true; if (p.t.target === 1 && p.t.x < 0.98) arriving = true; }
+  for (const p of [...pinned.values()]) if (p.leaving && (p.t.settled || p.t.x < 0.02)) recall(p.i); // the card is back at its row
   if (arriving !== wasArriving) { wasArriving = arriving; $('dock').classList.toggle('arriving', arriving); } // the band says where the card is only once the card is nearly there
   if (view.zoom.settled && view.zoom.k !== 220) view.zoom.k = 220;
   const z = view.zoom.x, s = Math.min(1, Math.max(0, z / 1.6)), k = s * s * (3 - 2 * s) * 0.93;
@@ -388,7 +398,7 @@ function step(now) {
   frameBack.target = wave && !narrow.matches ? 1 : 0; if (!frameBack.settled) { frameBack.step(dt); moving = true; }
   if (wave && !wave.field) waveText(); // picks the arrival times up as soon as they are ready
   if (wave && wave.run) { // runs to its ending and rests there, so the last picture (the S shadow) can be read; Stop clears it
-    if (!wave.field) { /* the paths are still being worked out: the clock waits */ } else if (wave.t < wave.end) wave.t = Math.min(wave.end, wave.t + dt * WAVE.rate); else { wave.run = false; wavePause.textContent = 'Play'; }
+    if (!wave.field || !view.stretch.settled) { /* the paths are still being worked out, or the depth scale is still changing: the clock waits */ moving = true; } else if (wave.t < wave.end) wave.t = Math.min(wave.end, wave.t + dt * WAVE.rate); else { wave.run = false; wavePause.textContent = 'Play'; }
     waveText(); moving = true; }
   scene.cam.stretch = view.stretch.x;
   const want = scene.radius(Math.max(0, cursor >= 0 ? store.depth[cursor] : 0));
@@ -426,6 +436,7 @@ const scale = (() => { const root = $('scale');
   const figs = [0, 410, 660, 2891, 5150, 6371].map(km => ({ km, text: SVG('text', { class: 'fig', y: 75 }), lead: SVG('line'), w: 0 })); for (const f of figs) setFig(f.text, fmtKm(f.km));
   const ev = { km: 0, text: SVG('text', { class: 'ev', y: 75 }), lead: SVG('line', { class: 'ev' }), tick: SVG('line', { class: 'ev', y1: 40, y2: 62 }), w: 0, ev: true };
   root.append(head, ...layers.flatMap(l => [l.rect, l.lead, l.text]), ...figs.flatMap(f => [f.lead, f.text]), bracket, note, ev.tick, ev.lead, ev.text);
+  root.style.visibility = 'hidden'; // until it has been laid out once
   return { root, head, note, bracket, layers, figs, ev }; })();
 // Labels keep the order of the things they name, are centred on them where there is room and stand aside where there is not.
 function spread(items, lo, hi, gap) {
@@ -435,7 +446,7 @@ function spread(items, lo, hi, gap) {
 let scaleSig = '', dockSig = '';
 function drawScale(i) {
   const W0 = view.layout.scaleW; if (!W0) return;
-  const sig = W0 + '|' + view.stretch.x.toFixed(4) + '|' + i; if (sig === scaleSig) return; scaleSig = sig;
+  const sig = W0 + '|' + view.stretch.x.toFixed(4) + '|' + i; if (sig === scaleSig) return; scaleSig = sig; if (scale.root.style.visibility) scale.root.style.visibility = '';
   const small = narrow.matches, tight = W0 < 450, slim = W0 < 350, pad = slim ? 6 : small ? 9 : 14, W = W0 - pad * 2, x = km => pad + W * (1 - scene.radius(km)), wide = t => t.w || (t.w = t.text.getComputedTextLength() || t.text.textContent.length * 6.6);
   for (const l of scale.layers) { const a = x(l.a), b = x(l.b); l.rect.setAttribute('x', a.toFixed(1)); l.rect.setAttribute('width', Math.max(0.5, b - a - 1).toFixed(1)); l.x = (a + b) / 2; wide(l); }
   if (tight) { const A = scale.layers.filter((_, k) => k % 2 === 0), B = scale.layers.filter((_, k) => k % 2); spread(A, pad, pad + W, 10); spread(B, pad, pad + W, 10); } else spread(scale.layers, pad, pad + W, 12);
@@ -464,30 +475,37 @@ function drawScale(i) {
 const marks = { plumb: $('plumb'), ground: $('ground'), ring: $('ring'), lab: $('depthLab'), rect: null, seen: true };
 function drawMarks(i, settled) {
   const P = view.layout.pic, hide = (...e) => { for (const x of e) x.setAttribute('hidden', ''); };
-  marks.rect = null; marks.seen = true;
-  if (i < 0) { hide(marks.plumb, marks.ground, marks.ring); marks.lab.hidden = true; return; }
-  const km = store.depth[i], w = scene.worldOf(store.lon[i], store.lat[i], km), g = scene.worldOf(store.lon[i], store.lat[i], 0), a = scene.project(w), b = scene.project(g);
+  const now = performance.now(), dtm = Math.min(64, now - (marks.at || now)); marks.at = now;
   const inPic = p => p.x > P.x && p.x < P.x + P.w && p.y > P.y && p.y < P.y + P.h;
-  marks.seen = onFace(i) && !occluded(scene.cam.eye, w, view.cut);
-  if (!(marks.seen && settled && inPic(a))) { hide(marks.plumb, marks.ground, marks.ring); marks.lab.hidden = true; return; }
+  const at = j => { const km = store.depth[j], w = scene.worldOf(store.lon[j], store.lat[j], km), g = scene.worldOf(store.lon[j], store.lat[j], 0); return { km, w, a: scene.project(w), b: scene.project(g) }; };
+  marks.rect = null; marks.seen = true; let want = false;
+  if (i >= 0) { const m = at(i); marks.seen = onFace(i) && !occluded(scene.cam.eye, m.w, view.cut); want = marks.seen && settled && inPic(m.a); }
+  // The mark comes and goes over a few frames, and for as long as any of it shows it stays on its point. One that is
+  // going keeps its own earthquake until it has gone, so a mark never jumps from one earthquake to another.
+  if (marks.o > 0 && marks.i !== i && marks.i >= 0 && marks.i < rows.length) want = false; else marks.i = i;
+  const j = marks.i; marks.o = reducedMotion.matches ? (want ? 1 : 0) : Math.min(1, Math.max(0, (marks.o || 0) + (want ? dtm : -dtm) / 170));
+  if (!(j >= 0) || marks.o <= 0) { marks.o = 0; hide(marks.plumb, marks.ground, marks.ring); marks.lab.hidden = true; if (want || marks.i !== i) { marks.i = i; invalidate(); } return; }
+  if (marks.o < 1 || marks.i !== i) invalidate();
+  const { km, a, b } = at(j), op = marks.o.toFixed(3); for (const e of [marks.plumb, marks.ground, marks.ring, marks.lab]) if (e.style.opacity !== op) e.style.opacity = op;
   const len = Math.hypot(b.x - a.x, b.y - a.y), R = Math.min(narrow.matches ? 7 : 9, Math.max(3.5, len / 2)), line = len >= R + 7, ux = line ? (b.x - a.x) / len : 0.7, uy = line ? (b.y - a.y) / len : -0.7;
   marks.ring.removeAttribute('hidden'); marks.ring.setAttribute('r', R); marks.ring.setAttribute('cx', (a.x - P.x).toFixed(1)); marks.ring.setAttribute('cy', (a.y - P.y).toFixed(1));
   if (line) { for (const [k, v] of [['x1', a.x + ux * R - P.x], ['y1', a.y + uy * R - P.y], ['x2', b.x - ux * 3 - P.x], ['y2', b.y - uy * 3 - P.y]]) marks.plumb.setAttribute(k, v.toFixed(1));
     marks.ground.setAttribute('cx', (b.x - P.x).toFixed(1)); marks.ground.setAttribute('cy', (b.y - P.y).toFixed(1)); marks.plumb.removeAttribute('hidden'); marks.ground.removeAttribute('hidden'); } else hide(marks.plumb, marks.ground);
   // The depth is written level at the head of the line, outside the Earth; where that is off the picture, beside the mark.
   const t = fmtKm(km); if (marks.lab.textContent !== t) { marks.lab.textContent = t; marks.w = 0; } marks.lab.hidden = false;
-  const lw = marks.w || (marks.w = marks.lab.offsetWidth), lh = 19, at = (p, dx, dy, d) => ({ x: Math.round(p.x + dx * d - (dx < -0.3 ? lw : dx > 0.3 ? 0 : lw / 2)), y: Math.round(p.y + dy * d - (dy < -0.5 ? lh : dy > 0.5 ? 0 : lh / 2)), w: lw, h: lh });
+  const lw = marks.w || (marks.w = marks.lab.offsetWidth), lh = 19, put = (p, dx, dy, d) => ({ x: Math.round(p.x + dx * d - (dx < -0.3 ? lw : dx > 0.3 ? 0 : lw / 2)), y: Math.round(p.y + dy * d - (dy < -0.5 ? lh : dy > 0.5 ? 0 : lh / 2)), w: lw, h: lh });
   const inside = r => r.x > P.x + 4 && r.y > P.y + 4 && r.x + r.w < P.x + P.w - 4 && r.y + r.h < P.y + P.h - 4;
-  const sx = ux >= 0 ? -1 : 1, r = (line ? [at(b, ux, uy, 9), at(b, 0, -1, 8), at(b, 0, 1, 8)] : []).concat([at(a, sx, 0, R + 6), at(a, 0, uy > 0 ? -1 : 1, R + 5), at(a, -sx, 0, R + 6)]).find(inside);
+  const sx = ux >= 0 ? -1 : 1, r = (line ? [put(b, ux, uy, 9), put(b, 0, -1, 8), put(b, 0, 1, 8)] : []).concat([put(a, sx, 0, R + 6), put(a, 0, uy > 0 ? -1 : 1, R + 5), put(a, -sx, 0, R + 6)]).find(inside);
   if (!r) { marks.lab.hidden = true; return; }
   marks.rect = r; marks.lab.style.transform = `translate(${r.x}px, ${r.y}px)`;
 }
 function syncDock(i) {
   drawScale(i);
   const seen = marks.seen || !!view.qTarget; // while the Earth is turning to it, the band does not flicker through "out of sight"
-  const sig = i + '|' + (i >= 0 ? seen + '|' + onFace(i) : '');
+  // While a card is on its way the band does not yet say where it is; coming to an empty band, the band keeps its words until then.
+  const arr = wasArriving, sig = i + '|' + arr + '|' + (i >= 0 ? seen + '|' + onFace(i) : '');
   if (sig === dockSig) return; dockSig = sig;
-  $('dockEmpty').hidden = i >= 0; const where = $('dockWhere'); where.hidden = i < 0; if (i < 0) return;
+  $('dockEmpty').hidden = i >= 0 && !(arr && fromEmpty); const where = $('dockWhere'); where.hidden = i < 0 || arr; if (i < 0) return;
   const km = store.depth[i];
   where.firstChild.textContent = seen ? `${layerOf(km)} \u00b7 ${wayIn(km)}` : onFace(i) ? 'Inside the rock from this side' : 'In the part cut away';
   $('turnBtn').hidden = seen;
@@ -506,8 +524,15 @@ function setSheet(up) {
   narrow.addEventListener('change', () => setSheet(false)); }
 function turnTo(i) { if (i < 0) return; view.qTarget = targetFor(i); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; } invalidate(); }
 $('turnBtn').addEventListener('click', () => turnTo(dockI()));
-$('backBtn').addEventListener('click', () => { const i = dockI(); if (i >= 0) { recall(i); rows[i].focus({ preventScroll: true }); } });
-function resetView() { view.zoom.k = 26; view.zoom.target = 0; view.qTarget = HOME_Q(); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; view.zoom.set(0); } invalidate(); }
+$('backBtn').addEventListener('click', () => { const i = dockI(); if (i >= 0) { putBack(i); rows[i].focus({ preventScroll: true }); } });
+// With an earthquake at depth, the whole Earth is shown north up and turned about its axis until that earthquake lies
+// on the cut face, so what was sent to depth is still in view.
+function homeFor(i) {
+  const e = unit(store.lon[i], store.lat[i]), tilt = qaxis([1, 0, 0], 8 * RAD); let best = null, least = Infinity;
+  for (let a = 0; a < 360; a += 0.02) { const q = qmul(tilt, qaxis([0, 1, 0], a * RAD)), w = m3v(qmat3(q), e); if (w[2] > 0 && w[0] > 0.0015 && w[0] < least) { least = w[0]; best = q; } } // a hair on the open side of the face, so the rock never hides it
+  return best ? qnorm(best) : HOME_Q();
+}
+function resetView() { const d = dockI(); view.zoom.k = 26; view.zoom.target = 0; view.qTarget = d >= 0 && view.cut ? homeFor(d) : HOME_Q(); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; view.zoom.set(0); } invalidate(); }
 $('viewBtn').addEventListener('click', resetView);
 
 function uploadElement(target, e) {
@@ -531,6 +556,9 @@ const bars = HIC ? ['cursor', 'hover'].map(kind => { const e = el('div', 'bar ba
 let hover = -1;
 // The list's scroll thumb in canvas mode: the native scrollbar would repaint the table on every scroll, so it is hidden
 // and this small element is moved instead.
+// The card's place in the band is a window onto the picture. Behind it lies a plain panel, so that while a card is on
+// its way there, or has just left, the window shows the band's own ground and never a hole.
+const slotBack = (() => { const e = el('div', 'slot-back'); e.setAttribute('aria-hidden', 'true'); if (HIC) { e.setAttribute('drawable', ''); canvas.appendChild(e); } else document.body.prepend(e); return { el: e, tex: null, tw: 0, th: 0 }; })();
 const thumb = HIC ? (() => { const e = el('div', 'thumb'); e.setAttribute('aria-hidden', 'true'); e.setAttribute('drawable', ''); canvas.appendChild(e); return { el: e, tex: null, tw: 0, th: 0, h: 0 }; })() : null;
 // The selected event stays in sight. When its row is scrolled out of the list, a copy of its figures is held at the
 // edge it left by; a click or tap on it brings the row back.
@@ -622,13 +650,16 @@ function paint(changed) {
     // something in its frame was edited (seen by the observer below).
     let nested = false; if (set && set.has(desk)) for (const e of set) if (e !== desk && desk.contains(e)) { nested = true; break; }
     const scrolled = scroller.scrollTop !== lastScrollTop; lastScrollTop = scroller.scrollTop;
-    try { // The table is reported as changed whenever a row inside it repaints. It is uploaded again unless that is the known
-    // cause (this page changed a row, or the list scrolled); anything else (a style sheet, a font, a resize) uploads it.
-    if (!deskTarget.tex || !set || deskDirty || (set.has(desk) && !scrolled && !(nested && rowsTouched > 0))) { uploadElement(deskTarget, desk); deskDirty = false; perf.deskUploads++; } if (scrolled) rowsTouched = 3; else if (rowsTouched > 0) rowsTouched--; } catch (err) { /* no snapshot yet; the next paint has one */ }
-    for (const b of [...bars, thumb, stuck]) { try { if (!b.tex || !set || set.has(b.el)) uploadElement(b, b.el); } catch (err) { /* no snapshot yet */ } }
     // Rows: each visible row has its own texture, so scrolling and moving the cursor change geometry only.
     if (set) { for (const e of set) { const k = e.dataset && e.dataset.i; if (k != null && tiles[+k]) tiles[+k].dirty = true; } } else for (const t of tiles) if (t) t.dirty = true;
     for (const k of live) { const t = tiles[k]; if (t.dirty || !t.tex) { try { uploadElement(t, rows[k]); t.dirty = false; perf.rowUploads++; } catch (err) { moving = true; /* no snapshot yet; the next paint has one */ } } }
+    // When the list first arrives, the rows' own pictures take a frame to make. Until they are made the table keeps the
+    // picture it had (the loading rows), so the list is never shown as an empty frame between the two.
+    rowsHeld = !!heldSince && paintStart - heldSince < 900 && [...live].some(k => !tiles[k].tex); if (rowsHeld) { deskDirty = true; moving = true; } else heldSince = 0;
+    try { // The table is reported as changed whenever a row inside it repaints. It is uploaded again unless that is the known
+    // cause (this page changed a row, or the list scrolled); anything else (a style sheet, a font, a resize) uploads it.
+    if (!deskTarget.tex || (!rowsHeld && (!set || deskDirty || (set.has(desk) && !scrolled && !(nested && rowsTouched > 0))))) { uploadElement(deskTarget, desk); deskDirty = false; perf.deskUploads++; } if (scrolled) rowsTouched = 3; else if (rowsTouched > 0) rowsTouched--; } catch (err) { /* no snapshot yet; the next paint has one */ }
+    for (const b of [...bars, thumb, stuck, slotBack]) { try { if (!b.tex || !set || set.has(b.el)) uploadElement(b, b.el); } catch (err) { /* no snapshot yet */ } }
     for (const p of pinned.values()) { try { if (!p.gapTile.tex || !set || set.has(p.gap)) uploadElement(p.gapTile, p.gap); } catch (err) { /* first frame */ } }
     for (const l of labels) { try { if (l.shown && (!l.tex || !set || set.has(l.el))) uploadElement(l, l.el); } catch (err) { /* no snapshot yet */ } }
   }
@@ -645,10 +676,11 @@ function paint(changed) {
   if (perf.scale < 1 && !moving) settleTimer = setTimeout(invalidate, 110);
   const L = view.layout.desk;
   if (HIC && deskTarget.tex) {
-    scene.drawHtml(deskTarget.tex, L); drawRows(); drawBars(); drawStuck(); drawThumb();
+    scene.drawHtml(deskTarget.tex, L); if (!rowsHeld) { drawRows(); drawBars(); drawStuck(); drawThumb(); }
     place(desk, L.x, L.y);
   }
   const docked = dockI(); let flying = false;
+  if (HIC && slotBack.tex) { const s = view.layout.slot; scene.drawHtml(slotBack.tex, { x: s.x, y: s.y, w: s.w, h: s.h }); place(slotBack.el, s.x, s.y); }
   for (const p of pinned.values()) {
     p.w = p.el.offsetWidth; p.h = p.el.offsetHeight;
     const r = p.rect = cardRect(p);
@@ -716,7 +748,7 @@ function paint(changed) {
       scene.veil({ x: x0, y: P.y, w: P.x + P.w - x0, h: y1 - P.y }, 1 - earthIn.x, earthIn.bg); if (earthIn.t0) moving = true; }
     else document.documentElement.dataset.earth = '1';
   }
-  dirty = false;
+  dirty = false; if (!painted++) document.documentElement.dataset.painted = '1'; // the band and the buttons come up with the first whole picture, not before it
   perf.paintMs = performance.now() - paintStart; if (perf.paintMs > perf.paintMax) perf.paintMax = perf.paintMs;
   if (moving) invalidate();
 }
@@ -742,8 +774,8 @@ desk.addEventListener('keydown', e => {
   if (move) { setCursor(Math.min(store.n - 1, Math.max(0, (cursor < 0 ? -1 : cursor) + move))); e.preventDefault(); }
   else if (e.key === 'Home') { setCursor(0); e.preventDefault(); }
   else if (e.key === 'End') { setCursor(store.n - 1); e.preventDefault(); }
-  else if ((e.key === 'Enter' || e.key === ' ') && cursor >= 0) { pinned.has(cursor) ? recall(cursor) : pull(cursor); e.preventDefault(); }
-  else if (e.key === 'Escape') { if (cursor >= 0 && pinned.has(cursor)) recall(cursor); else for (const i of [...pinned.keys()]) recall(i); e.preventDefault(); }
+  else if ((e.key === 'Enter' || e.key === ' ') && cursor >= 0) { pinned.has(cursor) ? putBack(cursor) : pull(cursor); e.preventDefault(); }
+  else if (e.key === 'Escape') { if (cursor >= 0 && pinned.has(cursor)) putBack(cursor); else for (const i of [...pinned.keys()]) putBack(i); e.preventDefault(); }
 });
 addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
@@ -765,7 +797,7 @@ const goTo = i => { if (i >= 0) setCursor(i); };
 const palette = createPalette({
   commands: () => [
     cursor >= 0 && !pinned.has(cursor) && { title: 'Send the selected earthquake to its depth', key: 'Enter', run: () => pull(cursor, { animate: false }) },
-    cursor >= 0 && pinned.has(cursor) && { title: 'Bring the selected earthquake back to the table', key: 'Esc', run: () => recall(cursor) },
+    cursor >= 0 && pinned.has(cursor) && { title: 'Bring the selected earthquake back to the table', key: 'Esc', run: () => putBack(cursor) },
     cursor >= 0 && !wave && { title: 'Follow the waves from the selected earthquake', key: 'W', run: toggleWave },
     wave && { title: 'Stop the waves', key: 'W', run: () => showWave(null) },
     pinned.size > 0 && { title: 'Bring every earthquake back to the table', run: () => { for (const i of [...pinned.keys()]) recall(i); } },
@@ -820,9 +852,9 @@ if (HIC) {
 let lastTouch = 0, heldAtPress = -1; // which row was selected when the finger went down: focus moves the selection before the click arrives
 document.addEventListener('pointerdown', () => { heldAtPress = cursor; }, true);
 document.addEventListener('click', e => { const r = e.target.closest?.('.row'); if (!r || r.dataset.i == null) return; const i = +r.dataset.i;
-  if (e.pointerType === 'touch') { lastTouch = performance.now(); if (i === heldAtPress) { pinned.has(i) ? recall(i) : pull(i); return; } }
+  if (e.pointerType === 'touch') { lastTouch = performance.now(); if (i === heldAtPress) { pinned.has(i) ? putBack(i) : pull(i); return; } }
   setCursor(i, { scroll: false }); });
-document.addEventListener('dblclick', e => { const r = e.target.closest?.('.row'); if (!r || r.dataset.i == null || performance.now() - lastTouch < 700) return; const i = +r.dataset.i; pinned.has(i) ? recall(i) : pull(i); });
+document.addEventListener('dblclick', e => { const r = e.target.closest?.('.row'); if (!r || r.dataset.i == null || performance.now() - lastTouch < 700) return; const i = +r.dataset.i; pinned.has(i) ? putBack(i) : pull(i); });
 rowsEl.addEventListener('focusin', e => { const r = e.target.closest?.('.row'); if (r && +r.dataset.i !== cursor) setCursor(+r.dataset.i, { focus: false }); });
 
 // Turning the globe: the surface follows the pointer; any drag cancels a rotation in flight.
@@ -881,6 +913,7 @@ const stateEl = $('state'), STATES = {
   offline: ['You are offline', 'The list needs a connection the first time. It will load by itself when you are back.', 'Try again'],
 };
 function setState(kind, detail = '') {
+  if (HIC && kind === 'ready' && document.documentElement.dataset.state === 'loading' && deskTarget.tex) heldSince = performance.now();
   document.documentElement.dataset.state = kind;
   stateEl.hidden = !STATES[kind]; $('skeleton').hidden = kind !== 'loading'; scroller.hidden = kind !== 'ready';
   if (STATES[kind]) { const [title, body, action] = STATES[kind];
@@ -904,5 +937,5 @@ async function loadFeed() {
 stateEl.querySelector('button').addEventListener('click', loadFeed);
 addEventListener('online', () => { if (document.documentElement.dataset.state === 'offline') loadFeed(); });
 // A small surface for tests and the capture harness; not used by the page itself.
-window.hypocentre = { onFace, tiles, get docked() { return dockI(); }, marks, showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get sheetUp() { return sheetUp; }, setSheet, get earthIn() { return earthIn.x; }, get busy() { return dirty || warming || (earthIn.map && earthIn.x < 1) || !sheet.settled || !!(wave && !wave.field) || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+window.hypocentre = { onFace, tiles, putBack, get rowsHeld() { return rowsHeld; }, get painted() { return painted; }, get docked() { return dockI(); }, marks, showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get sheetUp() { return sheetUp; }, setSheet, get earthIn() { return earthIn.x; }, get busy() { return dirty || warming || (earthIn.map && earthIn.x < 1) || !sheet.settled || !!(wave && !wave.field) || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });

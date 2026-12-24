@@ -651,7 +651,7 @@ export function createScene(canvas) {
           gl.uniform1i(point.u.uMode, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
           gl.uniform1i(point.u.uMode, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pointCount);
         }
-        if (waveState && rs === 1) { const n = buildWave(); if (n) { common(waveP); gl.uniform1f(waveP.u.uFade, Math.min(1, waveState.t / 45)); gl.bindVertexArray(lineSets[3].vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); } }
+        if (waveState) { const n = buildWave(); if (n) { common(waveP); gl.uniform1f(waveP.u.uFade, Math.min(1, 0.45 + waveState.t / 40)); gl.bindVertexArray(lineSets[3].vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); } }
         gl.bindVertexArray(null); gl.depthMask(true);
       };
       const use = (fbo, w, h, sc) => { rw = w; rh = h; rs = sc; gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, w, h); };
