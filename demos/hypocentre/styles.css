@@ -243,7 +243,7 @@ kbd + kbd { margin-inline-start: 0; }
 .wave-note { inline-size: 300px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 12px; padding: 8px 10px 10px 12px; background: var(--panel-solid); }
 .wave-clock { font: 500 15px/1 var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wave-key { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font: 500 11.5px/1 var(--mono); color: var(--fg-2); }
-.wave-key i { inline-size: 16px; block-size: 3px; border-radius: 2px; } .wave-key i.p { background: oklch(0.98 0.01 90); } .wave-key i.s { background: oklch(0.88 0.13 200); margin-inline-start: 8px; }
+.wave-key i { inline-size: 16px; block-size: 3px; border-radius: 2px; } .wave-key i.p { background: oklch(0.98 0.01 90); } .wave-key i.s { background: oklch(0.89 0.17 128); margin-inline-start: 8px; }
 .wave-say { grid-column: 1 / -1; min-block-size: 34px; font-size: 11.5px; line-height: 1.45; }
 .wave-stop { display: inline-flex; align-items: center; gap: 7px; min-block-size: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--fg); font: 500 12px/1 var(--sans); cursor: pointer; position: relative; transition: background-color 120ms ease-out, transform 120ms ease-out; }
 .wave-stop::before { content: ""; position: absolute; inset: -6px; }

@@ -4,6 +4,7 @@ import { createScene, depthColour, DEPTH_RAMP, CAM_DIR, OFF_FACE as OFF_FACE_S }
 const OFF_FACE = +OFF_FACE_S;
 import { Spring, unit, cross, dot, norm, qmul, qnorm, qaxis, qbasis, slerp, qangle, m3v, qmat3, RAD, EARTH_KM } from './math.js';
 import { occluded } from './solid.js';
+import { tracing } from './rays.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('stage'), desk = $('desk'), rowsEl = $('rows'), scroller = $('scroller'), grid = $('grid');
@@ -283,23 +284,30 @@ let raf = 0;
 // earthquake. The fronts are a sketch of the timing (straight paths, average speeds) and the caption says so; the one
 // thing drawn as it is in the Earth is that S waves stop at the liquid outer core. With reduced motion nothing runs:
 // each press shows the next still, WAVE.stride seconds on.
-const WAVE = { rate: 120, stride: 240, S: 6.2, core: 3480, hold: 3 };
-// The replay ends when the S front on the ground reaches the edge of its shadow: the last thing there is to see.
-const waveEnd = i => { const rs = 1 - store.depth[i] / EARTH_KM, c = WAVE.core / EARTH_KM, a = Math.acos(c / rs) + Math.acos(c); return Math.sqrt(1 + rs * rs - 2 * rs * Math.cos(a)) * EARTH_KM / WAVE.S; };
-const SKETCH = ' A sketch: straight paths, average speeds.';
-let wave = null; // { i, t, run, said }
+const WAVE = { rate: 120, stride: 240, hold: 3 };
+// Arrival times for an earthquake at a given depth (rays.js), worked out a few milliseconds at a time so no frame waits
+// on it, and kept for the depths used most recently. Returns null until they are ready.
+const fields = new Map();
+function fieldFor(i) {
+  const key = Math.round(store.depth[i]); let job = fields.get(key);
+  if (!job) { job = { gen: tracing(key), field: null }; fields.set(key, job); if (fields.size > 6) fields.delete(fields.keys().next().value);
+    const pump = () => { const t0 = performance.now(); for (;;) { const s = job.gen.next(); if (s.done) { job.field = s.value; job.gen = null; invalidate(); return; } if (performance.now() - t0 > 4) break; } setTimeout(pump, 0); };
+    setTimeout(pump, 0); }
+  return job.field;
+}
+const PATHS = ' Paths bend as in a standard model of the Earth (PREM).';
+let wave = null; // { i, t, run, said, field, end }
 const waveBtn = $('waveBtn'), waveNote = $('waveNote');
-const fmtClock = t => { const m = Math.floor(t / 60), sec = Math.floor(t % 60 / 10) * 10; return `+ ${m} min ${String(sec).padStart(2, '0')} s`; };
+const fmtClock = t => { const m = Math.floor(t / 60), sec = Math.floor(t % 60 / 10) * 10; return `${m} min ${String(sec).padStart(2, '0')} s`; };
 function waveText() {
   if (!wave) return;
-  const clock = fmtClock(wave.t); if (clock !== wave.clock) { wave.clock = clock; waveNote.querySelector('.wave-clock').textContent = clock; }
-  // The S front meets the core when it has covered the gap between the hypocentre and the core along the way down.
-  const blocked = wave.t * WAVE.S > EARTH_KM - store.depth[wave.i] - WAVE.core;
-  const say = (wave.t >= wave.end ? 'No S waves past the dashed line: the core is liquid.' : blocked ? 'S waves stop at the liquid core; P goes on.' : wave.run ? `Replayed ${WAVE.rate}\u00d7 faster.` : 'W shows the next 4 minutes.') + SKETCH;
+  if (!wave.field && (wave.field = fieldFor(wave.i))) { wave.end = wave.field.end; wave.t = Math.min(wave.want, wave.end); }
+  const clock = wave.field ? `${fmtClock(wave.t)} of ${fmtClock(wave.end)}` : ''; if (clock !== wave.clock) { wave.clock = clock; waveNote.querySelector('.wave-clock').textContent = clock; waveNote.style.setProperty('--at', wave.field ? (wave.t / wave.end * 100).toFixed(2) + '%' : '0%'); }
+  const say = !wave.field ? 'Working out the paths through the Earth\u2026' : (wave.t >= wave.end ? 'No S waves reach the ground past the dashed line: they cannot cross the liquid outer core.' : wave.t > wave.field.coreAt ? 'S waves stop at the liquid outer core. P waves bend into it and go on.' : wave.run ? `Replayed ${WAVE.rate}\u00d7 faster. P waves lead; S waves follow more slowly.` : 'W shows the next 4 minutes.') + PATHS;
   if (say !== wave.said) { wave.said = say; waveNote.querySelector('.wave-say').textContent = say; }
 }
 function showWave(i, t = 0, run = false) {
-  wave = i == null || i < 0 ? null : { i, t: Math.min(t, waveEnd(i)), end: waveEnd(i), run, hold: WAVE.hold, said: '', clock: '' };
+  wave = i == null || i < 0 ? null : { i, t: 0, want: t, end: Infinity, field: null, run, hold: WAVE.hold, said: '', clock: null };
   document.documentElement.classList.toggle('waving', !!wave); // the scale note shortens to its heading to make room for the caption
   dockWave();
   const held = document.activeElement === waveBtn || document.activeElement === $('waveStop'); // keep the keyboard where it was
@@ -339,8 +347,9 @@ function step(now) {
   const z = view.zoom.x, s = Math.min(1, Math.max(0, z / 1.6)), k = s * s * (3 - 2 * s) * 0.93;
   // Zooming closes in on the selected hypocentre itself, so the focus sits at its depth along the section target.
   if (!view.stretch.settled) { view.stretch.step(dt); moving = true; }
+  if (wave && !wave.field) waveText(); // picks the arrival times up as soon as they are ready
   if (wave && wave.run) { // runs to its ending, holds there for a moment, then clears
-    if (wave.t < wave.end) wave.t = Math.min(wave.end, wave.t + dt * WAVE.rate); else wave.hold -= dt;
+    if (!wave.field) { /* the paths are still being worked out: the clock waits */ } else if (wave.t < wave.end) wave.t = Math.min(wave.end, wave.t + dt * WAVE.rate); else wave.hold -= dt;
     if (wave.hold <= 0) showWave(null); else { waveText(); moving = true; } }
   scene.cam.stretch = view.stretch.x;
   const want = scene.radius(Math.max(0, cursor >= 0 ? store.depth[cursor] : 0));
@@ -506,7 +515,7 @@ function paint(changed) {
     for (const l of labels) { try { if (l.shown && (!l.tex || !set || set.has(l.el))) uploadElement(l, l.el); } catch (err) { /* no snapshot yet */ } }
   }
   // The governor only cares whether the camera changed since the last frame, not whether a card is in flight.
-  scene.setWave(wave ? { lon: store.lon[wave.i], lat: store.lat[wave.i], km: store.depth[wave.i], t: wave.t } : null);
+  scene.setWave(wave ? { lon: store.lon[wave.i], lat: store.lat[wave.i], km: store.depth[wave.i], t: wave.t, field: wave.field } : null);
   const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29 + focusR * view.zoom.x * 31;
   const camMoving = sig !== lastSig || !!view.qTarget || !view.zoom.settled || !!drag; lastSig = sig;
   perf.scale = govern(wasMoving ? lastInterval : 16.7, camMoving); wasMoving = camMoving;
@@ -727,5 +736,5 @@ async function loadFeed() {
 stateEl.querySelector('button').addEventListener('click', loadFeed);
 addEventListener('online', () => { if (document.documentElement.dataset.state === 'offline') loadFeed(); });
 // A small surface for tests and the capture harness; not used by the page itself.
-window.hypocentre = { onFace, showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || warming || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+window.hypocentre = { onFace, showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || warming || !!(wave && !wave.field) || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });

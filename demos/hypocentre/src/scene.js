@@ -2,6 +2,7 @@
 // Nothing here knows about the DOM beyond the canvas; app.js owns state and decides when to draw.
 import { perspective, lookAt, mul, invert, transform, qmat3, m3v, unit, cross, norm, RAD, EARTH_KM } from './math.js';
 import { CUT_GLSL } from './solid.js';
+import { arrival, shadowEdge, NR as RAY_NR, ND as RAY_ND } from './rays.js';
 
 // Depth colour ramp, shared with CSS through app.js. [km, r, g, b] in sRGB 0..1.
 export const DEPTH_RAMP = [[0, 1.0, 0.84, 0.42], [35, 1.0, 0.62, 0.26], [70, 1.0, 0.39, 0.42], [150, 0.93, 0.36, 0.78], [300, 0.62, 0.45, 1.0], [500, 0.33, 0.66, 1.0], [700, 0.28, 0.93, 0.86]];
@@ -207,11 +208,11 @@ uniform float uPxRatio, uFade;
 in float vKind; in float vAcross; in float vAlong; out vec4 o;
 void main() {
   float d = abs(vAcross) * 0.5 / uPxRatio; // CSS pixels from the centre line
-  bool edge = vKind > 1.5; // the line past which no S wave arrives
-  float half_ = edge ? 0.75 : 1.4;
+  bool edge = vKind > 1.5, hatch = vKind > 2.5; // the line past which no S wave arrives, and the hatching of the shadow
+  float half_ = hatch ? 0.6 : edge ? 0.8 : 1.4;
   float core = 1.0 - smoothstep(half_ - 0.5, half_ + 0.5, d), glow = edge ? 0.0 : exp(-d / 2.0) * 0.38;
-  vec3 c = vKind < 0.5 ? vec3(1.0, 0.98, 0.92) : vec3(0.40, 0.95, 1.0);
-  float a = max(core * (edge ? 0.75 : 0.96), glow) * uFade;
+  vec3 c = vKind < 0.5 ? vec3(1.0, 0.98, 0.92) : hatch ? vec3(0.05, 0.03, 0.06) : edge ? vec3(0.97, 0.94, 0.86) : vec3(0.73, 0.93, 0.42);
+  float a = max(core * (hatch ? 0.5 : edge ? 0.85 : 0.96), glow) * uFade;
   o = vec4(c * a, a);
 }`;
 const LINE_FS = `#version 300 es
@@ -448,44 +449,62 @@ export function createScene(canvas) {
   }
   const RIND = 700 / EARTH_KM, RIND3 = 3 * RIND;
   // Drawn radius for a depth in km; the same mapping as warp() in the shaders.
-  let waveState = null; // { lon, lat, km, t }: the earthquake whose wave fronts are drawn, and seconds since it
-  // Where the fronts are, t seconds after the earthquake: a sketch of the timing (straight paths at average speeds, P
-  // 10.4 and S 6.2 km/s), measured in the true Earth and then placed on whatever depth scale is on screen. A front is
-  // the circle where a sphere about the hypocentre meets a cut face, and the circle where it meets the ground. An S
-  // point is left out when the straight path to it crosses the liquid outer core. The edge of that shadow on the
-  // ground is drawn as a line of its own once the S front has met the core.
-  const WAVE_SPEED = [10.4, 6.2], CORE = 3480 / EARTH_KM, SEG = 192;
+  let waveState = null; // { lon, lat, km, t, field }: the earthquake whose wave fronts are drawn, seconds since it, and its arrival times
+  // Where the fronts are, t seconds after the earthquake. `field` holds the first arrival time of each kind of wave at
+  // every point of the Earth (rays.js: bent rays in a standard model). A front is the line on a cut face, or on the
+  // ground, where that time equals t. Everything is measured in the true Earth and then placed on whatever depth scale
+  // is on screen. Where no S wave arrives, the face is hatched once an S wave would have had time to get there; the
+  // edge of that shadow is the path of the last S ray to clear the core, and a dashed line on the ground.
+  const CORE = 3480 / EARTH_KM, SEG = 192, FR = 72, FP = 144;
+  const grid = new Float32Array((FR + 1) * (FP + 1));
   function buildWave() {
-    const w = waveState, u = unit(w.lon, w.lat), rs = 1 - w.km / EARTH_KM, s = m3v(cam.rot, [u[0] * rs, u[1] * rs, u[2] * rs]), out = [];
-    const shut = p => { const ab = [p[0] - s[0], p[1] - s[1], p[2] - s[2]], k = Math.min(1, Math.max(0, -(s[0] * ab[0] + s[1] * ab[1] + s[2] * ab[2]) / Math.max(1e-9, ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2]))); return Math.hypot(s[0] + ab[0] * k, s[1] + ab[1] * k, s[2] + ab[2] * k) < CORE + 0.003; };
+    const w = waveState, F = w.field; if (!F) return 0;
+    const axis = m3v(cam.rot, unit(w.lon, w.lat)), rs = 1 - w.km / EARTH_KM, out = [], t = w.t, flat = cam.stretch < 0.004;
     const drawn = (p, lift = 1) => { const r = Math.hypot(p[0], p[1], p[2]), k = radius((1 - r) * EARTH_KM) / Math.max(r, 1e-6) * lift; return [p[0] * k, p[1] * k, p[2] * k]; };
     const run = (pts, kind, dash = 0) => { let prev = null, n = 0; for (const p of pts) { if (p && prev && (!dash || (n++ >> 1) % 2 === 0)) out.push(...prev, ...p, kind); prev = p; } };
-    const sh = Math.hypot(s[0], s[1], s[2]), axis = [s[0] / sh, s[1] / sh, s[2] / sh], e1 = norm(cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), e2 = cross(axis, e1);
-    const ground = (alpha, kind, dash, test) => { const ca = Math.cos(alpha), sa = Math.sin(alpha), pts = [];
+    const e1 = norm(cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), e2 = cross(axis, e1);
+    const angle = p => { const r = Math.hypot(p[0], p[1], p[2]) || 1e-9; return Math.acos(Math.min(1, Math.max(-1, (p[0] * axis[0] + p[1] * axis[1] + p[2] * axis[2]) / r))); };
+    const ground = (alpha, kind, dash) => { const ca = Math.cos(alpha), sa = Math.sin(alpha), pts = [];
       for (let i = 0; i <= SEG; i++) { const th = i / SEG * 6.2831853, c = Math.cos(th) * sa, d = Math.sin(th) * sa, q = [axis[0] * ca + e1[0] * c + e2[0] * d, axis[1] * ca + e1[1] * c + e2[1] * d, axis[2] * ca + e1[2] * c + e2[2] * d];
-        pts.push((cam.cut > 0.5 && q[0] > 0 && q[2] > 0) || (test && shut(q)) ? null : drawn(q, 1.0015)); }
+        pts.push(cam.cut > 0.5 && q[0] > 0 && q[2] > 0 ? null : drawn(q, 1.0015)); }
       run(pts, kind, dash); };
-    for (const kind of [0, 1]) {
-      const D = w.t * WAVE_SPEED[kind] / EARTH_KM; if (!(D > 0)) continue;
-      if (cam.cut > 0.5) for (const [ax, keep] of [[0, 2], [2, 0]]) { // the two cut faces
-        const off = s[ax]; if (Math.abs(off) >= D) continue; const rho = Math.sqrt(D * D - off * off), pts = [];
-        for (let i = 0; i <= SEG; i++) { const th = i / SEG * 6.2831853, p = [0, s[1] + rho * Math.cos(th), 0]; p[keep] = s[keep] + rho * Math.sin(th);
-          pts.push(Math.hypot(p[0], p[1], p[2]) < 0.9995 && p[keep] > 0 && !(kind && shut(p)) ? drawn(p) : null); }
-        run(pts, kind); }
-      const cosA = (1 + rs * rs - D * D) / (2 * rs); if (Math.abs(cosA) < 1) ground(Math.acos(cosA), kind, 0, kind === 1);
+    const shadowOn = t > F.coreAt;
+    if (cam.cut > 0.5) for (const keep of [2, 0]) { // the two cut faces: a point is [0, y, 0] with p[keep] = k, k > 0
+      const at = (rho, phi) => { const p = [0, rho * Math.cos(phi), 0]; p[keep] = rho * Math.sin(phi); return p; };
+      for (const kind of [0, 1]) {
+        for (let i = 0; i <= FR; i++) for (let j = 0; j <= FP; j++) { const p = at(i / FR * 0.9995, j / FP * Math.PI); grid[i * (FP + 1) + j] = arrival(F, kind, i / FR * 0.9995, angle(p)) - t; }
+        // The line where the arrival time equals t, cell by cell.
+        for (let i = 0; i < FR; i++) for (let j = 0; j < FP; j++) {
+          const k = i * (FP + 1) + j, a = grid[k], b = grid[k + 1], c = grid[k + FP + 2], d = grid[k + FP + 1];
+          if (a === Infinity || b === Infinity || c === Infinity || d === Infinity) continue; // beside a shadow: no front
+          const sa = a > 0, sb = b > 0, sc = c > 0, sd = d > 0; if (sa === sb && sb === sc && sc === sd) continue;
+          const pts = [], r0 = i / FR * 0.9995, r1 = (i + 1) / FR * 0.9995, p0 = j / FP * Math.PI, p1 = (j + 1) / FP * Math.PI;
+          if (sa !== sb) pts.push(at(r0, p0 + (p1 - p0) * a / (a - b))); if (sb !== sc) pts.push(at(r0 + (r1 - r0) * b / (b - c), p1));
+          if (sc !== sd) pts.push(at(r1, p1 + (p0 - p1) * c / (c - d))); if (sd !== sa) pts.push(at(r1 + (r0 - r1) * d / (d - a), p0));
+          for (let n = 0; n + 1 < pts.length; n += 2) out.push(...drawn(pts[n]), ...drawn(pts[n + 1]), kind);
+        }
+      }
+      if (shadowOn) { // hatch where no S wave comes, as far as an S wave would have got by now
+        const dark = (y, k) => { const r = Math.hypot(y, k); if (r >= 0.997) return false; const p = [0, y, 0]; p[keep] = k; const a = angle(p);
+          if (arrival(F, 1, r, a) !== Infinity) return false; const tp = arrival(F, 0, r, a); return (tp !== Infinity ? tp * 1.8 : Math.hypot(p[0] - axis[0] * rs, p[1] - axis[1] * rs, p[2] - axis[2] * rs) * EARTH_KM / 6) < t || t >= F.end - 1; };
+        for (let c = -1.4; c < 1; c += 0.034) { let start = null, last = null;
+          for (let k = 0.004; k <= 1.001; k += 0.008) { const y = c + k, on = k <= 1 && dark(y, k), p = [0, y, 0]; p[keep] = k;
+            if (on) { if (!flat && last) out.push(...drawn(last), ...drawn(p), 3); if (!start) start = p; last = p; }
+            else { if (flat && start && last !== start) out.push(...drawn(start), ...drawn(last), 3); start = last = null; } } }
+        // the edge of the shadow: the last S ray to clear the core, from where it grazes the core to the ground
+        const g = F.graze, pts = []; let deep = 0; for (let n = 0; n < g.length; n += 2) if (g[n] < g[deep]) deep = n;
+        // On a face, the points at a given radius and a given angle from the hypocentre are at most two, one on each side.
+        const ay = axis[1], ak = axis[keep], den = Math.hypot(ay, ak), base = Math.atan2(ak, ay);
+        if (den > 1e-6) for (const sgn of [1, -1]) { pts.length = 0;
+          for (let n = deep; n < g.length; n += 2) { const c0 = Math.cos(g[n + 1]) / den, ph = base + sgn * Math.acos(Math.min(1, Math.max(-1, c0))), q = [0, g[n] * Math.cos(ph), 0]; q[keep] = g[n] * Math.sin(ph);
+            pts.push(Math.abs(c0) <= 1 && q[keep] > 0 && g[n] < 0.999 ? drawn(q) : null); }
+          run(pts, 2, 1); }
+      }
     }
-    if (rs > CORE && w.t * WAVE_SPEED[1] / EARTH_KM > Math.sqrt(rs * rs - CORE * CORE)) { // the S front has met the core: draw the edge of its shadow
-      ground(Math.acos(CORE / rs) + Math.acos(CORE), 2, 1, false);
-      // On each cut face the edge is found by walking outward along radii and marking where a point stops being reachable.
-      if (cam.cut > 0.5) for (const keep of [2, 0]) { let last = [];
-        for (let i = 1; i < 240; i++) { const ph = i / 240 * Math.PI, dy = Math.cos(ph), dk = Math.sin(ph), at = r => { const p = [0, dy * r, 0]; p[keep] = dk * r; return p; }, found = [];
-          let r0 = CORE + 0.004, a = shut(at(r0));
-          for (let k = 1; k <= 26; k++) { const r1 = CORE + 0.004 + (0.995 - CORE) * k / 26, b = shut(at(r1));
-            if (a !== b) { let lo = r0, hi = r1; for (let n = 0; n < 7; n++) { const m = (lo + hi) / 2; if (shut(at(m)) === a) lo = m; else hi = m; } found.push(at((lo + hi) / 2)); }
-            r0 = r1; a = b; }
-          if (i % 4 < 2) found.forEach((q, k) => { const o = last[k]; if (o && Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]) < 0.06) out.push(...drawn(o), ...drawn(q), 2); });
-          last = found; } }
-    }
+    // On the ground: each place where the arrival time passes t is a circle about the epicentre.
+    for (const kind of [0, 1]) { const T = F.T[kind], row = (RAY_NR - 1) * RAY_ND;
+      for (let j = 0; j + 1 < RAY_ND; j++) { const a = T[row + j] - t, b = T[row + j + 1] - t; if (a === Infinity || b === Infinity || (a > 0) === (b > 0)) continue; ground((j + a / (a - b)) / (RAY_ND - 1) * Math.PI, kind, 0); } }
+    if (shadowOn) ground(shadowEdge(F) * RAD, 2, 1);
     const n = out.length / 7; if (n) { gl.bindBuffer(gl.ARRAY_BUFFER, lineSets[3].buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); }
     return n;
   }

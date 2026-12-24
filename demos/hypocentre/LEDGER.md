@@ -17,6 +17,15 @@ Made for this demo:
   geographic names; the events are invented.
 - All shaders, the noise texture (generated at start-up), layout, styles and code.
 
+## A published model, used as figures
+
+- **Wave speeds inside the Earth:** the Preliminary Reference Earth Model (PREM). A. M. Dziewonski and D. L. Anderson,
+  1981, *Physics of the Earth and Planetary Interiors* 25, 297 to 356. The model's polynomial coefficients for P and
+  S speed in each layer are typed into `src/rays.js`; they are published scientific figures, and the paper is named
+  on the page. The ray tracing that uses them is this lane's own code. The travel times it gives are checked in
+  `tools/test-rays.mjs` against rounded figures from the iasp91 tables (B. L. N. Kennett and E. R. Engdahl, 1991,
+  *Geophysical Journal International* 105, 429 to 465).
+
 Not used: any globe texture, icon set or artwork from another product.
 
-The USGS, plate boundary and Natural Earth credits are shown on the page, in the last line of the table panel.
+The USGS, plate boundary, Natural Earth and PREM credits are shown on the page, in the last line of the table panel.
