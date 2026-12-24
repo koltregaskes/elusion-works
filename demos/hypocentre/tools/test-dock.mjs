@@ -144,15 +144,15 @@ for (const v of RUNS) {
     await page.evaluate(i => window.hypocentre.recall(i), deep); for (let n = 0; n < 5; n++) await page.keyboard.press('Shift+ArrowLeft'); await settle(page);
     const mv = await page.evaluate(i => new Promise(done => { const h = window.hypocentre, ang = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
       const q0 = h.view.q.slice(), t0 = performance.now(), fr = []; h.setCursor(i); h.pull(i);
-      const tick = () => { const p = h.pinned.get(i), now = performance.now() - t0; fr.push({ t: now, a: ang(q0, h.view.q), x: p.t.x, l: p.lift, held: document.getElementById('dock').classList.contains('arriving'), turning: !!h.view.qTarget });
-        if ((h.view.qTarget || !p.t.settled) && now < 4000) requestAnimationFrame(tick); else done({ fr, total: ang(q0, h.view.q) }); };
+      const tick = () => { const p = h.pinned.get(i), now = performance.now() - t0; fr.push({ t: now, a: ang(q0, h.view.q), x: p.t.x, l: p.lift, k: p.send ? p.send.k : 1, w: p.send ? p.send.wipe : 1, sending: !!p.send, held: document.getElementById('dock').classList.contains('arriving'), turning: !!h.view.qTarget });
+        if ((h.view.qTarget || p.send) && now < 4000) requestAnimationFrame(tick); else done({ fr, total: ang(q0, h.view.q) }); };
       requestAnimationFrame(tick); }), deep);
     await settle(page);
     const turnEnd = mv.fr.findLast(f => f.turning), early = mv.fr.filter(f => f.t <= 120).at(-1), steps = mv.fr.map((f, k) => k ? f.a - mv.fr[k - 1].a : f.a);
     check('sent from the far side, the Earth takes at least 0.6 s to turn to it and starts gently', mv.total > 0.8 && turnEnd && turnEnd.t >= 560 && early && early.a < mv.total * 0.2, `turned ${(mv.total * 57.3).toFixed(0)} degrees in ${turnEnd ? Math.round(turnEnd.t) : '?'} ms; ${(early.a / mv.total * 100).toFixed(0)}% done after ${Math.round(early.t)} ms`);
-    check('the band does not say where the card is until the card is nearly there', mv.fr.filter(f => f.x < 0.75).every(f => f.held) && !mv.fr.at(-1).held, JSON.stringify(mv.fr.filter(f => f.x < 0.75 && !f.held).slice(0, 3)));
-    { const first = mv.fr[0], rising = mv.fr.every((f, k) => !k || f.l >= mv.fr[k - 1].l - 1e-6), full = mv.fr.find(f => f.l >= 1);
-      check('the row does not become a card in one frame: the card comes up over about 200 ms', first.l < 0.5 && rising && full && full.t >= 150 && full.t <= 420, `first frame ${first.l.toFixed(2)} at ${Math.round(first.t)} ms; full at ${full ? Math.round(full.t) : '?'} ms`); }
+    check('the band does not say where the card is until the card starts to come into it', mv.fr.filter(f => f.sending && f.w === 0).every(f => f.held) && !mv.fr.at(-1).held, JSON.stringify(mv.fr.filter(f => f.sending && f.w === 0 && !f.held).slice(0, 3)));
+    { const grow = mv.fr.filter(f => f.k > 0.02 && f.k < 0.98), roll = mv.fr.filter(f => f.w > 0.02 && f.w < 0.98), up = mv.fr.every((f, k) => !k || (f.k >= mv.fr[k - 1].k - 1e-6 && f.w >= mv.fr[k - 1].w - 1e-6)), early = mv.fr.filter(f => f.turning && f.k > 0);
+      check('the send has an order: the Earth turns, then the line goes down, then the card rolls in; none of it in one frame', grow.length >= 4 && roll.length >= 3 && up && !early.length, `${grow.length} frames of the line, ${roll.length} of the card; only ever forwards: ${up}; line drawn while turning: ${early.length} frames`); }
     // Reset from a close view: the camera pulls back over several frames, not in one.
     for (let n = 0; n < 4; n++) await page.keyboard.press('+'); await settle(page);
     const zs = await page.evaluate(() => new Promise(done => { const h = window.hypocentre, t0 = performance.now(), z0 = h.view.zoom.x, fr = []; document.getElementById('viewBtn').click();
@@ -204,12 +204,12 @@ for (const v of RUNS) {
   await page.evaluate(() => window.hypocentre.showWave(null)); await settle(page);
 
   // ---- the flight ----
-  { // Sent by the keyboard (or a tap on a phone), the row is seen on its way to the band, and is there within 0.7 s.
+  { // Sent by the keyboard (or a tap on a phone), the line is seen on its way down to the earthquake.
     await page.keyboard.press('0'); await page.evaluate(() => { const h = window.hypocentre; if (h.wave) h.showWave(null); for (const k of [...h.pinned.keys()]) h.recall(k); }); await settle(page);
-    await page.evaluate(d => { const h = window.hypocentre; h.setCursor(d); window.__fly = []; const t0 = performance.now(), f = () => { const p = h.pinned.get(d); if (p) window.__fly.push([performance.now() - t0, p.t.x, h.marks.seen, document.getElementById('dockWhere').firstChild.textContent]); if (performance.now() - t0 < 1500) requestAnimationFrame(f); }; requestAnimationFrame(f); }, deep);
-    await page.keyboard.press('Enter'); await page.waitForTimeout(1700); await settle(page);
+    await page.evaluate(d => { const h = window.hypocentre; h.setCursor(d); window.__fly = []; const t0 = performance.now(), f = () => { const p = h.pinned.get(d); if (p) window.__fly.push([performance.now() - t0, p.send ? p.send.k : 1, h.marks.seen, document.getElementById('dockWhere').firstChild.textContent]); if (performance.now() - t0 < 2000) requestAnimationFrame(f); }; requestAnimationFrame(f); }, deep);
+    await page.keyboard.press('Enter'); await page.waitForTimeout(2200); await settle(page);
     const fly = await page.evaluate(() => window.__fly), mid = fly.filter(f => f[1] > 0.03 && f[1] < 0.97), there = fly.find(f => f[1] > 0.985);
-    check('sent by Enter, the row is seen on its way to the band and arrives within 0.7 s', mid.length >= 2 && !!there && there[0] <= 700 && fly.every((f, i) => i === 0 || f[1] >= fly[i - 1][1] - 0.02), `${mid.length} frames on the way, there after ${there ? Math.round(there[0]) : '?'} ms`);
+    check('sent by Enter, the line is seen on its way down to the earthquake and is there within 1.4 s', mid.length >= 2 && !!there && there[0] <= 1400 && fly.every((f, i) => i === 0 || f[1] >= fly[i - 1][1] - 0.02), `${mid.length} frames on the way, there after ${there ? Math.round(there[0]) : '?'} ms`);
     check('while the Earth turns to it the band never says it is out of sight', fly.every(f => !/Inside the rock|cut away/.test(f[3])), [...new Set(fly.map(f => f[3]))].join(' / '));
   }
   // ---- the sheet (phone) ----

@@ -53,7 +53,7 @@ function calibrate() {
   let r = 0; while (r < LADDER.length - 1 && ms * LADDER[r] * LADDER[r] > 9) r++;
   governor.rung = r; governor.strips = Math.min(64, Math.max(1, Math.ceil(ms / 5))); // the full-size frame is built in strips of about 5 ms each, so a key press never waits behind a long one
 }
-let calibrateNext = false, focusR = 1, lastInterval = 16.7, wasMoving = false, lastSig = NaN, settleTimer = 0;
+let calibrateNext = false, focusR = 1, focusP = null, lastInterval = 16.7, wasMoving = false, lastSig = NaN, settleTimer = 0;
 let cursor = -1, states = new Float32Array(0), lastT = 0, dirty = true, deskTex = null, deskTexSize = [0, 0];
 
 const SECTION_ANGLE = 20 * RAD;
@@ -199,10 +199,12 @@ function pull(i, { animate = true } = {}) {
   // The place the row left keeps the row's own figures in the row's own columns, marked as away: no sentence, no extra line.
   gap.append(...figures(i));
   rowsEl.append(gap);
-  const p = { i, el: r, gap, t: new Spring(0, { stiffness: 120, damping: 0.92 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false, born: animate && !reducedMotion.matches ? performance.now() : -1e9, lift: animate && !reducedMotion.matches ? 0 : 1 };
+  const p = { i, el: r, gap, t: new Spring(0, { stiffness: 120, damping: 0.92 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false, born: -1e9, lift: 1 };
   r.classList.add('is-out');
   if (!HIC) { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
-  p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1); else { wasArriving = true; fromEmpty = !pinned.size && !sheetUp && sheet.settled; /* sent from the whole list on a phone, the band comes back into sight without its old words: the card is already on its way to them */ $('dock').classList.add('arriving', 'used'); }
+  const before = dockI();
+  // No card flies. The Earth turns to the earthquake, a line goes down from the ground to it, and the card comes into the band over the words that were there.
+  p.t.target = 1; p.t.set(1); if (animate && !reducedMotion.matches) { p.send = { prev: before, drop: 0, k: 0, wipe: 0, cell: $('dockCard').offsetHeight }; turn.cap = 0.7; wasArriving = true; fromEmpty = !pinned.size && !sheetUp && sheet.settled; /* sent from the whole list on a phone, the band comes back into sight without its old words: the card is already on its way to them */ $('dock').classList.add('arriving', 'used'); }
   pinned.set(i, p); markGaps();
   view.qTarget = targetFor(i); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; }
   refreshStates(); invalidate();
@@ -210,14 +212,15 @@ function pull(i, { animate = true } = {}) {
 // Put back by the reader: the card on show travels home to its row and the band lets go of it; anything else goes at once.
 function putBack(i) {
   const p = pinned.get(i); if (!p || p.leaving) return;
-  if (reducedMotion.matches || i !== dockI() || sheetUp || p.t.x < 0.5) return recall(i);
+  if (reducedMotion.matches || i !== dockI() || sheetUp || p.send) return recall(i);
   if (wave && wave.i === i) showWave(null);
-  p.leaving = true; p.from = rowScreen(i); p.t.target = 0; $('dock').classList.add('leaving'); invalidate();
+  // The send, undone: the line draws back up to the ground while the card rolls down out of the band and the band's own words roll back in.
+  p.leaving = true; p.back = { t0: performance.now(), k: 1, wipe: 1, cell: $('dockCard').offsetHeight, solo: pinned.size === 1 }; rollingOut = p.back.solo; $('dock').classList.add('leaving'); $('dock').classList.remove('used'); /* the band's words roll back in; they do not also fade */ invalidate();
 }
 function recall(i) {
   if (wave && wave.i === i) showWave(null);
   const p = pinned.get(i); if (!p) return;
-  if (p.leaving) $('dock').classList.remove('leaving');
+  if (p.leaving) { $('dock').classList.remove('leaving'); rollingOut = false; if (p.back) { marks.o = 0; marks.i = -1; } /* its line has already drawn back to the ground: nothing of the mark comes back to fade */ }
   p.el.classList.remove('is-out', 'flip', 'dim'); p.el.removeAttribute('style');
   p.el.style.top = `calc(var(--row) * ${i})`; p.el.style.setProperty('--d', css(...depthColour(store.depth[i])));
   if (HIC) { canvas.clearElementGeometry(p.gap); placed.delete(p.gap); /* the row's own picture is still that of the card for a frame or two: until a fresh one is in, its place keeps the picture that stood there */ const t = tiles[i]; if (t) { t.dirty = true; if (t.ghost) scene.gl.deleteTexture(t.ghost); t.ghost = p.gapTile.tex; t.ghostN = 3; } else if (p.gapTile.tex) scene.gl.deleteTexture(p.gapTile.tex); }
@@ -376,9 +379,16 @@ waveBtn.addEventListener('click', toggleWave); $('waveStop').addEventListener('c
 wavePause.addEventListener('click', () => { if (!wave) return; if (wave.field && wave.t >= wave.end) { wave.run = true; wave.t = 0; } else wave.run = !wave.run; wavePause.textContent = wave.run ? 'Pause' : 'Play'; waveText(); invalidate(); });
 waveTrack.addEventListener('input', () => { if (!wave || !wave.field) return; wave.run = false; wave.t = waveTrack.value / 1000 * wave.end; wavePause.textContent = 'Play'; waveText(); invalidate(); });
 
+const SEND_DROP = 560, SEND_WIPE = 260, BACK_MS = 360; let sendWipe = null, wipeCss = '', rollingOut = false;
 let wasArriving = false, fromEmpty = false, rowsHeld = false, heldSince = 0, painted = 0;
 const frameBack = new Spring(0, { stiffness: 90 }); let BACK = 0.085; // how far the Earth steps back for the caption: as far as the caption needs, no further
 const earthIn = { map: false, t0: 0, x: 0, bg: null };
+// The camera has three named views and one way of moving. Loaded: the whole Earth, north up, as the page opens. Event: turned so the
+// earthquake at depth lies on the cut face, where a send leaves it. Close: the Event view zoomed in on the earthquake.
+// Every move between them eases in and out on the same curve and takes a fixed time, whatever the distance.
+const CAM = { turn: 0.6, reset: 0.8, zoom: 0.5 }, ease = u => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+let zoomMove = null, calloutO = 1, resetKeep = false, resetMove = false, fillUntil = 0;
+function zoomTo(z, dur = CAM.zoom) { z = Math.min(4.5, Math.max(0, z)); view.zoom.target = z; if (reducedMotion.matches) { zoomMove = null; view.zoom.set(z); } else zoomMove = { from: view.zoom.x, to: z, t: 0, dur }; invalidate(); }
 const turn = { to: null, from: null, t: 0, dur: 1 };
 function step(now) {
   const dt = Math.min(0.1, lastT && now - lastT < 400 ? (now - lastT) / 1000 : 0.016); lastT = now; let moving = false;
@@ -386,16 +396,25 @@ function step(now) {
   if (view.qTarget) {
     // A turn the page makes takes its time: it eases in and out over 0.6 to 1.3 s, longer for a longer way round, so
     // the Earth is seen to turn and the eye can follow where it goes.
-    if (turn.to !== view.qTarget) { turn.to = view.qTarget; turn.from = view.q; turn.t = 0; turn.dur = Math.min(1.3, Math.max(0.6, 0.5 + qangle(view.q, view.qTarget) * 0.32)); }
-    turn.t += dt; const u = Math.min(1, turn.t / turn.dur), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-    if (u >= 1) { view.q = view.qTarget; view.qTarget = null; turn.to = null; } else { view.q = slerp(turn.from, view.qTarget, e); moving = true; }
+    if (turn.to !== view.qTarget) { turn.to = view.qTarget; turn.from = view.q; turn.t = 0; turn.dur = turn.cap || CAM.turn; turn.cap = 0; }
+    turn.t += dt; const u = Math.min(1, turn.t / turn.dur), e = ease(u);
+    if (u >= 1) { view.q = view.qTarget; view.qTarget = null; turn.to = null; if (resetKeep) fillUntil = performance.now() + 300; resetKeep = resetMove = false; } else { view.q = slerp(turn.from, view.qTarget, e); moving = true; }
   }
-  if (!view.zoom.settled) { view.zoom.step(dt); moving = true; }
+  if (zoomMove && zoomMove.to !== view.zoom.target) zoomMove = null; // a wheel or a pinch has taken over
+  if (zoomMove) { const m = zoomMove; m.t += dt; const u = Math.min(1, m.t / m.dur); if (u >= 1) { view.zoom.set(m.to); zoomMove = null; } else { view.zoom.x = m.from + (m.to - m.from) * ease(u); view.zoom.v = 0; } moving = true; }
+  else if (!view.zoom.settled) { view.zoom.step(dt); moving = true; }
+  // The layer figures are placed afresh for every zoom level. They go out as a zoom starts and come back when it ends, so none is seen to jump or swap on the way.
+  if (resetMove && !view.qTarget) resetMove = false;
+  { const want = view.zoom.settled && !resetMove ? 1 : 0; /* a reset carries the mark across the face, and the figures would step aside for it on the way: they wait it out too */ if (calloutO !== want) { calloutO = reducedMotion.matches ? want : Math.min(1, Math.max(0, calloutO + (want ? dt / 0.2 : -dt / 0.12))); moving = true; } }
   if (!sheet.settled) { sheet.step(dt); moving = true; } { const L = view.layout.desk, y = Math.round(L.y0 + sheet.x); if (y !== L.y) { L.y = y; if (!HIC) desk.style.top = y + 'px'; } }
   let arriving = false;
-  for (const p of pinned.values()) if (!p.t.settled) { p.t.step(dt); moving = true; if (p.t.target === 1 && p.t.x < 0.98) arriving = true; }
-  for (const p of [...pinned.values()]) if (p.leaving && (p.t.settled || p.t.x < 0.02)) recall(p.i); // the card is back at its row
-  if (!arriving && wasArriving && view.qTarget) arriving = true; // the Earth is still turning the earthquake into view: the band waits, and says where it is as the mark comes up at the end of the turn
+  for (const p of pinned.values()) if (!p.t.settled) { p.t.step(dt); moving = true; }
+  // A send in stages: the turn; then the line goes down from the ground (560 ms); over its last 260 ms the card comes into the band.
+  sendWipe = null; for (const p of pinned.values()) if (p.send) { const s = p.send, now = performance.now(); moving = true; arriving = true; if (p.i !== dockI()) { delete p.send; continue; }
+    if (!s.drop && !view.qTarget) s.drop = now; if (s.drop) { const u = Math.min(1, (now - s.drop) / SEND_DROP); s.k = 1 - Math.pow(1 - u, 1.6); s.wipe = Math.min(1, Math.max(0, (now - s.drop - (SEND_DROP - SEND_WIPE)) / SEND_WIPE)); s.wipe = s.wipe * s.wipe * (3 - 2 * s.wipe); if (u >= 1) { delete p.send; arriving = false; } else sendWipe = s.wipe; } else sendWipe = 0; }
+  for (const p of [...pinned.values()]) if (p.back) { const u = Math.min(1, (performance.now() - p.back.t0) / BACK_MS), e = u * u * (3 - 2 * u); p.back.k = 1 - e; p.back.wipe = p.back.solo ? 1 - e : 1; moving = true; if (u >= 1) { sendWipe = null; recall(p.i); } else if (p.back.solo) sendWipe = Math.max(0.001, p.back.wipe); }
+  { const sp = pinned.get(dockI()), cell = sp && (sp.send || sp.back) ? (sp.send || sp.back).cell : 0, w = sendWipe == null ? '' : ((1 - sendWipe) * cell).toFixed(1); if (w !== wipeCss) { wipeCss = w; const d = $('dock'); d.style.setProperty('--roll', (w === '' ? '0' : w) + 'px'); d.style.setProperty('--cellh', cell + 'px'); d.classList.toggle('wiping', sendWipe != null && sendWipe > 0); } }
+  if (false && !arriving && wasArriving && view.qTarget) arriving = true; // the Earth is still turning the earthquake into view: the band waits, and says where it is as the mark comes up at the end of the turn
   if (arriving !== wasArriving) { wasArriving = arriving; $('dock').classList.toggle('arriving', arriving); } // the band says where the card is only once the card is nearly there
   if (view.zoom.settled && view.zoom.k !== 220) view.zoom.k = 220;
   const z = view.zoom.x, s = Math.min(1, Math.max(0, z / 1.6)), k = s * s * (3 - 2 * s) * 0.93;
@@ -410,17 +429,19 @@ function step(now) {
     if (!wave.field || !view.stretch.settled) { /* the paths are still being worked out, or the depth scale is still changing: the clock waits */ moving = true; } else if (wave.t < wave.end) wave.t = Math.min(wave.end, wave.t + dt * WAVE.rate); else { wave.run = false; wavePause.textContent = 'Play'; }
     waveText(); moving = true; }
   scene.cam.stretch = view.stretch.x;
-  const want = scene.radius(Math.max(0, cursor >= 0 ? store.depth[cursor] : 0));
-  if (Math.abs(want - focusR) > 1e-5) { focusR += (want - focusR) * (1 - Math.exp(-dt * 13)); if (z > 0.01) moving = true; } else focusR = want;
-  const f = k * focusR;
-  scene.setCamera({ w: view.w, h: view.h, dpr: view.dpr, q: view.q, zoom: z, focus: [TARGET[0] * f, TARGET[1] * f, TARGET[2] * f], view: (v => { const s = BACK * frameBack.x * Math.max(0, 1 - k); return s ? { cx: v.cx, cy: v.cy - v.radius * s, radius: v.radius * (1 - s) } : v; })(zoomView(k)), cut: view.cut, stretch: view.stretch.x });
+  // The zoom closes on the earthquake at depth itself, wherever the Earth has been turned to; with none at depth, on the one the cursor is on.
+  const fi = dockI() >= 0 ? dockI() : cursor, want = scene.radius(Math.max(0, fi >= 0 ? store.depth[fi] : 0)), wantP = fi >= 0 ? m3v(qmat3(view.q), unit(store.lon[fi], store.lat[fi])).map(c => c * want) : TARGET.map(c => c * want);
+  if (Math.abs(want - focusR) > 1e-5) focusR += (want - focusR) * (1 - Math.exp(-dt * 13)); else focusR = want;
+  if (!focusP) focusP = wantP;
+  { const d = Math.hypot(wantP[0] - focusP[0], wantP[1] - focusP[1], wantP[2] - focusP[2]); if (d > 1e-5 && !view.qTarget) { const a = 1 - Math.exp(-dt * 13); focusP = focusP.map((c, n) => c + (wantP[n] - c) * a); if (z > 0.01) moving = true; } else focusP = wantP; }
+  scene.setCamera({ w: view.w, h: view.h, dpr: view.dpr, q: view.q, zoom: z, focus: [focusP[0] * k, focusP[1] * k, focusP[2] * k], view: (v => { const s = BACK * frameBack.x * Math.max(0, 1 - k); return s ? { cx: v.cx, cy: v.cy - v.radius * s, radius: v.radius * (1 - s) } : v; })(zoomView(k)), cut: view.cut, stretch: view.stretch.x });
   return moving;
 }
 // Zoomed in, the core lies to the left of the focus. Where the table stands on that side the focus moves right, so the
 // table does not come to sit over the core.
 function zoomView(k) {
   const g = view.layout.globe, L = view.layout.desk;
-  return L.x + L.w < g.cx ? { cx: g.cx + k * g.radius * 0.6, cy: g.cy, radius: g.radius } : g;
+  return L.x + L.w < g.cx ? { cx: g.cx - k * g.radius * 0.18, cy: g.cy, radius: g.radius } : g; // a little left of the middle, so the ground above the earthquake stays in the picture
 }
 // True while an event lies on a cut face or under the whole surface: false when it hangs in the removed quarter,
 // clear of both faces, where any mark would be read against the wrong layer.
@@ -491,15 +512,18 @@ function drawMarks(i, settled) {
   const inPic = p => p.x > P.x && p.x < P.x + P.w && p.y > P.y && p.y < P.y + P.h;
   const at = j => { const km = store.depth[j], w = scene.worldOf(store.lon[j], store.lat[j], km), g = scene.worldOf(store.lon[j], store.lat[j], 0); return { km, w, a: scene.project(w), b: scene.project(g) }; };
   marks.rect = null; marks.seen = true; let want = false;
-  if (i >= 0) { const m = at(i); marks.seen = onFace(i) && !occluded(scene.cam.eye, m.w, view.cut); want = marks.seen && settled && inPic(m.a); }
+  if (i >= 0) { const m = at(i); marks.seen = onFace(i) && !occluded(scene.cam.eye, m.w, view.cut); if (resetKeep && !view.qTarget) resetKeep = false; want = (marks.seen || resetKeep) && settled && inPic(m.a); }
   // The mark comes and goes over a few frames, and for as long as any of it shows it stays on its point. One that is
   // going keeps its own earthquake until it has gone, so a mark never jumps from one earthquake to another.
   if (marks.o > 0 && marks.i !== i && marks.i >= 0 && marks.i < rows.length) want = false; else marks.i = i;
   const j = marks.i; marks.o = reducedMotion.matches ? (want ? 1 : 0) : Math.min(1, Math.max(0, (marks.o || 0) + (want ? dtm : -dtm) / 170));
   if (!(j >= 0) || marks.o <= 0) { marks.o = 0; hide(marks.plumb, marks.ground, marks.ring); marks.lab.hidden = true; if (want || marks.i !== i) { marks.i = i; invalidate(); } return; }
   if (marks.o < 1 || marks.i !== i) invalidate();
-  const { km, a, b } = at(j), op = marks.o.toFixed(3); for (const e of [marks.plumb, marks.ground, marks.ring, marks.lab]) if (e.style.opacity !== op) e.style.opacity = op;
-  const len = Math.hypot(b.x - a.x, b.y - a.y), R = Math.min(narrow.matches ? 7 : 9, Math.max(3.5, len / 2)), line = len >= R + 7, ux = line ? (b.x - a.x) / len : 0.7, uy = line ? (b.y - a.y) / len : -0.7;
+  const sp = pinned.get(j), grow = sp && (sp.send || sp.back) ? (sp.send || sp.back).k : 1; if (grow < 1) invalidate();
+  const A = at(j), { km, b } = A, a = grow < 1 ? { x: b.x + (A.a.x - b.x) * grow, y: b.y + (A.a.y - b.y) * grow } : A.a, away = sp && sp.back ? Math.min(1, sp.back.k * 1.5) : 1 /* drawn back up, the mark thins away as it nears the ground */, op = (marks.o * away).toFixed(3); marks.labO = grow < 1 ? Math.max(0, (marks.labO ?? 0) - dtm / 220) : Math.min(1, (marks.labO ?? 1) + dtm / 170); if (marks.labO < 1) invalidate(); for (const e of [marks.plumb, marks.ground, marks.ring, marks.lab]) if (e.style.opacity !== op) e.style.opacity = op;
+  const lenA = Math.hypot(b.x - A.a.x, b.y - A.a.y), len = Math.hypot(b.x - a.x, b.y - a.y), R = Math.min(narrow.matches ? 7 : 9, Math.max(3.5, lenA / 2)), line = len >= R + 7, ux = line ? (b.x - a.x) / len : 0.7, uy = line ? (b.y - a.y) / len : -0.7;
+  // While the camera moves the Earth is drawn coarser and, off the cut face, draws no dot at all: the mark then carries the earthquake's colour itself, so it is whole in every frame of a zoom or a reset, and for a moment after, until the Earth's own dot is back under it.
+  if (resetKeep || !view.zoom.settled) fillUntil = performance.now() + 300; { const f = performance.now() < fillUntil; marks.ring.style.fill = f ? rows[j].style.getPropertyValue('--d') : ''; if (f) invalidate(); }
   marks.ring.removeAttribute('hidden'); marks.ring.setAttribute('r', R); marks.ring.setAttribute('cx', (a.x - P.x).toFixed(1)); marks.ring.setAttribute('cy', (a.y - P.y).toFixed(1));
   if (line) { for (const [k, v] of [['x1', a.x + ux * R - P.x], ['y1', a.y + uy * R - P.y], ['x2', b.x - ux * 3 - P.x], ['y2', b.y - uy * 3 - P.y]]) marks.plumb.setAttribute(k, v.toFixed(1));
     marks.ground.setAttribute('cx', (b.x - P.x).toFixed(1)); marks.ground.setAttribute('cy', (b.y - P.y).toFixed(1)); marks.plumb.removeAttribute('hidden'); marks.ground.removeAttribute('hidden'); } else hide(marks.plumb, marks.ground);
@@ -509,15 +533,16 @@ function drawMarks(i, settled) {
   const inside = r => r.x > P.x + 4 && r.y > P.y + 4 && r.x + r.w < P.x + P.w - 4 && r.y + r.h < P.y + P.h - 4;
   const sx = ux >= 0 ? -1 : 1, r = (line ? [put(b, ux, uy, 9), put(b, 0, -1, 8), put(b, 0, 1, 8)] : []).concat([put(a, sx, 0, R + 6), put(a, 0, uy > 0 ? -1 : 1, R + 5), put(a, -sx, 0, R + 6)]).find(inside);
   if (!r) { marks.lab.hidden = true; return; }
+  marks.lab.style.opacity = (marks.o * away * marks.labO).toFixed(3);
   marks.rect = r; marks.lab.style.transform = `translate(${r.x}px, ${r.y}px)`;
 }
 function syncDock(i) {
   drawScale(i);
   const seen = marks.seen || !!view.qTarget; // while the Earth is turning to it, the band does not flicker through "out of sight"
   // While a card is on its way the band does not yet say where it is; coming to an empty band, the band keeps its words until then.
-  const arr = wasArriving, sig = i + '|' + arr + '|' + (i >= 0 ? seen + '|' + onFace(i) : '');
-  if (sig === dockSig) return; dockSig = sig;
-  $('dockEmpty').hidden = i >= 0 && !(arr && fromEmpty); const where = $('dockWhere'); where.hidden = i < 0 || arr; if (i < 0) return;
+  const wiping = sendWipe != null && sendWipe > 0, arr = wasArriving && !wiping, sig = i + '|' + arr + '|' + wasArriving + '|' + rollingOut + '|' + (i >= 0 ? seen + '|' + onFace(i) : '');
+  if (sig === dockSig) return; if (arr && !fromEmpty && i >= 0) return; /* another card is in the band: it and its line stay as they are until the new one comes in over them */ dockSig = sig;
+  $('dockEmpty').hidden = i >= 0 && !(wasArriving && fromEmpty) && !rollingOut; const where = $('dockWhere'); where.hidden = i < 0 || arr; if (i < 0) return;
   const km = store.depth[i];
   where.firstChild.textContent = seen ? `${layerOf(km)} \u00b7 ${wayIn(km)}` : onFace(i) ? 'Inside the rock from this side' : 'In the part cut away';
   $('turnBtn').hidden = seen;
@@ -544,7 +569,9 @@ function homeFor(i) {
   for (let a = 0; a < 360; a += 0.02) { const q = qmul(tilt, qaxis([0, 1, 0], a * RAD)), w = m3v(qmat3(q), e); if (w[2] > 0 && w[0] > 0.0015 && w[0] < least) { least = w[0]; best = q; } } // a hair on the open side of the face, so the rock never hides it
   return best ? qnorm(best) : HOME_Q();
 }
-function resetView() { const d = dockI(); view.zoom.k = 26; view.zoom.target = 0; view.qTarget = d >= 0 && view.cut ? homeFor(d) : HOME_Q(); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; view.zoom.set(0); } invalidate(); }
+// Reset always goes back to the Loaded view: the whole Earth, north up. With an earthquake at depth the Earth is turned about
+// its axis so that earthquake is on the cut face, and its mark is carried through the move and never dropped on the way.
+function resetView() { const d = dockI(); zoomTo(0, CAM.reset); turn.cap = CAM.reset; turn.to = null; view.qTarget = d >= 0 && view.cut ? homeFor(d) : HOME_Q(); resetMove = !reducedMotion.matches && qangle(view.q, view.qTarget) > 0.01; resetKeep = d >= 0 && marks.i === d && marks.o > 0.5 && !reducedMotion.matches; if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; } invalidate(); }
 $('viewBtn').addEventListener('click', resetView);
 
 function uploadElement(target, e) {
@@ -679,7 +706,7 @@ function paint(changed) {
   }
   // The governor only cares whether the camera changed since the last frame, not whether a card is in flight.
   scene.setWave(wave ? { lon: store.lon[wave.i], lat: store.lat[wave.i], km: store.depth[wave.i], t: wave.t, field: wave.field } : null);
-  const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29 + focusR * view.zoom.x * 31 + frameBack.x * 37;
+  const sig = view.q[0] + view.q[1] * 3 + view.q[2] * 7 + view.q[3] * 13 + view.zoom.x * 17 + (view.cut ? 1 : 0) + view.stretch.x * 29 + (focusR + focusP[0] * 3 + focusP[1] * 5 + focusP[2] * 7) * view.zoom.x * 31 + frameBack.x * 37;
   const camMoving = sig !== lastSig || !!view.qTarget || !view.zoom.settled || !!drag; lastSig = sig;
   perf.scale = govern(wasMoving ? lastInterval : 16.7, camMoving); wasMoving = camMoving;
   const moreWorld = scene.drawWorld(perf.scale, sig, governor.strips || 1); if (moreWorld) moving = true;
@@ -699,20 +726,22 @@ function paint(changed) {
     p.w = p.el.offsetWidth; p.h = p.el.offsetHeight;
     const r = p.rect = cardRect(p);
     // Only the docked earthquake's row is on show; the others at depth keep their marks on the Earth and their places in the list.
-    p.off = !onFace(p.i); p.hidden = false; const gone = p.away = p.i !== docked || sheetUp; if (!gone && r.t < 0.98) flying = true;
+    p.off = !onFace(p.i); p.hidden = false; const coming = pinned.get(docked), under = !!(coming && coming.send && coming.send.prev === p.i && !sheetUp); /* the card that was in the band stays until the new one has covered it */ const gone = p.away = (p.i !== docked && !under) || sheetUp || !!(p.send && p.send.wipe <= 0); if (!gone && r.t < 0.98) flying = true; const st = p.send || p.back, wipe = st ? st.wipe : 1;
     { const air = !gone && r.t < 0.98; if (air !== p.air) { p.air = air; p.el.classList.toggle('flying', air); } } // in the air the card wears an edge of its own: over the list it must read as a card, not as loose words
     // Lift-off: the row does not turn into a card in one frame. Over its first 200 ms the card comes up out of the
     // row's place, growing from nine tenths of its size about the edge nearest the list, while the row's own figures stay behind it.
     const lu = Math.min(1, Math.max(0, (performance.now() - p.born) / 200)), lift = p.lift = lu * lu * (3 - 2 * lu), sc = 0.9 + 0.1 * lift; if (lift < 1) invalidate();
     if (HIC) {
       const tex = tiles[p.i] && tiles[p.i].tex;
-      if (tex && !gone) scene.drawHtml(tex, lift < 1 ? { x: r.x, y: r.y + r.h * (1 - sc) / 2, w: r.w * sc, h: r.h * sc } : r, { alpha: lift });
-      place(p.el, gone ? -4000 : r.x, gone ? -4000 : r.y);
+      const roll = wipe < 1 ? Math.round((1 - wipe) * st.cell) : 0; if (roll) r.y += roll; /* the card rolls up into its place from the foot of the band's cell as the old words roll out at the top */
+      if (tex && !gone) scene.drawHtml(tex, lift < 1 ? { x: r.x, y: r.y + r.h * (1 - sc) / 2, w: r.w * sc, h: r.h * sc } : r, { alpha: lift, clip: wipe < 1 ? { x: r.x, y: r.y - roll, w: r.w, h: st.cell } : null });
+      place(p.el, gone ? -4000 : r.x, gone ? -4000 : r.y - roll);
     } else {
-      p.el.style.transformOrigin = '0 50%'; p.el.style.transform = lift < 1 ? `translate(${r.x}px, ${r.y}px) scale(${sc.toFixed(4)})` : `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = gone ? '0' : lift < 1 ? lift.toFixed(3) : '1'; p.el.style.pointerEvents = gone ? 'none' : '';
+      const roll = wipe < 1 ? Math.round((1 - wipe) * st.cell) : 0;
+      p.el.style.transformOrigin = '0 50%'; p.el.style.transform = roll ? `translate(${r.x}px, ${r.y + roll}px)` : lift < 1 ? `translate(${r.x}px, ${r.y}px) scale(${sc.toFixed(4)})` : `translate(${r.x}px, ${r.y}px)`; p.el.style.opacity = gone ? '0' : lift < 1 ? lift.toFixed(3) : '1'; p.el.style.pointerEvents = gone ? 'none' : ''; p.el.style.clipPath = roll ? `inset(0 0 ${Math.max(0, roll + r.h - st.cell)}px 0)` : '';
     }
   }
-  drawMarks(docked, !flying && !(wasArriving && view.qTarget)); syncDock(docked); // the mark comes up once, when the turn that brings it into view is over: never faintly, gone, and back
+  drawMarks(docked, !flying && !(wasArriving && view.qTarget) && !(pinned.get(docked) && pinned.get(docked).send && !pinned.get(docked).send.drop)); syncDock(docked); // the mark comes up once, when the turn that brings it into view is over: never faintly, gone, and back
   { const n = m3v(scene.cam.rot, [0, 1, 0]), deg = Math.round(Math.atan2(n[0] * camRight[0] + n[1] * camRight[1] + n[2] * camRight[2], n[0] * camUp[0] + n[1] * camUp[1] + n[2] * camUp[2]) / RAD); if (deg !== view.north) { view.north = deg; $('northArrow').style.setProperty('--north', deg + 'deg'); } }
   // Labels: in rank order, a label is shown only if it clears every label already placed, every card and the table.
   // A card behind rock still shows faintly through it, so labels keep clear of that one too.
@@ -750,9 +779,10 @@ function paint(changed) {
     const [casing, line, dot] = l.svg;
     if (l.lead) { for (const e of [casing, line]) { e.removeAttribute('hidden'); for (const [n, v] of [['x1', r.lead[0] - P.x], ['y1', r.lead[1] - P.y], ['x2', r.lead[2] - P.x], ['y2', r.lead[3] - P.y]]) e.setAttribute(n, v.toFixed(1)); } dot.removeAttribute('hidden'); dot.setAttribute('cx', (r.lead[0] - P.x).toFixed(1)); dot.setAttribute('cy', (r.lead[1] - P.y).toFixed(1)); }
     else for (const e of l.svg) e.setAttribute('hidden', '');
+    for (const e of l.svg) e.style.opacity = calloutO < 1 ? calloutO.toFixed(2) : '';
     if (!show) return;
-    if (HIC) { if (l.tex) scene.drawHtml(l.tex, r, out ? {} : { planeZ: 0.0005 }); place(l.el, r.x, r.y); }
-    else l.el.style.transform = `translate(${r.x}px, ${r.y}px)`;
+    if (HIC) { if (l.tex && calloutO > 0) scene.drawHtml(l.tex, r, out ? { alpha: calloutO } : { alpha: calloutO, planeZ: 0.0005 }); place(l.el, r.x, r.y); }
+    else { l.el.style.transform = `translate(${r.x}px, ${r.y}px)`; l.el.style.opacity = calloutO < 1 ? calloutO.toFixed(2) : ''; }
   });
   // The Earth is never shown half made. Until its map is in and one whole picture is drawn, the page background stands
   // in its place; then it comes up once, over 450 ms, with its figures.
@@ -802,8 +832,8 @@ addEventListener('keydown', e => {
   else if (e.key === 'w') toggleWave();
   else if (e.key === '0') resetView();
   else if (e.key === 't') turnTo(dockI());
-  else if (e.key === '+' || e.key === '=') { view.zoom.target = Math.min(4.5, view.zoom.target + 0.5); invalidate(); }
-  else if (e.key === '-' || e.key === '_') { view.zoom.target = Math.max(0, view.zoom.target - 0.5); invalidate(); }
+  else if (e.key === '+' || e.key === '=') zoomTo(view.zoom.target + 0.5);
+  else if (e.key === '-' || e.key === '_') zoomTo(view.zoom.target - 0.5);
 });
 // Turning the Earth from the keyboard: Shift with an arrow key turns it 15 degrees, about the same axes a drag uses.
 function turnEarth(dx, dy) { view.qTarget = null; view.q = qnorm(qmul(qmul(qaxis(camUp, dx * 15 * RAD), qaxis(camRight, dy * 15 * RAD)), view.q)); invalidate(); }
@@ -822,13 +852,13 @@ const palette = createPalette({
     { title: 'Go to the deepest earthquake', keepsFocus: true, run: () => goTo(most(i => store.depth[i])) },
     { title: 'Go to the largest earthquake', keepsFocus: true, run: () => goTo(most(i => store.mag[i] || 0)) },
     { title: 'Go to the latest earthquake', keepsFocus: true, run: () => goTo(most(i => store.time[i])) },
-    { title: 'Zoom in', key: '+', run: () => { view.zoom.target = Math.min(4.5, view.zoom.target + 0.5); invalidate(); } },
-    { title: 'Zoom out', key: '\u2212', run: () => { view.zoom.target = Math.max(0, view.zoom.target - 0.5); invalidate(); } },
+    { title: 'Zoom in', key: '+', run: () => zoomTo(view.zoom.target + 0.5) },
+    { title: 'Zoom out', key: '\u2212', run: () => zoomTo(view.zoom.target - 0.5) },
     { title: 'Turn the Earth left', key: 'Shift \u2190', run: () => turnEarth(-1, 0) },
     { title: 'Turn the Earth right', key: 'Shift \u2192', run: () => turnEarth(1, 0) },
     { title: 'Turn the Earth up', key: 'Shift \u2191', run: () => turnEarth(0, -1) },
     { title: 'Turn the Earth down', key: 'Shift \u2193', run: () => turnEarth(0, 1) },
-    { title: 'Reset the view', run: () => { view.zoom.target = 0; view.q = HOME_Q(); invalidate(); } },
+    { title: 'Reset the view', run: resetView },
   ].filter(Boolean),
   // Places are searched off the same rows the table shows; the best eight are offered.
   search: q => { const out = []; for (let i = 0; i < store.n; i++) { const m = fuzzy(q, store.place[i]); if (m) out.push({ i, m }); }

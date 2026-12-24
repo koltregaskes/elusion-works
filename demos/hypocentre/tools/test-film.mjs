@@ -18,7 +18,11 @@ const ROOM = () => { window.F = []; const c = document.createElement('canvas'), 
   window.line = (a, b, preT) => { const last = window.F.at(-1).d; let pre = window.F[0].d; for (const f of window.F) if (f.t <= preT) pre = f.d; const pts = []; for (let k = 2; k <= 22; k++) { const u = k / 25, x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u; if (dist(px(last, x, y), px(pre, x, y)) > 70) pts.push([x, y, u]); }
     return { n: pts.length, cover: window.F.map(f => ({ t: f.t, c: pts.length ? pts.filter(p => dist(px(f.d, p[0], p[1]), px(last, p[0], p[1])) < 45).length / pts.length : 0, tip: Math.max(0, ...pts.filter(p => dist(px(f.d, p[0], p[1]), px(last, p[0], p[1])) < 45).map(p => p[2])) })) }; };
   // is there a dot of this colour within r pixels of each given point (one point per frame time)
-  window.dot = (at, col, r) => window.F.map(f => { let best = null; for (const p of at) if (!best || Math.abs(p.t - f.t) < Math.abs(best.t - f.t)) best = p; if (!best || !best.at) return { t: f.t, seen: null }; let n = 0; for (let y = best.at[1] - r; y <= best.at[1] + r; y++) for (let x = best.at[0] - r; x <= best.at[0] + r; x++) if (dist(px(f.d, x, y), col) < 90) n++; return { t: f.t, seen: n >= 6, n }; });
+  // A film frame's time stamp is good to a few frames, and in a fast move the dot travels many pixels per frame: so the dot is
+  // looked for at every place the page says it was within 120 ms of the frame, and counts as seen if its colour is at any of them.
+  window.dot = (at, col, r) => window.F.map(f => { let best = null; for (const p of at) if (!best || Math.abs(p.t - f.t) < Math.abs(best.t - f.t)) best = p; if (!best || !best.at) return { t: f.t, seen: null };
+    let top = 0; for (const p of at) { if (!p.at || (p !== best && Math.abs(p.t - f.t) > 120)) continue; let n = 0; for (let y = Math.round(p.at[1]) - r; y <= p.at[1] + r; y++) for (let x = Math.round(p.at[0]) - r; x <= p.at[0] + r; x++) if (dist(px(f.d, x, y), col) < 90) n++; if (n > top) top = n; }
+    return { t: f.t, seen: top >= 6, n: top }; });
   // mean change of the picture in a box between frames 100 ms apart
   window.change = (r, t0, step, n) => { const at = t => { let p = window.F[0]; for (const f of window.F) if (f.t <= t) p = f; return p.d; }, out = []; for (let k = 0; k < n; k++) { const a = at(t0 + k * step), b = at(t0 + (k + 1) * step); let s = 0, m = 0; for (let y = r.y; y < r.y + r.h; y += 3) for (let x = r.x; x < r.x + r.w; x += 3) { s += dist(px(a, x, y), px(b, x, y)); m++; } out.push(+(s / m).toFixed(1)); } return out; }; };
 
@@ -57,7 +61,7 @@ for (const run of RUNS) {
   // ---- reset view, after a person has turned the Earth and zoomed in ----
   { const { page, deep } = await open(); await page.evaluate(i => { window.hypocentre.pull(i); }, deep); await page.waitForTimeout(2400); await settle(page);
     const home = await page.evaluate(() => [...window.hypocentre.view.q]);
-    await page.evaluate(async () => { const h = window.hypocentre, q = h.view.q, k = Math.sin(0.16), c = Math.cos(0.16), r = [0, k, 0, c]; // a turn of about 18 degrees about the upright axis, and a zoom
+    await page.evaluate(async () => { const h = window.hypocentre, q = h.view.q, k = Math.sin(0.16), c = Math.cos(0.16), r = [0, 0, k, c]; // a turn of about 18 degrees in the plane of the cut face, which keeps the earthquake on the face and in sight, and a zoom
       const m = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
       h.view.q = m(r, q); h.view.qTarget = null; h.view.zoom.x = 1.2; h.view.zoom.target = 1.2; h.invalidate(); }); await page.waitForTimeout(500); await settle(page);
     const seen0 = await page.evaluate(() => window.hypocentre.marks.seen);
@@ -66,7 +70,8 @@ for (const run of RUNS) {
     const lost = D.filter(d => { if (d.t < 0) return false; let w = f.watch[0]; for (const x of f.watch) if (Math.abs(x.t - d.t) < Math.abs(w.t - d.t)) w = x; return inPic(w) && d.seen === false; });
     check('reset view, on film: the earthquake\'s dot is on the screen in every frame of the move (it was in sight before and is in sight after)', seen0 && D.at(-1).seen && lost.length <= 1, `in sight before ${seen0}, after ${D.at(-1).seen}; missing in ${lost.length} of ${D.length} frames${lost.length ? `, ${Math.round(lost[0].t)} to ${Math.round(lost.at(-1).t)} ms` : ''}`);
     const end = await page.evaluate(() => [...window.hypocentre.view.q]), dq = Math.abs(end[0] * home[0] + end[1] * home[1] + end[2] * home[2] + end[3] * home[3]);
-    check('reset view: with an earthquake at depth the Earth comes back to the view the send left it in', dq > 0.9995, `turned ${(2 * Math.acos(Math.min(1, dq)) * 180 / Math.PI).toFixed(1)} degrees from it`);
+    { const [x, y, z, w] = end, up = [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)], st = await page.evaluate(() => ({ zoom: window.hypocentre.view.zoom.x, seen: window.hypocentre.marks.seen })); void dq;
+      check('reset view: the whole Earth is back with north up, and the earthquake at depth is on the cut face and in sight', up[1] > 0.97 && st.zoom < 0.01 && st.seen, `north is ${(Math.acos(Math.min(1, up[1])) * 180 / Math.PI).toFixed(1)} degrees from upright; zoom ${st.zoom.toFixed(2)}; mark in sight ${st.seen}`); }
     const ch = await room.evaluate(r => window.change(r, 0, 100, 12), G.pic), moving = ch.filter(c => c > 2.5).length, big = Math.max(...ch), tot = ch.reduce((a, b) => a + b, 0);
     check('reset view, on film: the move is spread over time; no single 100 ms step holds more than 45% of all the change', moving >= 4 && big / tot <= 0.45, `change per 100 ms: ${ch.join(' ')}`);
     await page.close(); }
