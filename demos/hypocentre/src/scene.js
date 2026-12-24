@@ -652,6 +652,10 @@ export function createScene(canvas) {
       };
       const use = (fbo, w, h, sc) => { rw = w; rh = h; rs = sc; gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, w, h); };
       const present = (fbo, w, h, filter) => {
+        // The browser empties the canvas at the first draw or clear of a frame, and a copy does not count as either: a
+        // frame made only of copies (no earthquakes loaded, nothing moving) was emptied after the picture was put on it.
+        // So the canvas is cleared here, before the copy.
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
         gl.blitFramebuffer(0, 0, w, h, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, filter);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); rw = canvas.width; rh = canvas.height; rs = 1; gl.viewport(0, 0, rw, rh);

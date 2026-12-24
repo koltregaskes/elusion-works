@@ -236,7 +236,7 @@ for (const v of RUNS) {
   for (const k of ['names', 'figs', 'note', 'where', 'chips', 'depth']) check(`the same wording at every size and in both modes: ${k}`, keys.every(key => JSON.stringify(words[key][k]) === JSON.stringify(a[k])), keys.map(key => JSON.stringify(words[key][k])).filter((x, i, all) => all.indexOf(x) === i).join(' vs ')); }
 
 // ---- loading: the Earth is never shown half made ----
-for (const mode of ['canvas', 'overlay']) if (!process.env.ONLY || process.env.ONLY.split(',').includes(mode + 1440)) {
+for (const mode of ['canvas', 'overlay']) if (!process.env.ONLY || process.env.ONLY.split(',').some(o => o === mode + 1440 || o === 'loading')) {
   const label = `${mode} 1440x900 loading`, check = (name, ok, detail = '') => results.push({ label, name, ok: !!ok, detail: String(detail) });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }), page = await ctx.newPage();
   let release; const held = new Promise(r => { release = r; });
@@ -253,6 +253,15 @@ for (const mode of ['canvas', 'overlay']) if (!process.env.ONLY || process.env.O
   check('once it is whole it comes up once, over about half a second, and never goes back', fr.length >= 3 && fr[0].x < 0.6 && fr.at(-1).x === 1 && rising && took >= 250 && took <= 1500, `${fr.length} frames, first ${fr[0] ? fr[0].x.toFixed(2) : '?'}, ${Math.round(took)} ms`);
   await settle(page); check('and then the figures stand on it', await page.evaluate(() => document.documentElement.dataset.earth === '1' && [...document.querySelectorAll('.lab')].some(e => !e.hidden && getComputedStyle(e).opacity === '1')));
   await ctx.close();
+  // The same with the list of earthquakes never arriving: the Earth must still stand there, lit, behind its figures.
+  { const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }), p2 = await ctx2.newPage();
+    await p2.route('**/all_day.geojson', () => {});
+    await p2.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : ''), { waitUntil: 'commit' });
+    await p2.waitForFunction(() => window.hypocentre && window.hypocentre.earthIn === 1, null, { timeout: 30000 }); await p2.waitForTimeout(700);
+    const litOf = async () => { const im = await pixels(p2, pic), bg = [im.d[0], im.d[1], im.d[2]]; let n = 0; for (let k = 0; k < im.d.length; k += 4) if (Math.abs(im.d[k] - bg[0]) + Math.abs(im.d[k + 1] - bg[1]) + Math.abs(im.d[k + 2] - bg[2]) > 12) n++; return n / (im.w * im.h); };
+    const first = await litOf(); await p2.evaluate(() => window.hypocentre.invalidate()); await p2.waitForTimeout(400); const again = await litOf();
+    check('with the list of earthquakes still on its way, the Earth itself is lit, and stays lit when the page repaints', first > 0.2 && again > 0.2, `${(first * 100).toFixed(0)}% then ${(again * 100).toFixed(0)}% of its place is lit`);
+    await ctx2.close(); }
 }
 
 await browser.close(); await server.close();
