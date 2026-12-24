@@ -87,6 +87,12 @@ for (const v of RUNS) {
     return page.evaluate(() => { const h = window.hypocentre, o = h.scene.waveLines || [], by = [[], [], [], []];
       for (let n = 0; n < o.length; n += 7) { const k = Math.floor(o[n + 6] + 0.02); by[k].push({ len: Math.hypot(o[n + 3] - o[n], o[n + 4] - o[n + 1], o[n + 5] - o[n + 2]), ra: Math.hypot(o[n], o[n + 1], o[n + 2]), rb: Math.hypot(o[n + 3], o[n + 4], o[n + 5]), fade: o[n + 6] - k }); }
       return { p: by[0].length, s: by[1].length, edge: by[2], hatch: by[3], stretch: h.view.stretch.target, end: h.wave.end, coreAt: h.wave.field.coreAt, say: document.querySelector('.wave-text').textContent }; }); };
+  { // the caption for the P wave reaching the far side is only said once no P front is left on the screen, and names a time
+    const far = await page.evaluate(i => { window.hypocentre.showWave(i, 1); return new Promise(r => { const go = () => window.hypocentre.wave.field ? r(window.hypocentre.wave.pFar) : setTimeout(go, 50); go(); }); }, deep);
+    check('the model gives a time for the P wave reaching the far side', far > 900 && far < 1400, String(far));
+    const before = await lines(far - 60), after = await lines(far + 25);
+    check('just before that time a P front is still drawn and the caption does not say P has crossed', before.p > 0 && !/crossed the whole Earth/.test(before.say), JSON.stringify({ p: before.p, say: before.say }));
+    check('after it no P front is drawn, and the caption says P waves crossed the whole Earth and in how long', after.p === 0 && /P waves crossed the whole Earth in \d+ min \d\d s\./.test(after.say) && /S waves stop at the liquid outer core/.test(after.say), JSON.stringify({ p: after.p, say: after.say })); }
   const early = await lines(120);
   check('while the waves are followed the Earth is at its true depth scale, so a round front is drawn round', early.stretch === 0, String(early.stretch));
   check('before the S front meets the core nothing but the two fronts is drawn: no shadow line, no hatching', early.p > 10 && early.s > 10 && early.edge.length === 0 && early.hatch.length === 0 && early.coreAt > 120, JSON.stringify({ p: early.p, s: early.s, e: early.edge.length, h: early.hatch.length }));

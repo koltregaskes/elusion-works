@@ -39,6 +39,11 @@ for (const [w, h] of SIZES) {
   await page.keyboard.press('s'); await settle(page);
   await page.evaluate(i => window.hypocentre.showWave(i, 600), d); await settle(page); await page.waitForTimeout(300); await settle(page); v = await read();
   check(`${at}, replay: the bar and its buttons are on the screen and the band is unchanged`, !v.ctl.length && v.band && v.card && v.scroll <= 0, v.ctl.join(', '));
+  { const g = await page.evaluate(() => { const d = window.hypocentre.disc, t = document.getElementById('waveTrack').getBoundingClientRect(); return { low: d.cy + d.r, say: d.say ? d.say.y : null, track: Math.round(t.width) }; });
+    if (g.say != null) check(`${at}, replay: the caption sits below the Earth, not across it`, g.low <= g.say + 1, `Earth down to ${g.low.toFixed(0)} px, caption from ${g.say.toFixed(0)} px`);
+    { const r0 = await page.evaluate(() => window.hypocentre.disc.r); await page.evaluate(i => window.hypocentre.showWave(i, 1e9), d); await settle(page); await page.waitForTimeout(300); await settle(page); const r1 = await page.evaluate(() => window.hypocentre.disc.r); await page.evaluate(i => window.hypocentre.showWave(i, 600), d); await settle(page);
+      check(`${at}, replay: the Earth keeps its size from the middle of the replay to its end, whatever the caption says`, Math.abs(r1 - r0) < 0.5, `${r0.toFixed(1)} px then ${r1.toFixed(1)} px`); }
+    check(`${at}, replay: the time slider is long enough to aim at`, g.track >= (w >= 1020 ? 240 : Math.min(200, w * 0.55)), `${g.track} px`); }
   if (w === 1440 || w === 1536) { // search: a place that holds the word, never one that only holds its letters in order
     await page.evaluate(() => window.hypocentre.showWave(null)); await page.keyboard.press('/'); await page.keyboard.type('adak'); await page.waitForTimeout(300);
     const got = await page.evaluate(() => [...document.querySelectorAll('.pal-item .pal-title')].map(e => e.textContent));

@@ -27,7 +27,7 @@ function sampler() {
     s.chips = ['waveBtn', 'scaleNote', 'viewBtn'].map(id => ({ id, o: eo($(id)), b: box($(id)) }));
     s.labs = [...document.querySelectorAll('.lab')].map(e => ({ s: e.textContent, o: eo(e), b: box(e) })).filter(l => l.o > 0.02);
     if (h && h.store && h.view && h.view.layout) {
-      s.busy = h.busy; const d = h.docked; s.docked = d;
+      s.busy = h.busy; const d = h.docked; s.docked = d; s.paths = d >= 0 && h.pathsReady ? h.pathsReady(d) : false;
       const any = h.pinned.size ? [...h.pinned.values()].at(-1) : null;
       if (any) s.card = { i: any.i, tx: +any.t.x.toFixed(4), lift: +(+any.lift).toFixed(3), rect: any.rect ? [any.rect.x, any.rect.y, any.rect.w, any.rect.h].map(v => Math.round(v * 10) / 10) : null };
       const P = h.view.layout.pic, ring = $('ring'); s.ring = { o: eo(ring), x: ring ? +ring.getAttribute('cx') + P.x : 0, y: ring ? +ring.getAttribute('cy') + P.y : 0 };
@@ -90,12 +90,14 @@ for (const run of RUNS) {
     check('send to depth: nothing pops; the mark, its figure and the line come up over several frames', !pops.length, pops.slice(0, 3).join('; '));
     const off = S.filter(s => s.ring.o > 0.05 && s.at && Math.hypot(s.ring.x - s.at[0], s.ring.y - s.at[1]) > 2.5); check('send to depth: whenever the mark is showing it is on its point, also while the Earth turns', !off.length, off.length ? `${off.length} samples, worst ${Math.max(...off.map(s => Math.hypot(s.ring.x - s.at[0], s.ring.y - s.at[1]))).toFixed(0)} px` : '');
     const landed = S.find(s => s.card && s.card.tx >= 0.98), shown = S.find(s => s.ring.o > 0.5); check('send to depth: the mark is on the Earth within 0.9 s of the card landing, not only after the turn has ended', landed && shown && shown.t - landed.t < 900, landed && shown ? `${shown.t - landed.t} ms after landing` : 'never');
-    const jump = []; for (let k = 1; k < S.length; k++) for (const c of S[k].chips) { const p = S[k - 1].chips.find(x => x.id === c.id); if (p.o > 0.05 && c.o > 0.05 && Math.abs(p.b[0] - c.b[0]) + Math.abs(p.b[1] - c.b[1]) > 2) jump.push(`${c.id} at ${S[k].t} ms`); } check('send to depth: no button under the band jumps', !jump.length, jump.slice(0, 3).join('; ')); }
+    const jump = []; for (let k = 1; k < S.length; k++) for (const c of S[k].chips) { const p = S[k - 1].chips.find(x => x.id === c.id); if (p.o > 0.05 && c.o > 0.05 && Math.abs(p.b[0] - c.b[0]) + Math.abs(p.b[1] - c.b[1]) > 2) jump.push(`${c.id} at ${S[k].t} ms`); } check('send to depth: no button under the band jumps', !jump.length, jump.slice(0, 3).join('; '));
+    const sent = S.find(s => s.card), ready = S.find(s => s.paths); check('send to depth: the wave paths are worked out within 1.5 s, so a replay asked for straight away starts straight away', sent && ready && ready.t - sent.t < 1500, sent && ready ? `${ready.t - sent.t} ms after sending` : 'not ready by the end of the sample'); }
 
   // ---- replay start ----
   { const S = sheets.replay = await record(page, 2200, () => page.evaluate(i => window.hypocentre.showWave(i, 0, true), deep)), W = S.filter(s => s.wave);
     const early = W.filter(s => s.wave.t > 3 && s.wave.t < 150); check('replay: the start is sampled', early.length >= 2, `${early.length} samples in the first 150 s of the clock`);
     const none = W.filter(s => s.wave.t > 12 && s.wave.t < 600 && s.wave.nP === 0); check('replay: a P front is drawn from the first seconds of the clock, not popped in later', !none.length && early.length >= 2, none.length ? `${none.length} samples without a front, clock ${none[0].wave.t} to ${none.at(-1).wave.t} s` : '');
+    const idle = W.filter(s => s.paths && /Working out/.test(s.wave.say || '')); check('replay: the caption never says the paths are being worked out once they are ready', !idle.length, idle.length ? `${idle.length} samples, first at ${idle[0].t} ms` : '');
     const first = W.find(s => s.wave.nP > 0); check('replay: the first front seen is small (it grows from the earthquake)', first && first.wave.far < 0.2, first ? `first seen at clock ${first.wave.t} s, reaching ${first.wave.far} of an Earth radius` : 'none');
     let back = []; for (let k = 1; k < W.length; k++) if (W[k].wave.t > W[k - 1].wave.t && W[k].wave.nP && W[k - 1].wave.nP && W[k].wave.far < W[k - 1].wave.far - 0.02 && W[k].wave.t < 600) back.push(W[k].wave.t); check('replay: the P front only grows over the first ten minutes of the clock', !back.length, back.slice(0, 3).join(', '));
     // truth: every kind of line drawn has its entry in the key, and the caption names only what is on the screen

@@ -501,8 +501,9 @@ export function createScene(canvas) {
           if (sc !== sd) pts.push(at(r1, p1 + (p0 - p1) * c / (c - d))); if (sd !== sa) pts.push(at(r1 + (r0 - r1) * d / (d - a), p0));
           // A P front ends where the core's shadow begins. It thins out over its last few cells so the end reads
           // as the wave running out, not as a line cut short.
-          let fade = 0;
-          if (kind === 0) { let near = 9; for (let di = -4; di <= 5 && near > 1; di++) for (let dj = -4; dj <= 5; dj++) { const i2 = i + di, j2 = j + dj; if (i2 < 0 || i2 > FR || j2 < 0 || j2 > FP) continue; if (grid[i2 * (FP + 1) + j2] === Infinity) { const dd = Math.max(Math.abs(di - 0.5), Math.abs(dj - 0.5)); if (dd < near) near = dd; } }
+          let fade = 0; const inCore = (i + 0.5) / FR * 0.9995 < CORE;
+          if (kind === 0) { let near = 9; for (let di = -4; di <= 5 && near > 1; di++) for (let dj = -4; dj <= 5; dj++) { const i2 = i + di, j2 = j + dj; if (i2 < 0 || i2 > FR || j2 < 0 || j2 > FP) continue; if ((i2 / FR * 0.9995 < CORE) !== inCore) continue; /* a shadow across the core's edge is another region: the front runs right up to the edge */ if (grid[i2 * (FP + 1) + j2] === Infinity) { const dd = Math.max(Math.abs(di - 0.5), Math.abs(dj - 0.5)); if (dd < near) near = dd; } }
+            if (near < 2) continue; // the very end of a front, or a crumb of one between two shadows: not drawn
             fade = near >= 4.5 ? 0 : 0.4 * (1 - Math.max(0, near - 1.5) / 3); }
           for (let n = 0; n + 1 < pts.length; n += 2) out.push(...drawn(pts[n]), ...drawn(pts[n + 1]), kind + fade);
         }
