@@ -41,3 +41,37 @@ what held up in each and makes it one system:
 
 A point checked from the review: the outer 700 km is drawn exactly three times its true thickness (11% of the
 radius drawn as 33%), so the wording "Outer 700 km drawn 3× thicker" is correct.
+
+## E, D made into rules
+
+D was scored by a second fresh reviewer and by the supervisor; the faults were mostly breaches of rules that D had
+not written down. E is D with those rules written into the still generator and checked by it on every frame. The
+check table is `E-checks.txt`; all checks pass on all seven frames.
+
+Rules, each with a check:
+
+- No label touches a boundary line, and no wave front runs through a figure.
+- No two labels overlap, and every label is inside the picture.
+- One text style for everything set on the Earth. The unit is given once on the boundary figures.
+- One rule for the event's depth: set level at the head of its line, just outside the ground; if the head is out of
+  the picture, beside the mark. Off the section there is no mark, only a pointer on the rim with the depth and
+  where the event lies.
+- The card and the depth scale are one band with one border, the same in every frame.
+- The stretch is marked on the scale itself with a bracket over the outer 700 km, or the scale says "true scale".
+- The scale is headed "DEPTH, KM".
+
+What changed in the layout:
+
+- The scale runs level under the Earth, joined to the card at the edge of the table, and is 490 px long on the
+  desktop frames (it was 160) and 342 px on the phone. The Earth has the whole picture above it to itself.
+- Boundary figures are larger, sit clear of their lines on a short tick, and move aside when a front or the event's
+  line is in the way.
+- Replay: one bar with a track and a handle; the letters sit on the fronts; one soft glow behind each front; the
+  shadow is hatched on both cut faces with smooth edges; at the end, the line where the shadow meets the ground is
+  drawn on the outside of the globe with ticks on the shadow side and a label.
+- Phone: buttons to start, pause and stop the replay beside the Earth, at 44 px; the card has its second line back.
+- New frames: the end of the replay on the desktop (`E-w5-waves-end`).
+
+Known limits of these stills: the shadow line on the ground is placed with a flat projection and held inside the
+globe's outline, so it is a few pixels out near the limb; for this event most of the shadow lies on the far side.
+At true scale the four figures for the outer 700 km sit 7 px apart on the scale, with slanted leaders.
