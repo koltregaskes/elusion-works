@@ -41,7 +41,7 @@ node demos/hypocentre/tools/test-signature.mjs      # 248 checks: 2 modes x 3 vi
 node demos/hypocentre/tools/test-dock.mjs           # 324 checks: the band, the marks, the figures, the phone sheet; 2 modes x 2 widths
 node demos/hypocentre/tools/test-waves.mjs          # 86 checks: the wave replay by key, button and tap; stills with reduced motion; S never inside the liquid core
 node demos/hypocentre/tools/test-rays.mjs           # 22 checks: the ray tracer against published travel times
-node demos/hypocentre/tools/test-widths.mjs         # 96 checks: the band at twelve screen sizes from 360 to 1920 wide
+node demos/hypocentre/tools/test-widths.mjs         # 97 checks: the band at twelve screen sizes, and the search from 360 to 1920 wide
 node demos/hypocentre/tools/lint-craft.mjs          # 21 static craft rules
 node demos/hypocentre/tools/capture.mjs             # stills and H.264 recordings at 1440 and 390 wide, both modes
 node demos/hypocentre/tools/measure-load.mjs        # download size, LCP and CLS on a throttled phone profile

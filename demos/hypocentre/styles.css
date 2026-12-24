@@ -200,6 +200,7 @@ kbd + kbd { margin-inline-start: 0; }
 .grid > .scroller, .grid > .skeleton-rows { align-self: start; }
 .row.is-out:focus-visible::before { outline: 2px solid var(--focus); outline-offset: 3px; }
 .state { padding-inline: 16px; }
+@media (max-width: 1019px) { .state { align-content: start; padding-block: 18px 16px; } }
 .pal-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 12px 8px; border-block-start: 1px solid var(--line-soft); color: var(--fg-3); font-size: 11.5px; }
 .pal-keys kbd:first-child { margin-inline-start: 0; }
 .pal-close { display: none; min-block-size: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--fg-2); font: 500 13px/1 var(--sans); position: relative; }

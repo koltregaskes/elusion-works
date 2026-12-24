@@ -39,6 +39,8 @@ export function createPalette({ commands, search }) {
     const q = input.value.trim();
     const cmds = commands().map(c => ({ ...c, m: fuzzy(q, c.title) })).filter(c => c.m).sort((a, b) => b.m.score - a.m.score);
     const found = q.length >= 2 ? search(q) : [];
+    // When something holds what was typed as a whole, anything that only holds its letters in order is left out.
+    const strict = [...cmds, ...found].some(it => it.m && it.m.score >= 100); if (strict) for (let k = cmds.length - 1; k >= 0; k--) if (cmds[k].m.score < 100) cmds.splice(k, 1);
     items = [...cmds, ...found].slice(0, 25);
     list.textContent = '';
     items.forEach((it, i) => {

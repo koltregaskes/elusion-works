@@ -34,6 +34,12 @@ for (const [w, h] of SIZES) {
   await page.keyboard.press('s'); await settle(page);
   await page.evaluate(i => window.hypocentre.showWave(i, 600), d); await settle(page); await page.waitForTimeout(300); await settle(page); v = await read();
   check(`${at}, replay: the bar and its buttons are on the screen and the band is unchanged`, !v.ctl.length && v.band && v.card && v.scroll <= 0, v.ctl.join(', '));
+  if (w === 1440 || w === 1536) { // search: a place that holds the word, never one that only holds its letters in order
+    await page.evaluate(() => window.hypocentre.showWave(null)); await page.keyboard.press('/'); await page.keyboard.type('adak'); await page.waitForTimeout(300);
+    const got = await page.evaluate(() => [...document.querySelectorAll('.pal-item .pal-title')].map(e => e.textContent));
+    check(`${at}: searching for a place lists only places that hold the word`, got.length >= 1 && got.every(g => /adak/i.test(g)), got.join(' | '));
+    await page.keyboard.press('Escape');
+  }
   check(`${at}: no console or page errors`, !errors.length, errors.join(' | ').slice(0, 200));
   await page.context().close();
 }

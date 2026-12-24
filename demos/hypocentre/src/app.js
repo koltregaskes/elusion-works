@@ -741,6 +741,8 @@ const palette = createPalette({
   ].filter(Boolean),
   // Places are searched off the same rows the table shows; the best eight are offered.
   search: q => { const out = []; for (let i = 0; i < store.n; i++) { const m = fuzzy(q, store.place[i]); if (m) out.push({ i, m }); }
+    // A place that holds the typed word beats one that only holds its letters in order: when any does, only those are listed.
+    const whole = out.filter(o => o.m.score >= 100); if (whole.length) { out.length = 0; out.push(...whole); }
     return out.sort((a, b) => b.m.score - a.m.score).slice(0, 8).map(({ i, m }) => ({ title: store.place[i], m, keepsFocus: true,
       hint: `M\u00a0${Number.isFinite(store.mag[i]) ? store.mag[i].toFixed(1) : '\u2013'} \u00b7 ${store.depth[i] < 100 ? store.depth[i].toFixed(1) : Math.round(store.depth[i])}\u00a0km`, run: () => goTo(i) })); },
 });
