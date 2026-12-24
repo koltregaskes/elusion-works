@@ -204,7 +204,7 @@ function pull(i, { animate = true } = {}) {
   if (!HIC) { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
   const before = dockI();
   // No card flies. The Earth turns to the earthquake, a line goes down from the ground to it, and the card comes into the band over the words that were there.
-  p.t.target = 1; p.t.set(1); if (animate && !reducedMotion.matches) { p.send = { prev: before, drop: 0, k: 0, wipe: 0, cell: $('dockCard').offsetHeight }; turn.cap = 0.7; wasArriving = true; fromEmpty = !pinned.size && !sheetUp && sheet.settled; /* sent from the whole list on a phone, the band comes back into sight without its old words: the card is already on its way to them */ $('dock').classList.add('arriving', 'used'); }
+  p.t.target = 1; p.t.set(1); if (animate && !reducedMotion.matches) { p.send = { prev: before, drop: 0, k: 0, wipe: 0, cell: 0 /* measured in the next frame, not in the key handler */ }; turn.cap = 0.7; wasArriving = true; fromEmpty = !pinned.size && !sheetUp && sheet.settled; /* sent from the whole list on a phone, the band comes back into sight without its old words: the card is already on its way to them */ $('dock').classList.add('arriving', 'used'); }
   pinned.set(i, p); markGaps();
   view.qTarget = targetFor(i); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; }
   refreshStates(); invalidate();
@@ -215,7 +215,7 @@ function putBack(i) {
   if (reducedMotion.matches || i !== dockI() || sheetUp || p.send) return recall(i);
   if (wave && wave.i === i) showWave(null);
   // The send, undone: the line draws back up to the ground while the card rolls down out of the band and the band's own words roll back in.
-  p.leaving = true; p.back = { t0: performance.now(), k: 1, wipe: 1, cell: $('dockCard').offsetHeight, solo: pinned.size === 1 }; rollingOut = p.back.solo; $('dock').classList.add('leaving'); $('dock').classList.remove('used'); /* the band's words roll back in; they do not also fade */ invalidate();
+  p.leaving = true; p.back = { t0: performance.now(), k: 1, wipe: 1, cell: 0, solo: pinned.size === 1 }; rollingOut = p.back.solo; $('dock').classList.add('leaving'); $('dock').classList.remove('used'); /* the band's words roll back in; they do not also fade */ invalidate();
 }
 function recall(i) {
   if (wave && wave.i === i) showWave(null);
@@ -413,6 +413,7 @@ function step(now) {
   sendWipe = null; for (const p of pinned.values()) if (p.send) { const s = p.send, now = performance.now(); moving = true; arriving = true; if (p.i !== dockI()) { delete p.send; continue; }
     if (!s.drop && !view.qTarget) s.drop = now; if (s.drop) { const u = Math.min(1, (now - s.drop) / SEND_DROP); s.k = 1 - Math.pow(1 - u, 1.6); s.wipe = Math.min(1, Math.max(0, (now - s.drop - (SEND_DROP - SEND_WIPE)) / SEND_WIPE)); s.wipe = s.wipe * s.wipe * (3 - 2 * s.wipe); if (u >= 1) { delete p.send; arriving = false; } else sendWipe = s.wipe; } else sendWipe = 0; }
   for (const p of [...pinned.values()]) if (p.back) { const u = Math.min(1, (performance.now() - p.back.t0) / BACK_MS), e = u * u * (3 - 2 * u); p.back.k = 1 - e; p.back.wipe = p.back.solo ? 1 - e : 1; moving = true; if (u >= 1) { sendWipe = null; recall(p.i); } else if (p.back.solo) sendWipe = Math.max(0.001, p.back.wipe); }
+  for (const p of pinned.values()) { const st = p.send || p.back; if (st && !st.cell) st.cell = $('dockCard').offsetHeight; }
   { const sp = pinned.get(dockI()), cell = sp && (sp.send || sp.back) ? (sp.send || sp.back).cell : 0, w = sendWipe == null ? '' : ((1 - sendWipe) * cell).toFixed(1); if (w !== wipeCss) { wipeCss = w; const d = $('dock'); d.style.setProperty('--roll', (w === '' ? '0' : w) + 'px'); d.style.setProperty('--cellh', cell + 'px'); d.classList.toggle('wiping', sendWipe != null && sendWipe > 0); } }
   if (false && !arriving && wasArriving && view.qTarget) arriving = true; // the Earth is still turning the earthquake into view: the band waits, and says where it is as the mark comes up at the end of the turn
   if (arriving !== wasArriving) { wasArriving = arriving; $('dock').classList.toggle('arriving', arriving); } // the band says where the card is only once the card is nearly there
