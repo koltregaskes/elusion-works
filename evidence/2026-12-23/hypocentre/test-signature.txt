@@ -31,6 +31,11 @@ ok   [canvas 1440x900@1] the element takes focus from script and matches :focus-
 ok   [canvas 1440x900@1] browser find locates the text inside the element
 ok   [canvas 1440x900@1] each row is drawn once after a row has been sent to depth
 ok   [canvas 1440x900@1] with the Earth turned away the card is reported hidden by rock
+ok   [canvas 1440x900@1] table: no heading, cell or stand-in is cut short (every place name is whole)
+ok   [canvas 1440x900@1] table: the list holds only events; the place of a row at depth keeps that row's own figures in its own slot
+ok   [canvas 1440x900@1] no control or note lies over a label on the section or over a card
+ok   [canvas 1440x900@1] the selected event is held at the edge of the list when its row is scrolled away
+ok   [canvas 1440x900@1] a click on the held event brings its row back into the list
 ok   [canvas 1440x900@1] Escape returns the same element to its row, hit-testable in its place in the list
 ok   [canvas 1440x900@1] the card was really painted where it was hit-tested
 ok   [canvas 1440x900@1] legend: each depth figure stands where the colour scale reaches that depth
@@ -68,6 +73,11 @@ ok   [canvas 1440x900@2] the element takes focus from script and matches :focus-
 ok   [canvas 1440x900@2] browser find locates the text inside the element
 ok   [canvas 1440x900@2] each row is drawn once after a row has been sent to depth
 ok   [canvas 1440x900@2] with the Earth turned away the card is reported hidden by rock
+ok   [canvas 1440x900@2] table: no heading, cell or stand-in is cut short (every place name is whole)
+ok   [canvas 1440x900@2] table: the list holds only events; the place of a row at depth keeps that row's own figures in its own slot
+ok   [canvas 1440x900@2] no control or note lies over a label on the section or over a card
+ok   [canvas 1440x900@2] the selected event is held at the edge of the list when its row is scrolled away
+ok   [canvas 1440x900@2] a click on the held event brings its row back into the list
 ok   [canvas 1440x900@2] Escape returns the same element to its row, hit-testable in its place in the list
 ok   [canvas 1440x900@2] the card was really painted where it was hit-tested
 ok   [canvas 1440x900@2] legend: each depth figure stands where the colour scale reaches that depth
@@ -96,6 +106,11 @@ ok   [canvas 390x844@2] the element takes focus from script and matches :focus-v
 ok   [canvas 390x844@2] browser find locates the text inside the element
 ok   [canvas 390x844@2] each row is drawn once after a row has been sent to depth
 ok   [canvas 390x844@2] with the Earth turned away the card is reported hidden by rock
+ok   [canvas 390x844@2] table: no heading, cell or stand-in is cut short (every place name is whole)
+ok   [canvas 390x844@2] table: the list holds only events; the place of a row at depth keeps that row's own figures in its own slot
+ok   [canvas 390x844@2] no control or note lies over a label on the section or over a card
+ok   [canvas 390x844@2] the selected event is held at the edge of the list when its row is scrolled away
+ok   [canvas 390x844@2] a click on the held event brings its row back into the list
 ok   [canvas 390x844@2] Escape returns the same element to its row, hit-testable in its place in the list
 ok   [canvas 390x844@2] the card was really painted where it was hit-tested
 ok   [canvas 390x844@2] touch: one tap selects, a second sends the row to its depth, a tap on its card brings it back
@@ -134,6 +149,11 @@ ok   [overlay 1440x900@1] the element takes focus from script and matches :focus
 ok   [overlay 1440x900@1] browser find locates the text inside the element
 ok   [overlay 1440x900@1] each row is drawn once after a row has been sent to depth
 ok   [overlay 1440x900@1] with the Earth turned away the card is reported hidden by rock
+ok   [overlay 1440x900@1] table: no heading, cell or stand-in is cut short (every place name is whole)
+ok   [overlay 1440x900@1] table: the list holds only events; the place of a row at depth keeps that row's own figures in its own slot
+ok   [overlay 1440x900@1] no control or note lies over a label on the section or over a card
+ok   [overlay 1440x900@1] the selected event is held at the edge of the list when its row is scrolled away
+ok   [overlay 1440x900@1] a click on the held event brings its row back into the list
 ok   [overlay 1440x900@1] Escape returns the same element to its row, hit-testable in its place in the list
 ok   [overlay 1440x900@1] the card was really painted where it was hit-tested
 ok   [overlay 1440x900@1] legend: each depth figure stands where the colour scale reaches that depth
@@ -169,6 +189,11 @@ ok   [overlay 1440x900@2] the element takes focus from script and matches :focus
 ok   [overlay 1440x900@2] browser find locates the text inside the element
 ok   [overlay 1440x900@2] each row is drawn once after a row has been sent to depth
 ok   [overlay 1440x900@2] with the Earth turned away the card is reported hidden by rock
+ok   [overlay 1440x900@2] table: no heading, cell or stand-in is cut short (every place name is whole)
+ok   [overlay 1440x900@2] table: the list holds only events; the place of a row at depth keeps that row's own figures in its own slot
+ok   [overlay 1440x900@2] no control or note lies over a label on the section or over a card
+ok   [overlay 1440x900@2] the selected event is held at the edge of the list when its row is scrolled away
+ok   [overlay 1440x900@2] a click on the held event brings its row back into the list
 ok   [overlay 1440x900@2] Escape returns the same element to its row, hit-testable in its place in the list
 ok   [overlay 1440x900@2] the card was really painted where it was hit-tested
 ok   [overlay 1440x900@2] legend: each depth figure stands where the colour scale reaches that depth
@@ -197,6 +222,11 @@ ok   [overlay 390x844@2] the element takes focus from script and matches :focus-
 ok   [overlay 390x844@2] browser find locates the text inside the element
 ok   [overlay 390x844@2] each row is drawn once after a row has been sent to depth
 ok   [overlay 390x844@2] with the Earth turned away the card is reported hidden by rock
+ok   [overlay 390x844@2] table: no heading, cell or stand-in is cut short (every place name is whole)
+ok   [overlay 390x844@2] table: the list holds only events; the place of a row at depth keeps that row's own figures in its own slot
+ok   [overlay 390x844@2] no control or note lies over a label on the section or over a card
+ok   [overlay 390x844@2] the selected event is held at the edge of the list when its row is scrolled away
+ok   [overlay 390x844@2] a click on the held event brings its row back into the list
 ok   [overlay 390x844@2] Escape returns the same element to its row, hit-testable in its place in the list
 ok   [overlay 390x844@2] the card was really painted where it was hit-tested
 ok   [overlay 390x844@2] touch: one tap selects, a second sends the row to its depth, a tap on its card brings it back
@@ -205,4 +235,4 @@ ok   [overlay 390x844@2] narrow screen: the rows fill the list, no dead strip un
 ok   [overlay 390x844@2] legend: each depth figure stands where the colour scale reaches that depth
 ok   [overlay 390x844@2] no console or page errors
 
-206/206 checks passed
+236/236 checks passed

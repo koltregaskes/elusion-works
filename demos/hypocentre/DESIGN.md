@@ -33,7 +33,7 @@ and putting the live table row itself at that depth is something a page could no
 Run everything from the repository root:
 
 ```
-node demos/hypocentre/tools/test-signature.mjs      # 206 checks: 2 modes x 3 viewports
+node demos/hypocentre/tools/test-signature.mjs      # 236 checks: 2 modes x 3 viewports
 node demos/hypocentre/tools/test-waves.mjs          # 86 checks: the wave replay by key, button and tap; stills with reduced motion; S never inside the liquid core
 node demos/hypocentre/tools/lint-craft.mjs          # 21 static craft rules
 node demos/hypocentre/tools/capture.mjs             # stills and H.264 recordings at 1440 and 390 wide, both modes
@@ -198,7 +198,7 @@ side-by-side review on a real machine.
 
 | Target | State on this branch |
 | --- | --- |
-| Same node, hit-testable, focusable, found by find; proved by a test | Met: 206 of 206 checks |
+| Same node, hit-testable, focusable, found by find; proved by a test | Met: 236 of 236 checks |
 | Fallback offers every function, proved by the same test | Met: every check runs in both modes |
 | No frame longer than 50 ms while turning or zooming; INP at most 50 ms at 4x CPU throttle | Not met on the software renderer used here, and not checked on real hardware. Time to next paint, worst case: 152 to 280 ms at 4x CPU, 96 to 184 ms at 1x. What was found at the cause: the page's own script is not what blocks (one animation frame over 50 ms in a whole profiled journey, the Enter handler at 22 ms); on this renderer an empty full-window WebGL frame already costs 32 ms median and 56 ms worst per key press at 4x (`tools/measure-renderer-floor.mjs`), and one moving frame of this scene costs about 24 ms of renderer time however small it is drawn, because presenting the full-size canvas dominates. Two changes were tried and measured, and neither moved the worst case: smaller resolution rungs, and finishing each frame before starting the next. So 50 ms cannot be shown here for any page that presents a WebGL frame. The bar this page is held to until it is run on a GPU is the published one for interaction latency, 200 ms (web.dev, Interaction to Next Paint, 'good'), at 4x CPU throttle: the two fallback runs meet it (152 and 184 ms) and the two canvas runs do not (272 and 280 ms) |
 | Keyboard-complete with a command palette | Met: table navigation, send, recall, cut, scale, zoom, turning the Earth (Shift with an arrow) and a palette on Ctrl K or / |
