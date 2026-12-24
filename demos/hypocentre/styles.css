@@ -294,7 +294,7 @@ kbd + kbd { margin-inline-start: 0; }
    in the band's left part; the dock's own elements never cover that part. ---- */
 .slot-globe { margin-block-end: 182px; }
 .dock { position: fixed; z-index: 2; inset-block-end: 14px; inset-inline: calc(32px + max(480px, (100vw - 32px) * 0.42)) 16px; display: grid; gap: 8px; pointer-events: none; }
-.dock-band { display: grid; grid-template-columns: 296px minmax(0, 1fr); block-size: 110px; border: 1px solid oklch(0.82 0.15 75 / 0.6); border-radius: 6px; }
+.dock-band { display: grid; grid-template-columns: 336px minmax(0, 1fr); block-size: 110px; border: 1px solid oklch(0.82 0.15 75 / 0.6); border-radius: 6px; }
 .dock-card { display: grid; grid-template-rows: 64px minmax(0, 1fr); min-inline-size: 0; }
 .dock-empty { grid-area: 1 / 1 / -1 / -1; margin: 0; padding: 0 16px; display: flex; align-items: center; background: var(--panel-solid); border-radius: 5px 0 0 5px; color: var(--fg-2); font-size: 13px; line-height: 1.45; }
 .dock-where { grid-area: 2 / 1; margin: 0; padding: 0 10px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 14px; background: var(--panel-solid); border-block-start: 1px solid var(--line-soft); border-radius: 0 0 0 5px; color: var(--fg-2); font-size: 12px; white-space: nowrap; }
@@ -335,7 +335,7 @@ kbd + kbd { margin-inline-start: 0; }
 .lab.depth[hidden] { display: none; }
 .lab.tick, .lab.depth { background: oklch(0.12 0.025 40 / 0.84); border-radius: 4px; text-shadow: none; }
 /* The row at depth is the card: a fixed size, so nothing in it moves when the Earth does. */
-.row.is-out, .row.is-out.flip, .row.is-out.above, .row.is-out.below { inline-size: 296px; max-inline-size: none; block-size: 64px; padding: 0 14px; align-content: center; row-gap: 7px; font-size: 13px; }
+.row.is-out, .row.is-out.flip, .row.is-out.above, .row.is-out.below { inline-size: 336px; max-inline-size: none; block-size: 64px; padding: 0 14px; align-content: center; row-gap: 7px; font-size: 13px; }
 .row.is-out::before, .row.is-out.flip::before { inset: 0; border: 0; border-radius: 5px 0 0 0; background: var(--panel-solid); }
 .row.is-out::after { display: none; }
 .row.is-out .c-place { max-inline-size: 268px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

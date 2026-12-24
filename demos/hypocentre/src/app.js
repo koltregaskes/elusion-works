@@ -304,7 +304,7 @@ let raf = 0;
 // earthquake. The fronts are a sketch of the timing (straight paths, average speeds) and the caption says so; the one
 // thing drawn as it is in the Earth is that S waves stop at the liquid outer core. With reduced motion nothing runs:
 // each press shows the next still, WAVE.stride seconds on.
-const WAVE = { rate: 120, stride: 240, hold: 3 };
+const WAVE = { rate: 120, stride: 240 };
 // Arrival times for an earthquake at a given depth (rays.js), worked out a few milliseconds at a time so no frame waits
 // on it, and kept for the depths used most recently. Returns null until they are ready.
 const fields = new Map();
@@ -328,10 +328,10 @@ function waveText() {
   if (say !== wave.said) { wave.said = say; waveSay.querySelector('.wave-text').textContent = say; }
 }
 function showWave(i, t = 0, run = false) {
-  wave = i == null || i < 0 ? null : { i, t: 0, want: t, end: Infinity, field: null, run, hold: WAVE.hold, said: '', clock: null };
+  wave = i == null || i < 0 ? null : { i, t: 0, want: t, end: Infinity, field: null, run, said: '', clock: null };
   document.documentElement.classList.toggle('waving', !!wave); // the scale note shortens to its heading to make room for the caption
   const held = document.activeElement === waveBtn || document.activeElement === $('waveStop'); // keep the keyboard where it was
-  waveNote.hidden = waveSay.hidden = !wave; waveBtn.hidden = !!wave || cursor < 0; wavePause.hidden = reducedMotion.matches; wavePause.textContent = wave && !wave.run ? 'Play' : 'Pause';
+  waveNote.hidden = waveSay.hidden = !wave; waveBtn.hidden = !!wave || cursor < 0; wavePause.hidden = reducedMotion.matches; wavePause.textContent = wave && (!wave.run || (wave.field && wave.t >= wave.end)) ? 'Play' : 'Pause';
   // The caption stands in the bottom corner of the picture, clear of the band and the controls. On a phone, where the
   // picture has no room to spare, it takes the place of the depth scale for as long as the replay lasts, with the clock.
   const small = narrow.matches; (small ? $('dockScale') : document.body).append(waveSay); if (small) waveSay.prepend(waveNote.querySelector('.wave-clock') || waveSay.querySelector('.wave-clock'), waveNote.querySelector('.wave-key') || waveSay.querySelector('.wave-key')); else waveNote.prepend(document.querySelector('.wave-key'), document.querySelector('.wave-clock'));
@@ -349,7 +349,7 @@ function toggleWave() {
 }
 waveBtn.addEventListener('click', toggleWave); $('waveStop').addEventListener('click', toggleWave);
 // Pause holds the fronts where they are; the track moves them to any moment, by pointer or by the arrow keys.
-wavePause.addEventListener('click', () => { if (!wave) return; wave.run = !wave.run; if (wave.run && wave.t >= wave.end) wave.t = 0; wave.hold = WAVE.hold; wavePause.textContent = wave.run ? 'Pause' : 'Play'; waveText(); invalidate(); });
+wavePause.addEventListener('click', () => { if (!wave) return; if (wave.field && wave.t >= wave.end) { wave.run = true; wave.t = 0; } else wave.run = !wave.run; wavePause.textContent = wave.run ? 'Pause' : 'Play'; waveText(); invalidate(); });
 waveTrack.addEventListener('input', () => { if (!wave || !wave.field) return; wave.run = false; wave.t = waveTrack.value / 1000 * wave.end; wavePause.textContent = 'Play'; waveText(); invalidate(); });
 
 function step(now) {
@@ -366,9 +366,9 @@ function step(now) {
   // Zooming closes in on the selected hypocentre itself, so the focus sits at its depth along the section target.
   if (!view.stretch.settled) { view.stretch.step(dt); moving = true; }
   if (wave && !wave.field) waveText(); // picks the arrival times up as soon as they are ready
-  if (wave && wave.run) { // runs to its ending, holds there for a moment, then clears
-    if (!wave.field) { /* the paths are still being worked out: the clock waits */ } else if (wave.t < wave.end) wave.t = Math.min(wave.end, wave.t + dt * WAVE.rate); else wave.hold -= dt;
-    if (wave.hold <= 0) showWave(null); else { waveText(); moving = true; } }
+  if (wave && wave.run) { // runs to its ending and rests there, so the last picture (the S shadow) can be read; Stop clears it
+    if (!wave.field) { /* the paths are still being worked out: the clock waits */ } else if (wave.t < wave.end) wave.t = Math.min(wave.end, wave.t + dt * WAVE.rate); else { wave.run = false; wavePause.textContent = 'Play'; }
+    waveText(); moving = true; }
   scene.cam.stretch = view.stretch.x;
   const want = scene.radius(Math.max(0, cursor >= 0 ? store.depth[cursor] : 0));
   if (Math.abs(want - focusR) > 1e-5) { focusR += (want - focusR) * (1 - Math.exp(-dt * 13)); if (z > 0.01) moving = true; } else focusR = want;
@@ -468,7 +468,7 @@ function setSheet(up) {
   up = up && narrow.matches; if (up === sheetUp) return; sheetUp = up;
   const y0 = view.layout.desk.y; document.documentElement.classList.toggle('sheet-up', up);
   const b = $('sheetBtn'); b.setAttribute('aria-expanded', String(up)); b.lastChild.textContent = up ? 'Back to the Earth' : 'Show the whole list';
-  measure(); sheet.set(y0 - view.layout.desk.y0); sheet.target = 0; if (reducedMotion.matches) sheet.set(0); invalidate();
+  measure(); sheet.set(y0 - view.layout.desk.y0); sheet.target = 0; if (reducedMotion.matches) sheet.set(0); restList(); invalidate();
 }
 { const b = $('sheetBtn'); let y = null;
   b.addEventListener('pointerdown', e => { y = e.clientY; }); b.addEventListener('pointerup', e => { if (y != null && Math.abs(e.clientY - y) > 24) { setSheet(e.clientY < y); b.dataset.swiped = '1'; } y = null; });
@@ -753,6 +753,17 @@ document.getElementById('palOpen').addEventListener('click', e => palette.show(e
 // A double click sends a row to its depth; it should not also select the word under the pointer.
 rowsEl.addEventListener('mousedown', e => { if (e.detail > 1) e.preventDefault(); });
 scroller.addEventListener('scroll', invalidate, { passive: true });
+// On a phone the list shows only a few rows, so a row cut in half at the top reads as a fault. When a scroll ends within
+// half a row of a row's top edge, the list comes to rest on that edge. (CSS scroll snapping kept the canvas repainting.)
+const pageY = e => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; }; // layout position, whatever is scrolled or drawn
+let rested = false; // the move this makes ends in a scrollend of its own, which is not answered
+function restList() {
+  if (!narrow.matches) return; if (rested) { rested = false; return; }
+  const top = scroller.scrollTop, at = pageY(scroller) + top; let best = null;
+  for (const r of rows) { if (r.classList.contains('is-out') || r.hidden) continue; const d = pageY(r) - at; if (d > 40) break; if (Math.abs(d) <= 28 && (best === null || Math.abs(d) < Math.abs(best))) best = d; }
+  if (best !== null && Math.abs(best) >= 1 && top + best < scroller.scrollHeight - scroller.clientHeight) { rested = true; scroller.scrollTop = Math.round(top + best); }
+}
+scroller.addEventListener('scrollend', restList);
 if (HIC) {
   rowsEl.addEventListener('pointermove', e => { const r = e.pointerType === 'mouse' && e.target.closest('.row'), i = r ? +r.dataset.i : -1; if (i !== hover) { hover = i; invalidate(); } });
   rowsEl.addEventListener('pointerleave', () => { if (hover !== -1) { hover = -1; invalidate(); } });

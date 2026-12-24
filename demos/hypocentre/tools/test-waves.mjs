@@ -6,10 +6,11 @@ import { serve, playwright, PAGE, settle } from './lib/browser.mjs';
 
 const { chromium } = playwright(), server = await serve(), browser = await chromium.launch();
 const results = [];
-const RUNS = [{ mode: 'canvas', w: 1440, h: 900, dpr: 1 }, { mode: 'overlay', w: 1440, h: 900, dpr: 1 }, { mode: 'canvas', w: 390, h: 844, dpr: 2, touch: true }, { mode: 'canvas', w: 1440, h: 900, dpr: 1, reduced: true }];
+const RUNS = [{ mode: 'canvas', w: 1440, h: 900, dpr: 1 }, { mode: 'overlay', w: 1440, h: 900, dpr: 1 }, { mode: 'canvas', w: 390, h: 844, dpr: 2, touch: true }, { mode: 'canvas', w: 1440, h: 900, dpr: 1, reduced: true }].filter(r => !process.env.ONLY || process.env.ONLY.split(',').includes(r.mode + r.w + (r.reduced ? 'r' : '')));
 
 for (const v of RUNS) {
   const label = `${v.mode} ${v.w}x${v.h}@${v.dpr}${v.reduced ? ' reduced motion' : ''}`;
+  if (process.env.DEBUG) console.error("variant", label);
   const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, deviceScaleFactor: v.dpr, hasTouch: !!v.touch, isMobile: !!v.touch, reducedMotion: v.reduced ? 'reduce' : 'no-preference' });
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });

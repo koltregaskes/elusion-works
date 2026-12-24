@@ -96,9 +96,10 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     await c4.close();
   }
 
-  // Section labels. Each shown label must lie wholly inside the layer it names, on the lit face, and clear of the table,
-  // of every card (one that shows faintly through rock included) and of every other label. Checked from the page's own
-  // boxes and a ray cast per corner, in four views.
+  // Boundary figures. A figure outside the Earth has a leader that starts on its own boundary; a figure on the face has
+  // its hairline start there and lies right of the fold. Every figure is clear of the table, of every card and of every
+  // other figure. Checked from the page's own boxes and a ray cast per point, in five views. (test-dock.mjs holds the
+  // stricter rules: units, one style, contrast, no figure on a layer that is not its own.)
   {
     const audit = () => page.evaluate(() => { const h = window.hypocentre, sc = h.scene, bad = []; let shown = 0;
       const rad = (x, y) => { const { ro, rd } = sc.ray(x, y), t = -ro[2] / rd[2]; return Math.hypot(ro[0] + rd[0] * t, ro[1] + rd[1] * t); };
@@ -107,9 +108,9 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
       const cards = [...h.pinned.values()].filter(p => !p.away).map(p => p.el.getBoundingClientRect()), boxes = [];
       for (const l of h.labels) { if (!l.shown || l.el.hidden) continue; shown++; const r = l.el.getBoundingClientRect(), name = l.el.textContent.slice(0, 14);
         const lo = sc.radius(l.band[1]), hi = sc.radius(l.band[0]);
-        if (l.tick) { const q = rad(r.left, (r.top + r.bottom) / 2), at = sc.radius(l.km), cx = r.left, cy = (r.top + r.bottom) / 2, px = Math.max(Math.abs(rad(cx + 1, cy) - q), Math.abs(rad(cx, cy + 1) - q), 1e-4); if (Math.abs(q - at) > px * 3) bad.push(`${name}: a depth figure's hairline does not start on its boundary`); }
+        if (l.tick) { const cx = l.lead ? l.lead[0] : r.left, cy = l.lead ? l.lead[1] : (r.top + r.bottom) / 2, q = rad(cx, cy), at = sc.radius(l.km), px = Math.max(Math.abs(rad(cx + 1, cy) - q), Math.abs(rad(cx, cy + 1) - q), 1e-4); if (Math.abs(q - at) > px * 3) bad.push(`${name}: a depth figure's line does not start on its boundary`); }
         else for (const [x, y] of [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]]) { const q = rad(x, y); if ((l.band[1] < 6371 && q < lo) || q > hi) { bad.push(`${name}: a corner is outside its layer`); break; } }
-        if (r.left < fold) bad.push(`${name}: left of the fold`);
+        if (!l.out && r.left < fold) bad.push(`${name}: left of the fold`);
         if (hit(r, desk)) bad.push(`${name}: over the table`);
         if (cards.some(c => hit(r, c))) bad.push(`${name}: over a card`);
         if (boxes.some(b => hit(r, b))) bad.push(`${name}: over another label`);
@@ -127,7 +128,7 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     await look('two cards');
     await page.keyboard.press('Shift+ArrowLeft'); await look('turned');
     await page.keyboard.press('='); await page.keyboard.press('='); await look('zoomed');
-    check('every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels; no dimmed card under a bright one', faults.length === 0 && (v.w < 600 || first.shown >= 4), `${views.join(', ')}; ${faults.slice(0, 6).join('; ')}`);
+    check('every boundary figure shown starts on its own boundary and is clear of the table, the card and the other figures', faults.length === 0 && (v.w < 600 || first.shown >= 4), `${views.join(', ')}; ${faults.slice(0, 6).join('; ')}`);
     await page.goto(server.url + PAGE + (mode === 'overlay' ? '?hic=0' : '')); await settle(page);
   }
 

@@ -123,6 +123,7 @@ for (const v of RUNS) {
   for (let k = 0; k < 4; k++) await page.keyboard.press('Shift+ArrowRight'); await settle(page); s = await read();
   check('turned away: the card has not moved or changed size', JSON.stringify(s.card.rect) === JSON.stringify(card0), JSON.stringify(s.card.rect));
   check('turned away: the band says so and offers the way back', !s.seen && /^(Inside the rock from this side|In the part cut away)$/.test(s.where || '') && s.chips.some(c => c.id === 'turnBtn') && !s.ring && !s.depthLab, s.where);
+  check('turned away: the layer line is whole and its buttons stay inside the card\'s column', await page.evaluate(() => { const w = document.getElementById('dockWhere'), sp = w.querySelector('span'), col = document.getElementById('dockCard').getBoundingClientRect(); return sp.scrollWidth <= sp.clientWidth + 1 && [...w.querySelectorAll('button')].every(b => b.hidden || (b.getBoundingClientRect().right <= col.right + 0.5 && b.getBoundingClientRect().left >= col.left)); }));
   check('turned away: the way back is a full touch target', await hit('#turnBtn', -21) && await hit('#turnBtn', 21));
   await page.keyboard.press('t'); await settle(page); s = await read();
   check('T turns the Earth back to the earthquake', s.seen && !!s.ring && !s.chips.some(c => c.id === 'turnBtn'));
@@ -142,6 +143,7 @@ for (const v of RUNS) {
   const still = async t => { await page.evaluate(({ d, t }) => window.hypocentre.showWave(d, t), { d: deep, t }); await page.waitForFunction(() => window.hypocentre.wave && window.hypocentre.wave.field, null, { timeout: 20000 }); await settle(page); return read(); };
   const base = await pixels(page, { x: 0, y: 0, width: v.w, height: s.pic.y + s.pic.h });
   s = await still(700);
+  check('a still that is not at the end offers Play', await page.evaluate(() => document.getElementById('wavePause').textContent) === 'Play');
   check('the replay clock gives minutes and seconds with their units', /^\d+ min \d\d s of \d+ min \d\d s$/.test(s.clock), s.clock);
   check('the caption names the model and can be read', s.say && /\(PREM\)/.test(s.say.text) && s.say.size >= 12 && ratio(lum(...rgb(s.say.color)), lum(...rgb(s.say.bg))) >= 7, s.say && `${s.say.size}px, ${ratio(lum(...rgb(s.say.color)), lum(...rgb(s.say.bg))).toFixed(1)} to 1`);
   check('the caption is clear of the replay bar and inside the screen', s.say && s.waveNote && !overlap(s.say.box, s.waveNote, 2) && s.say.box.x >= 0 && s.say.box.x + s.say.box.w <= v.w && (small ? overlap(s.say.box, s.band) : s.say.box.y + s.say.box.h <= s.pic.y + s.pic.h + 1), s.say && JSON.stringify(s.say.box));
@@ -174,6 +176,11 @@ for (const v of RUNS) {
     check('phone: the handle says what it will do and is a full touch target', await page.evaluate(() => { const b = document.getElementById('sheetBtn'); return b.getAttribute('aria-expanded') === 'true' && /Back to the Earth/.test(b.textContent); }) && await hit('#sheetBtn', -21) && await hit('#sheetBtn', 21));
     await page.click('#sheetBtn'); await settle(page); s = await read();
     check('phone: the handle puts the list back and the card returns to the band', !s.sheetUp && !s.card.away && JSON.stringify(s.card.rect) === JSON.stringify(card0));
+    // No row is cut in half at the top of the short list: scrolled part of a row and let go, with the sheet up or down, it comes to rest on a row's edge.
+    const rest = () => page.evaluate(() => { const sc = document.getElementById('scroller'), at = sc.getBoundingClientRect().top; return Math.min(...window.hypocentre.rows.filter(r => !r.classList.contains('is-out')).map(r => Math.abs(r.getBoundingClientRect().top - at))); });
+    await page.evaluate(() => document.getElementById('scroller').scrollBy(0, 613)); await page.waitForTimeout(500); await settle(page); const r1 = await rest();
+    await page.click('#sheetBtn'); await settle(page); await page.evaluate(() => document.getElementById('scroller').scrollBy(0, 377)); await page.waitForTimeout(500); await settle(page); await page.click('#sheetBtn'); await page.waitForTimeout(300); await settle(page); const r2 = await rest();
+    check('phone: the list comes to rest with a whole row at its top', r1 <= 1 && r2 <= 1, `${r1.toFixed(1)} px and ${r2.toFixed(1)} px off a row edge`);
   }
   // ---- back to the list ----
   await page.evaluate(d => window.hypocentre.recall(d), deep); await settle(page); s = await read();
