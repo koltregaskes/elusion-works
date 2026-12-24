@@ -33,7 +33,7 @@ and putting the live table row itself at that depth is something a page could no
 Run everything from the repository root:
 
 ```
-node demos/hypocentre/tools/test-signature.mjs      # 236 checks: 2 modes x 3 viewports
+node demos/hypocentre/tools/test-signature.mjs      # 248 checks: 2 modes x 3 viewports
 node demos/hypocentre/tools/test-waves.mjs          # 86 checks: the wave replay by key, button and tap; stills with reduced motion; S never inside the liquid core
 node demos/hypocentre/tools/lint-craft.mjs          # 21 static craft rules
 node demos/hypocentre/tools/capture.mjs             # stills and H.264 recordings at 1440 and 390 wide, both modes
@@ -173,8 +173,11 @@ its boundary by a hairline that starts on the line.
 ## An event that is not on the section
 
 After the Earth is turned, an event sent to depth can hang in the removed quarter, clear of both cut faces, with a face
-behind it. Drawn solid it would read as a depth on that face, which would be false. It is drawn hollow, with a dashed
-leader to its epicentre. An event with rock in front of it has its card dimmed as a whole, as before.
+behind it. Any mark there would be read against that face, which would be a false depth. So one rule covers the dot,
+the epicentre ring and the leader: they are drawn only while the event lies on a cut face (within about 190 km) or
+under the whole surface. Off the section nothing of the event is drawn, and its card is dimmed as a whole and carries
+no leader. The suite checks this in pixels: at the event's projected hypocentre and epicentre the picture equals one
+with no marks at all. An event with rock in front of it has its card dimmed as a whole, as before.
 
 ## While the Earth is being drawn
 
@@ -199,9 +202,9 @@ side-by-side review on a real machine.
 
 | Target | State on this branch |
 | --- | --- |
-| Same node, hit-testable, focusable, found by find; proved by a test | Met: 236 of 236 checks |
+| Same node, hit-testable, focusable, found by find; proved by a test | Met: 248 of 248 checks |
 | Fallback offers every function, proved by the same test | Met: every check runs in both modes |
-| No frame longer than 50 ms while turning or zooming; INP at most 50 ms at 4x CPU throttle | Not met on the software renderer used here, and not checked on real hardware. Time to next paint, worst case: 152 to 280 ms at 4x CPU, 96 to 184 ms at 1x. What was found at the cause: the page's own script is not what blocks (one animation frame over 50 ms in a whole profiled journey, the Enter handler at 22 ms); on this renderer an empty full-window WebGL frame already costs 32 ms median and 56 ms worst per key press at 4x (`tools/measure-renderer-floor.mjs`), and one moving frame of this scene costs about 24 ms of renderer time however small it is drawn, because presenting the full-size canvas dominates. Two changes were tried and measured, and neither moved the worst case: smaller resolution rungs, and finishing each frame before starting the next. So 50 ms cannot be shown here for any page that presents a WebGL frame. The bar this page is held to until it is run on a GPU is the published one for interaction latency, 200 ms (web.dev, Interaction to Next Paint, 'good'), at 4x CPU throttle: the two fallback runs meet it (152 and 184 ms) and the two canvas runs do not (272 and 280 ms) |
+| No frame longer than 50 ms while turning or zooming; INP at most 50 ms at 4x CPU throttle | Not met on the software renderer used here, and not checked on real hardware. Time to next paint, worst case: 152 to 240 ms at 4x CPU, 96 to 176 ms at 1x (latest run, `evidence/2026-12-23/hypocentre/measure-inp.txt`; the 200 ms mark is met in overlay mode only). What was found at the cause: the page's own script is not what blocks (one animation frame over 50 ms in a whole profiled journey, the Enter handler at 22 ms); on this renderer an empty full-window WebGL frame already costs 32 ms median and 56 ms worst per key press at 4x (`tools/measure-renderer-floor.mjs`), and one moving frame of this scene costs about 24 ms of renderer time however small it is drawn, because presenting the full-size canvas dominates. Two changes were tried and measured, and neither moved the worst case: smaller resolution rungs, and finishing each frame before starting the next. So 50 ms cannot be shown here for any page that presents a WebGL frame. The bar this page is held to until it is run on a GPU is the published one for interaction latency, 200 ms (web.dev, Interaction to Next Paint, 'good'), at 4x CPU throttle: the two fallback runs meet it (152 and 184 ms) and the two canvas runs do not (272 and 280 ms) |
 | Keyboard-complete with a command palette | Met: table navigation, send, recall, cut, scale, zoom, turning the Earth (Shift with an arrow) and a palette on Ctrl K or / |
 | Empty, sparse, dense, loading, error and offline states; the URL is the state | Met for loading, empty, failed and offline, each tested; the address round-trips in a test. Dense is the day feed (239 events); a larger catalogue is not part of this piece |
 | 1440 and 390 wide, touch targets at least 44 px, reduced motion, contrast | Layout at both widths; rows and controls are 44 px on narrow screens; a tap path that needs no double tap; panel text contrast 6.5:1 or better over the core; reduced motion honoured and tested |
