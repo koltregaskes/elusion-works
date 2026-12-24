@@ -170,6 +170,8 @@ void main() {
   o = vec4(c, 1.0); gl_FragDepth = depth;
 }`;
 
+// An event counts as on a cut face while it is within this distance of one (in Earth radii: about 190 km).
+export const OFF_FACE = '0.03';
 const LINE_VS = COMMON + `
 layout(location = 0) in vec2 aCorner; layout(location = 1) in vec3 aA; layout(location = 2) in vec3 aB; layout(location = 3) in float aKind;
 out float vKind; out float vGhost; out float vAcross; out float vLimb;
@@ -246,13 +248,17 @@ void main() {
   if (aState > 0.5) vNear = 1.0;
   // A selected event that hangs in the removed quadrant, clear of both faces, is not on the section the eye sees behind
   // it. It is drawn hollow, with a dashed leader, so it cannot be read as a depth on that face.
-  vOff = (vGhost > 0.5 && aState > 0.5) ? smoothstep(0.035, 0.07, min(w.x, w.z)) : 0.0;
+  vOff = 0.0;
+  { vec3 hw = uRot * (e * warp(1.0 - aLLD.z / ${EARTH_KM}.0)); if (uCut > 0.5 && aState > 0.5 && hw.x > ${OFF_FACE} && hw.z > ${OFF_FACE}) vOff = 1.0; }
   float size = (1.5 + pow(1.42, max(aMag, 0.0))) * uPxRatio * uDot * (aState > 0.5 ? 1.3 : 1.0);
   // Away from both faces a dot would float in the removed quadrant, in front of whatever lies behind, and read as dust.
   if (uMode == 0) size *= mix(0.6, 1.0, vNear) * smoothstep(0.0, 0.25, vNear);
   if (uMode == 1) size += 1.0 * uPxRatio;
   size += 1.5;
   if (aState < -0.5) size = 0.0;
+  // One rule for every mark of a selected event: it is drawn only where the event lies on a cut face. Hanging in the
+  // removed quarter it would be read against whatever face is behind it, which is a false depth, so nothing is drawn.
+  if (vOff > 0.5) size = 0.0;
   // A dot at depth inside solid rock cannot be seen. Leaving it to the depth test let slivers of shallow dots show
   // through the surface as dark specks, so it is not drawn at all unless it is the selected event.
   if (uMode == 0 && vGhost < 0.5 && aState < 0.5) size = 0.0;
@@ -310,7 +316,8 @@ void main() {
   if (aState < 0.5 || aLLD.z < 1.0) c = vec4(2.0, 2.0, 2.0, 1.0);
   gl_Position = c; vKm = aLLD.z * aCorner.x; vAlong = aCorner.x; vAcross = aCorner.y * width;
   vec3 h = e * warp(1.0 - aLLD.z / ${EARTH_KM}.0); vLen = length(sb - sa) * aCorner.x;
-  vOff = (uCut > 0.5 && h.x > 0.0 && h.z > 0.0) ? smoothstep(0.035, 0.07, min(h.x, h.z)) : 0.0;
+  vOff = (uCut > 0.5 && h.x > ${OFF_FACE} && h.z > ${OFF_FACE}) ? 1.0 : 0.0;
+  if (vOff > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const STALK_FS = `#version 300 es
 precision highp float;

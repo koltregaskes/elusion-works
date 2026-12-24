@@ -1,6 +1,7 @@
 // Hypocentre: state, the event table, and the two presenters that put live rows into the 3D scene.
 import { createPalette, fuzzy } from './palette.js';
-import { createScene, depthColour, DEPTH_RAMP, CAM_DIR } from './scene.js';
+import { createScene, depthColour, DEPTH_RAMP, CAM_DIR, OFF_FACE as OFF_FACE_S } from './scene.js';
+const OFF_FACE = +OFF_FACE_S;
 import { Spring, unit, cross, dot, norm, qmul, qnorm, qaxis, qbasis, slerp, qangle, m3v, qmat3, RAD, EARTH_KM } from './math.js';
 import { occluded } from './solid.js';
 
@@ -195,7 +196,7 @@ function pull(i, { animate = true } = {}) {
 function recall(i) {
   if (wave && wave.i === i) showWave(null);
   const p = pinned.get(i); if (!p) return;
-  p.el.classList.remove('is-out', 'flip'); p.el.removeAttribute('style');
+  p.el.classList.remove('is-out', 'flip', 'dim'); p.el.removeAttribute('style');
   p.el.style.top = `calc(var(--row) * ${i})`; p.el.style.setProperty('--d', css(...depthColour(store.depth[i])));
   if (HIC) { canvas.clearElementGeometry(p.gap); placed.delete(p.gap); if (p.gapTile.tex) scene.gl.deleteTexture(p.gapTile.tex); if (tiles[i]) tiles[i].dirty = true; }
   p.gap.remove();
@@ -354,6 +355,9 @@ function zoomView(k) {
   const g = view.layout.globe, L = view.layout.desk;
   return L.x + L.w < g.cx ? { cx: g.cx + k * g.radius * 0.6, cy: g.cy, radius: g.radius } : g;
 }
+// True while an event lies on a cut face or under the whole surface: false when it hangs in the removed quarter,
+// clear of both faces, where any mark would be read against the wrong layer.
+function onFace(i) { if (!view.cut) return true; const w = scene.worldOf(store.lon[i], store.lat[i], store.depth[i]); return !(w[0] > OFF_FACE && w[2] > OFF_FACE); }
 function cardRect(p) {
   const a = scene.project(scene.worldOf(store.lon[p.i], store.lat[p.i], store.depth[p.i]));
   const t = p.t.x, snap = v => Math.round(v * view.dpr) / view.dpr;
@@ -521,7 +525,9 @@ function paint(changed) {
     // A card whose hypocentre has left the globe's part of the screen (zoomed past it, or under the table) is put away
     // until it returns; a card whose hypocentre is behind rock is hidden by that rock.
     const a = scene.project(world), away = r.t > 0.98 && (a.x < -8 || a.x > view.w + 8 || a.y < -8 || a.y > view.h + 8 || (a.x > L.x && a.x < L.x + L.w && a.y > L.y && a.y < L.y + L.h));
-    p.away = away; p.hidden = away || (r.t > 0.98 && occluded(scene.cam.eye, world, view.cut));
+    p.off = r.t > 0.98 && !onFace(p.i);
+    p.away = away; p.hidden = away || p.off || (r.t > 0.98 && occluded(scene.cam.eye, world, view.cut));
+    if (p.el.classList.contains('dim') !== (p.hidden && !away)) p.el.classList.toggle('dim', p.hidden && !away); // a dimmed card has no leader: there is no mark for it to point at
     // A dimmed card is not drawn where it would lie under a bright one: only its leader would show, as a stray line.
     if (p.hidden && !away) for (const o of pinned.values()) if (o !== p && o.rect && o.t.settled && !o.hidden && overlap(r, o.rect, 2)) { p.away = true; break; }
     const gone = p.away;
@@ -721,5 +727,5 @@ async function loadFeed() {
 stateEl.querySelector('button').addEventListener('click', loadFeed);
 addEventListener('online', () => { if (document.documentElement.dataset.state === 'offline') loadFeed(); });
 // A small surface for tests and the capture harness; not used by the page itself.
-window.hypocentre = { showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || warming || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+window.hypocentre = { onFace, showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get busy() { return dirty || warming || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });

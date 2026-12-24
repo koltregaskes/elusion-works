@@ -287,3 +287,5 @@ kbd + kbd { margin-inline-start: 0; }
 .waving .scale-note span { display: none; }
 /* Between a phone and a wide desk the scale note keeps to its heading, so it and the wave control both fit under the globe. */
 @media (min-width: 761px) and (max-width: 1399px) { .scale-note span, .wave-stop kbd { display: none; } }
+/* A dimmed card (its event behind rock, or off the section) carries no leader: there is no mark for it to point at. */
+.row.is-out.dim::after { display: none; }

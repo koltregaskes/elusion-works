@@ -313,6 +313,25 @@ for (const mode of ['canvas', 'overlay']) for (const v of VIEWS) {
     check('a click on the held event brings its row back into the list', home.gone && home.inView, JSON.stringify(home));
     await page.evaluate(j => window.hypocentre.recall(j), j); await settle(page); await frames();
   }
+  { // A mark is drawn only where its event lies on a cut face. Turned off the face, nothing of it is drawn and its card dims.
+    const frames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 150)))));
+    const k = await page.evaluate(() => { const h = window.hypocentre; let k = -1; for (let i = 0; i < h.store.n; i++) if (!h.pinned.has(i) && h.store.depth[i] > 100 && h.store.depth[i] < 400) { k = i; break; } h.setCursor(k); h.pull(k, { animate: false }); return k; });
+    await settle(page); await frames(); await settle(page);
+    const on0 = await page.evaluate(k => ({ on: window.hypocentre.onFace(k), dim: window.hypocentre.pinned.get(k).hidden }), k);
+    let turns = 0; for (; turns < 12 && await page.evaluate(k => window.hypocentre.onFace(k), k); turns++) { await page.keyboard.press('Shift+ArrowLeft'); await settle(page); await frames(); }
+    await settle(page); await frames(); await settle(page);
+    const st = await page.evaluate(k => { const h = window.hypocentre, p = h.pinned.get(k), a = h.scene.project(h.scene.worldOf(h.store.lon[k], h.store.lat[k], h.store.depth[k])), e = h.scene.project(h.scene.worldOf(h.store.lon[k], h.store.lat[k], 0)); return { on: h.onFace(k), dim: p.hidden, leader: getComputedStyle(p.el, '::after').display, a, e, w: innerWidth, hh: innerHeight }; }, k);
+    const clip = q => ({ x: Math.max(0, Math.round(q.x) - 12), y: Math.max(0, Math.round(q.y) - 12), width: 24, height: 24 }), inView = q => q.x > 14 && q.y > 14 && q.x < st.w - 14 && q.y < st.hh - 14;
+    const shots = async () => [inView(st.a) ? await page.screenshot({ clip: clip(st.a) }) : null, inView(st.e) ? await page.screenshot({ clip: clip(st.e) }) : null];
+    const withMarks = await shots();
+    await page.evaluate(() => { const h = window.hypocentre; h.scene.setStates(new Float32Array(h.store.n)); h.invalidate(); }); await frames(); await settle(page); await frames();
+    const noMarks = await shots();
+    const differs = async (a, b) => a && b ? page.evaluate(async ([x, y]) => { const px = async d => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; }; const p = await px(x), q = await px(y); let n = 0; for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 36) n++; return n; }, [a.toString('base64'), b.toString('base64')]) : 0;
+    const dH = await differs(withMarks[0], noMarks[0]), dE = await differs(withMarks[1], noMarks[1]);
+    check('an event on the cut face has its mark and a bright card', on0.on && !on0.dim, JSON.stringify(on0));
+    check('turned off the cut face, the event has no dot, ring or leader (pixels equal a picture with no marks) and its card is dimmed', turns > 0 && !st.on && st.dim && st.leader === 'none' && dH <= 4 && dE <= 4, JSON.stringify({ turns, on: st.on, dim: st.dim, leader: st.leader, dH, dE }));
+    await page.evaluate(k => { const h = window.hypocentre; h.recall(k); h.setCursor(k); }, k); await settle(page); await frames(); await settle(page);
+  }
   const back = await page.evaluate(async k => {
     const n = window.__node, h = window.hypocentre; h.setCursor(k); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     // Walk down the table column on screen and record which row is hit at each height.
