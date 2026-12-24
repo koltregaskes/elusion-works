@@ -432,7 +432,10 @@ div.wave-say[hidden] { display: none; }
 
 /* Before the page has placed its parts, none of them shows: the list waits to be put in its place, and the band and
    its buttons wait for the first whole picture, so everything arrives together. */
-html:not([data-mode]) #desk, html:not([data-painted]) .dock { visibility: hidden; }
+/* The first paint, before any script has run: the list's place as an empty panel and the band beside it, both where
+   they will stay. The list itself takes the panel's place in the frame that first draws it. */
+html:not([data-mode]) #desk { visibility: hidden; }
+html:not([data-painted]) .slot-desk { visibility: visible; background: var(--panel-solid); border: 1px solid var(--line); border-radius: var(--r-panel); }
 /* The figures on the Earth come up with it, not before it. */
 html:not([data-earth]) .lab, html:not([data-earth]) #marks { opacity: 0; }
 html[data-earth="in"] body > .lab, html[data-earth="in"] #marks { animation: earth-in 300ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both; }

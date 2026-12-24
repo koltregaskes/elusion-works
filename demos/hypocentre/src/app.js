@@ -53,7 +53,7 @@ function calibrate() {
   let r = 0; while (r < LADDER.length - 1 && ms * LADDER[r] * LADDER[r] > 9) r++;
   governor.rung = r; governor.strips = Math.min(64, Math.max(1, Math.ceil(ms / 5))); // the full-size frame is built in strips of about 5 ms each, so a key press never waits behind a long one
 }
-let focusR = 1, lastInterval = 16.7, wasMoving = false, lastSig = NaN, settleTimer = 0;
+let calibrateNext = false, focusR = 1, lastInterval = 16.7, wasMoving = false, lastSig = NaN, settleTimer = 0;
 let cursor = -1, states = new Float32Array(0), lastT = 0, dirty = true, deskTex = null, deskTexSize = [0, 0];
 
 const SECTION_ANGLE = 20 * RAD;
@@ -646,6 +646,7 @@ function drawBars() {
 }
 
 function paint(changed) {
+  if (calibrateNext) { calibrateNext = false; calibrate(); dirty = true; }
   const paintStart = performance.now();
   if (!scene.live) { const P = view.layout.pic, D = view.layout.desk, n = $('noGl'), x0 = !narrow.matches && D.x + D.w > P.x ? D.x + D.w : P.x; n.style.left = x0 + 'px'; n.style.top = P.y + 'px'; n.style.width = (P.x + P.w - x0) + 'px'; n.style.height = (narrow.matches ? Math.max(120, D.y - P.y) : P.h) + 'px'; }
   let moving = step(paintStart);
@@ -903,7 +904,7 @@ async function boot() {
     fetch('data/earth.webp').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
     fetch('data/ocean.webp').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
   ]);
-  scene.setMap(map, ocean); scene.setLines(lines); earthIn.map = true; warming = true; setTimeout(() => { calibrate(); warming = false; invalidate(); }, 250);
+  scene.setMap(map, ocean); scene.setLines(lines); earthIn.map = true; warming = true; setTimeout(() => { calibrateNext = true; warming = false; invalidate(); }, 250); // timed at the start of the next picture, never as a picture of its own: a frame of the Earth alone would show the list missing
   const dv = new DataView(lines), n = dv.getUint32(4, true); let o = 8 + n * 4;
   for (let i = 0; i < n; i++) { const kind = dv.getUint8(8 + i * 4), cnt = dv.getUint16(10 + i * 4, true);
     if (kind === 1) for (let j = 0; j < cnt - 1; j++) subduction.push([0, 2, 4, 6].map(k => dv.getInt16(o + j * 4 + k, true) / 32767 * 180));

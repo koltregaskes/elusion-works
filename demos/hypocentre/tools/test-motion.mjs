@@ -20,7 +20,7 @@ function sampler() {
   const $ = id => document.getElementById(id);
   const take = () => {
     const h = window.hypocentre, s = { t: Math.round(performance.now() - rec.t0), earth: document.documentElement.dataset.earth || '' };
-    s.desk = box($('desk')); s.deskOp = eo($('desk')); s.dock = eo($('dock')); s.painted = h ? h.painted : 0; s.held = h ? h.rowsHeld : false; s.state = document.documentElement.dataset.state || '';
+    s.desk = box($('desk')); s.deskOp = eo($('desk')); s.dock = eo($('dock')); s.ghost = getComputedStyle($('slotDesk')).visibility === 'visible'; s.painted = h ? h.painted : 0; s.held = h ? h.rowsHeld : false; s.state = document.documentElement.dataset.state || '';
     s.scale = [...document.querySelectorAll('#dockScale svg text')].map(t => ({ s: t.textContent, o: eo(t), b: box(t), ev: t.classList.contains('ev') })).filter(t => t.o > 0.05 && t.b[2] > 0);
     s.empty = eo($('dockEmpty')); const wh = $('dockWhere'); s.where = { o: wh ? eo(wh.firstElementChild) : 0, s: wh && wh.firstElementChild ? wh.firstElementChild.textContent : '' }; s.back = eo($('backBtn'));
     s.cell = box($('dockCard'));
@@ -52,10 +52,23 @@ for (const run of RUNS) {
   const label = `${run.mode} ${run.w}x${run.h}`, check = (name, ok, detail = '') => results.push({ label, name, ok: !!ok, detail: String(detail) });
   const ctx = await browser.newContext({ viewport: { width: run.w, height: run.h }, deviceScaleFactor: 1, hasTouch: !!run.touch }), page = await ctx.newPage(), sheets = {};
   await page.addInitScript(sampler);
+  // The load is also filmed, frame by frame, by the browser itself: what the eye gets, not what the page reports.
+  const cdp = await ctx.newCDPSession(page), film = []; cdp.on('Page.screencastFrame', f => { film.push({ data: f.data, t: f.metadata.timestamp }); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 60, everyNthFrame: 1 });
   await page.goto(server.url + PAGE + (run.mode === 'overlay' ? '?hic=0' : ''));
   await page.waitForFunction(() => window.hypocentre && window.hypocentre.rows.length > 5 && window.hypocentre.earthIn === 1, null, { timeout: 30000 }); await settle(page); await page.waitForTimeout(400);
   const phone = run.w < 1020;
 
+  // ---- load, by its pixels ----
+  { await page.waitForTimeout(600); await cdp.send('Page.stopScreencast');
+    const box = await page.evaluate(() => { const r = document.getElementById('slotDesk').getBoundingClientRect(); return [r.left + 12, r.top + (innerWidth < 1020 ? 14 : 8), 150, 44]; }); // where the list's name is drawn: the top left of the list's place
+    // how much of the wordmark's box is lit in each frame: the list is on the screen when its wordmark is
+    const lit = await page.evaluate(async ([frames, b]) => { const out = [], c = new OffscreenCanvas(Math.ceil(b[2]), Math.ceil(b[3])), g = c.getContext('2d', { willReadFrequently: true });
+      for (const f of frames) { const bmp = await createImageBitmap(await (await fetch('data:image/jpeg;base64,' + f)).blob()), k = bmp.width / innerWidth; g.clearRect(0, 0, c.width, c.height); g.drawImage(bmp, b[0] * k, b[1] * k, b[2] * k, b[3] * k, 0, 0, c.width, c.height); bmp.close();
+        const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 300) n++; out.push(n); } return out; }, [film.map(f => f.data), box]).catch(e => String(e));
+    if (typeof lit === 'string') check('load, filmed: the frames can be read', false, lit); else { const top = lit.at(-1), on = lit.map(n => n > top * 0.4 && n < top * 3), /* the blank white page before the address loads is not the list */ first = on.indexOf(true), gone = []; for (let k = first + 1; k < on.length; k++) if (!on[k]) gone.push(Math.round((film[k].t - film[first].t) * 1000));
+      check('load, filmed: enough frames to judge by', film.length >= 12 && first >= 0, `${film.length} frames` + (process.env.FILM ? ' ' + lit.join(',') : ''));
+      check('load, filmed: once the list is on the screen it never leaves it', !gone.length, gone.length ? `${gone.length} frames without it, ${gone[0]} to ${gone.at(-1)} ms after it first showed` : ''); } }
   // ---- load ----
   { const S = sheets.load = await page.evaluate(() => window.__rec.samples.slice()), last = S.at(-1), bad = [];
     for (const s of S) { for (let a = 0; a < s.scale.length; a++) for (let b = a + 1; b < s.scale.length; b++) if (over(s.scale[a].b, s.scale[b].b)) { bad.push(`${s.t} ms: ${s.scale[a].s} over ${s.scale[b].s}`); a = 99; break; } }
@@ -65,7 +78,7 @@ for (const run of RUNS) {
     const early = S.filter(s => !s.earth && s.labs.length); check('load: no figure stands on the Earth before the Earth is there', !early.length, early.length ? `${early[0].t} ms: ${early[0].labs[0].s}` : '');
     const jump = []; for (let k = 1; k < S.length; k++) for (const c of S[k].chips) { const p = S[k - 1].chips.find(x => x.id === c.id); if (p && p.o > 0.05 && c.o > 0.05 && Math.abs(p.b[0] - c.b[0]) + Math.abs(p.b[1] - c.b[1]) > 2) jump.push(`${S[k].t} ms ${c.id} ${Math.round(c.b[0] - p.b[0])},${Math.round(c.b[1] - p.b[1])}`); }
     check('load: no button under the band moves once it is shown', !jump.length, jump.slice(0, 3).join('; '));
-    const lone = S.filter(s => s.dock > 0.05 && !s.painted); check('load: the band does not show before the first whole picture (it arrives with the list, not ahead of it)', !lone.length, lone.length ? `${lone.length} samples, first at ${lone[0].t} ms` : '');
+    const lone = S.filter(s => s.dock > 0.05 && !s.painted && !s.ghost); const both = S.filter(s => s.ghost && s.painted > 1); check('load: the stand-in panel is gone once the list is drawn', !both.length, `${both.length} samples`); check('load: the band never shows without the list or its stand-in panel beside it', !lone.length, lone.length ? `${lone.length} samples, first at ${lone[0].t} ms` : '');
     if (run.mode === 'canvas') { const bare = S.filter(s => s.rows && s.state === 'ready' && s.rows.holes > 0 && !s.held); check('load: the list is never shown as an empty frame (rows without their pictures) once the feed is in', !bare.length, bare.length ? `${bare.length} samples, first at ${bare[0].t} ms with ${bare[0].rows.holes} of ${bare[0].rows.vis} rows undrawn` : ''); } }
 
   // ---- first focus: the buttons under the band keep their places when a row is chosen ----
