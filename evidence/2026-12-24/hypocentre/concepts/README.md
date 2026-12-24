@@ -23,3 +23,21 @@ shaded band in the rock; the S shadow as a hatched zone named on the picture; on
 buttons inside it. An event that is off the section has no mark, and its card says so and offers to turn to it.
 
 Not drawn in these stills: the fronts and the shadow on the ground, more than one event at depth, and motion.
+
+## D, after review
+
+A, B and C were scored by a fresh reviewer working from the pictures alone; none was good enough to build. D takes
+what held up in each and makes it one system:
+
+- **On the Earth:** the mark, its line down from the ground with the depth set on it (from A), and one level figure
+  just inside each boundary near the top of the fold. No names on the picture.
+- **Beside the table:** a card that never moves (from C), with a slim depth scale hung from it (from B): figures on
+  one side, names on the other, the event as a gold tick with its figure. The scale keeps its tick when the event
+  is off the section.
+- **Phone:** its own layout. One panel between the Earth and the list carries the event on one line and the scale
+  under it, running from the ground at the left.
+- **Replay:** an opaque bar with a progress line and the time out of the whole; a letter on a plate ahead of each
+  front; the shadow hatched more firmly, with both rays drawn from the source.
+
+A point checked from the review: the outer 700 km is drawn exactly three times its true thickness (11% of the
+radius drawn as 33%), so the wording "Outer 700 km drawn 3× thicker" is correct.
