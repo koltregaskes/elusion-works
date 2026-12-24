@@ -34,7 +34,7 @@ abbr { text-decoration: none; }
 .frame { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(480px, 42%) 1fr; padding: 16px; gap: 16px; pointer-events: none; visibility: hidden; }
 .slot-desk { min-inline-size: 0; }
 
-.desk { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: clip;
+.desk { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--panel-solid); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: clip;
   box-shadow: 0 1px 0 oklch(1 0 0 / 0.05) inset; }
 /* Outside the canvas (no HTML-in-Canvas) the desk is an ordinary fixed panel over the scene. */
 body > .desk { position: fixed; z-index: 2; box-shadow: 0 1px 0 oklch(1 0 0 / 0.05) inset, 0 1px 2px oklch(0 0 0 / 0.5), 0 18px 48px -12px oklch(0 0 0 / 0.7); }
