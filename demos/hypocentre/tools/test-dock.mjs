@@ -169,6 +169,15 @@ for (const v of RUNS) {
   }
   await page.evaluate(() => window.hypocentre.showWave(null)); await settle(page);
 
+  // ---- the flight ----
+  { // Sent by the keyboard (or a tap on a phone), the row is seen on its way to the band, and is there within 0.7 s.
+    await page.keyboard.press('0'); await page.evaluate(() => { const h = window.hypocentre; if (h.wave) h.showWave(null); for (const k of [...h.pinned.keys()]) h.recall(k); }); await settle(page);
+    await page.evaluate(d => { const h = window.hypocentre; h.setCursor(d); window.__fly = []; const t0 = performance.now(), f = () => { const p = h.pinned.get(d); if (p) window.__fly.push([performance.now() - t0, p.t.x, h.marks.seen, document.getElementById('dockWhere').firstChild.textContent]); if (performance.now() - t0 < 1500) requestAnimationFrame(f); }; requestAnimationFrame(f); }, deep);
+    await page.keyboard.press('Enter'); await page.waitForTimeout(1700); await settle(page);
+    const fly = await page.evaluate(() => window.__fly), mid = fly.filter(f => f[1] > 0.03 && f[1] < 0.97), there = fly.find(f => f[1] > 0.985);
+    check('sent by Enter, the row is seen on its way to the band and arrives within 0.7 s', mid.length >= 2 && !!there && there[0] <= 700 && fly.every((f, i) => i === 0 || f[1] >= fly[i - 1][1] - 0.02), `${mid.length} frames on the way, there after ${there ? Math.round(there[0]) : '?'} ms`);
+    check('while the Earth turns to it the band never says it is out of sight', fly.every(f => !/Inside the rock|cut away/.test(f[3])), [...new Set(fly.map(f => f[3]))].join(' / '));
+  }
   // ---- the sheet (phone) ----
   if (small) {
     await page.click('#sheetBtn'); await settle(page); s = await read();

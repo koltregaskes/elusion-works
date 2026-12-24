@@ -197,7 +197,7 @@ function pull(i, { animate = true } = {}) {
   // The place the row left keeps the row's own figures in the row's own columns, marked as away: no sentence, no extra line.
   gap.append(...figures(i));
   rowsEl.append(gap);
-  const p = { i, el: r, gap, t: new Spring(0, { stiffness: 210, damping: 0.86 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false };
+  const p = { i, el: r, gap, t: new Spring(0, { stiffness: 300, damping: 0.9 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false };
   r.classList.add('is-out');
   if (!HIC) { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
   p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1);
@@ -455,12 +455,13 @@ function drawMarks(i, settled) {
 }
 function syncDock(i) {
   drawScale(i);
-  const sig = i + '|' + (i >= 0 ? marks.seen + '|' + onFace(i) : '');
+  const seen = marks.seen || !!view.qTarget; // while the Earth is turning to it, the band does not flicker through "out of sight"
+  const sig = i + '|' + (i >= 0 ? seen + '|' + onFace(i) : '');
   if (sig === dockSig) return; dockSig = sig;
   $('dockEmpty').hidden = i >= 0; const where = $('dockWhere'); where.hidden = i < 0; if (i < 0) return;
   const km = store.depth[i];
-  where.firstChild.textContent = marks.seen ? `${layerOf(km)} \u00b7 ${wayIn(km)}` : onFace(i) ? 'Inside the rock from this side' : 'In the part cut away';
-  $('turnBtn').hidden = marks.seen;
+  where.firstChild.textContent = seen ? `${layerOf(km)} \u00b7 ${wayIn(km)}` : onFace(i) ? 'Inside the rock from this side' : 'In the part cut away';
+  $('turnBtn').hidden = seen;
 }
 // On a phone the list is a sheet: it rests under the band and comes up over it. It slides; with reduced motion it steps.
 const sheet = new Spring(0, { stiffness: 260 }); let sheetUp = false;
@@ -698,7 +699,7 @@ desk.addEventListener('keydown', e => {
   if (move) { setCursor(Math.min(store.n - 1, Math.max(0, (cursor < 0 ? -1 : cursor) + move))); e.preventDefault(); }
   else if (e.key === 'Home') { setCursor(0); e.preventDefault(); }
   else if (e.key === 'End') { setCursor(store.n - 1); e.preventDefault(); }
-  else if ((e.key === 'Enter' || e.key === ' ') && cursor >= 0) { pinned.has(cursor) ? recall(cursor) : pull(cursor, { animate: false }); e.preventDefault(); }
+  else if ((e.key === 'Enter' || e.key === ' ') && cursor >= 0) { pinned.has(cursor) ? recall(cursor) : pull(cursor); e.preventDefault(); }
   else if (e.key === 'Escape') { if (cursor >= 0 && pinned.has(cursor)) recall(cursor); else for (const i of [...pinned.keys()]) recall(i); e.preventDefault(); }
 });
 addEventListener('keydown', e => {
