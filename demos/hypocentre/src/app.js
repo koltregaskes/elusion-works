@@ -197,10 +197,10 @@ function pull(i, { animate = true } = {}) {
   // The place the row left keeps the row's own figures in the row's own columns, marked as away: no sentence, no extra line.
   gap.append(...figures(i));
   rowsEl.append(gap);
-  const p = { i, el: r, gap, t: new Spring(0, { stiffness: 300, damping: 0.9 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false };
+  const p = { i, el: r, gap, t: new Spring(0, { stiffness: 120, damping: 0.92 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false };
   r.classList.add('is-out');
   if (!HIC) { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
-  p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1);
+  p.t.target = 1; if (!animate || reducedMotion.matches) p.t.set(1); else { wasArriving = true; $('dock').classList.add('arriving'); }
   pinned.set(i, p); markGaps();
   view.qTarget = targetFor(i); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; }
   refreshStates(); invalidate();
@@ -280,7 +280,7 @@ function writeUrl() {
   const u = new URLSearchParams(location.search);
   const put = (k, v) => { if (v == null || v === '') u.delete(k); else u.set(k, v); };
   put('e', cursor >= 0 ? store.id[cursor] : ''); put('d', [...pinned.keys()].map(i => store.id[i]).join('.'));
-  put('true', view.stretch.target === 0 ? '1' : ''); put('cut', view.cut ? '' : '0');
+  put('true', view.stretch.target === 0 && !(wave && wave.restretch) ? '1' : ''); put('cut', view.cut ? '' : '0');
   put('z', view.zoom.target > 0.01 ? view.zoom.target.toFixed(2) : ''); put('q', view.q.map(v => v.toFixed(3)).join('_'));
   const next = location.pathname + (u.size ? '?' + u : '') + location.hash;
   if (next !== location.pathname + location.search + location.hash) history.replaceState(null, '', next);
@@ -324,11 +324,16 @@ function waveText() {
   if (!wave) return;
   if (!wave.field && (wave.field = fieldFor(wave.i))) { wave.end = wave.field.end; wave.t = Math.min(wave.want, wave.end); }
   const clock = wave.field ? `${fmtClock(wave.t)} of ${fmtClock(wave.end)}` : ''; if (clock !== wave.clock) { wave.clock = clock; document.querySelector('.wave-clock').textContent = clock; if (!waveTrack.matches(':active')) waveTrack.value = wave.field ? Math.round(wave.t / wave.end * 1000) : 0; waveTrack.setAttribute('aria-valuetext', clock); }
-  const say = !wave.field ? 'Working out the paths through the Earth\u2026' : (wave.t >= wave.end ? 'No S waves reach the ground past the dashed line: they cannot cross the liquid outer core.' : wave.t > wave.field.coreAt ? 'S waves stop at the liquid outer core. P waves bend into it and go on.' : wave.run || !reducedMotion.matches ? `Replayed ${WAVE.rate}\u00d7 faster. P waves lead; S waves follow more slowly.` : 'W shows the next 4 minutes.') + PATHS;
+  const say = !wave.field ? 'Working out the paths through the Earth\u2026' : (wave.t >= wave.end ? 'No direct S wave reaches the hatched ground past the dashed line: S waves cannot cross the liquid outer core.' : wave.t > wave.field.coreAt ? 'S waves stop at the liquid outer core. P waves bend into it and go on, leaving a band of ground they miss.' : wave.run || !reducedMotion.matches ? `Replayed ${WAVE.rate}\u00d7 faster. P waves lead; S waves follow more slowly.` : 'W shows the next 4 minutes.') + PATHS;
   if (say !== wave.said) { wave.said = say; waveSay.querySelector('.wave-text').textContent = say; }
 }
 function showWave(i, t = 0, run = false) {
-  wave = i == null || i < 0 ? null : { i, t: 0, want: t, end: Infinity, field: null, run, said: '', clock: null };
+  const was = wave;
+  wave = i == null || i < 0 ? null : { i, t: 0, want: t, end: Infinity, field: null, run, said: '', clock: null, restretch: !!(was && was.restretch) };
+  // Waves are followed at the true depth scale: stretched, a round front would be drawn as a lozenge. The scale
+  // changes in view, and goes back to how it was when the replay is put away, unless the reader changed it meanwhile.
+  if (wave && view.stretch.target > 0.5) { wave.restretch = true; view.stretch.target = 0; showScale(); }
+  else if (!wave && was && was.restretch) { view.stretch.target = 1; showScale(); }
   document.documentElement.classList.toggle('waving', !!wave); // the scale note shortens to its heading to make room for the caption
   const held = document.activeElement === waveBtn || document.activeElement === $('waveStop'); // keep the keyboard where it was
   waveNote.hidden = waveSay.hidden = !wave; waveBtn.hidden = !!wave || cursor < 0; wavePause.hidden = reducedMotion.matches; wavePause.textContent = wave && (!wave.run || (wave.field && wave.t >= wave.end)) ? 'Play' : 'Pause';
@@ -352,16 +357,24 @@ waveBtn.addEventListener('click', toggleWave); $('waveStop').addEventListener('c
 wavePause.addEventListener('click', () => { if (!wave) return; if (wave.field && wave.t >= wave.end) { wave.run = true; wave.t = 0; } else wave.run = !wave.run; wavePause.textContent = wave.run ? 'Pause' : 'Play'; waveText(); invalidate(); });
 waveTrack.addEventListener('input', () => { if (!wave || !wave.field) return; wave.run = false; wave.t = waveTrack.value / 1000 * wave.end; wavePause.textContent = 'Play'; waveText(); invalidate(); });
 
+let wasArriving = false;
+const turn = { to: null, from: null, t: 0, dur: 1 };
 function step(now) {
   const dt = Math.min(0.1, lastT && now - lastT < 400 ? (now - lastT) / 1000 : 0.016); lastT = now; let moving = false;
   perf.frames++; perf.interval = lastInterval = perf.last ? now - perf.last : 16.7; perf.last = now;
   if (view.qTarget) {
-    view.q = slerp(view.q, view.qTarget, 1 - Math.exp(-dt * 13));
-    if (qangle(view.q, view.qTarget) < 2e-4) { view.q = view.qTarget; view.qTarget = null; } else moving = true;
+    // A turn the page makes takes its time: it eases in and out over 0.6 to 1.3 s, longer for a longer way round, so
+    // the Earth is seen to turn and the eye can follow where it goes.
+    if (turn.to !== view.qTarget) { turn.to = view.qTarget; turn.from = view.q; turn.t = 0; turn.dur = Math.min(1.3, Math.max(0.6, 0.5 + qangle(view.q, view.qTarget) * 0.32)); }
+    turn.t += dt; const u = Math.min(1, turn.t / turn.dur), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    if (u >= 1) { view.q = view.qTarget; view.qTarget = null; turn.to = null; } else { view.q = slerp(turn.from, view.qTarget, e); moving = true; }
   }
   if (!view.zoom.settled) { view.zoom.step(dt); moving = true; }
   if (!sheet.settled) { sheet.step(dt); moving = true; } { const L = view.layout.desk, y = Math.round(L.y0 + sheet.x); if (y !== L.y) { L.y = y; if (!HIC) desk.style.top = y + 'px'; } }
-  for (const p of pinned.values()) if (!p.t.settled) { p.t.step(dt); moving = true; }
+  let arriving = false;
+  for (const p of pinned.values()) if (!p.t.settled) { p.t.step(dt); moving = true; if (p.t.target === 1 && p.t.x < 0.8) arriving = true; }
+  if (arriving !== wasArriving) { wasArriving = arriving; $('dock').classList.toggle('arriving', arriving); } // the band says where the card is only once the card is nearly there
+  if (view.zoom.settled && view.zoom.k !== 220) view.zoom.k = 220;
   const z = view.zoom.x, s = Math.min(1, Math.max(0, z / 1.6)), k = s * s * (3 - 2 * s) * 0.93;
   // Zooming closes in on the selected hypocentre itself, so the focus sits at its depth along the section target.
   if (!view.stretch.settled) { view.stretch.step(dt); moving = true; }
@@ -478,7 +491,7 @@ function setSheet(up) {
 function turnTo(i) { if (i < 0) return; view.qTarget = targetFor(i); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; } invalidate(); }
 $('turnBtn').addEventListener('click', () => turnTo(dockI()));
 $('backBtn').addEventListener('click', () => { const i = dockI(); if (i >= 0) { recall(i); rows[i].focus({ preventScroll: true }); } });
-function resetView() { view.zoom.target = 0; view.qTarget = HOME_Q(); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; view.zoom.set(0); } invalidate(); }
+function resetView() { view.zoom.k = 26; view.zoom.target = 0; view.qTarget = HOME_Q(); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; view.zoom.set(0); } invalidate(); }
 $('viewBtn').addEventListener('click', resetView);
 
 function uploadElement(target, e) {
@@ -688,7 +701,7 @@ function showScale() {
   scaleNote.setAttribute('aria-pressed', String(on));
   scaleNote.querySelector('b').textContent = on ? 'on' : 'off';
 }
-function toggleScale() { view.stretch.target = view.stretch.target > 0.5 ? 0 : 1; showScale(); invalidate(); }
+function toggleScale() { view.stretch.target = view.stretch.target > 0.5 ? 0 : 1; if (wave) wave.restretch = false; showScale(); invalidate(); }
 scaleNote.addEventListener('click', toggleScale); showScale();
 
 // ---------- input ----------

@@ -162,8 +162,15 @@ converted at boundaries, no diffraction round the core.
 The fronts are line geometry drawn at full size over the finished Earth, so a replay never makes the Earth redraw at
 a smaller size (checked in the wave test).
 
-The replay ends when the S front on the ground reaches the edge of its shadow, drawn as a dashed line, with the part
-of the section no S wave reaches hatched. It rests on that picture until it is stopped; the button then offers Play.
+Waves are followed at the true depth scale (stretched, a round front would be drawn as a lozenge); the scale changes
+in view and goes back when the replay is put away. The line past which no direct S wave arrives is dashed and lilac
+everywhere, so it cannot be taken for a front. Hatching means one thing: no direct S wave here. On the cut faces only
+the core is hatched; as the replay ends the ground past the dashed line is hatched too. A P front ends where the
+core's shadow begins and thins out over its last stretch. The replay rests on its last picture until it is stopped;
+the button then offers Play.
+
+Motion: a row sent to depth flies for about half a second and the band says where it is only once it is nearly
+there; a turn the page makes takes 0.6 to 1.3 s and eases in and out; Reset view pulls back over about a second.
 
 With reduced motion nothing runs: each press shows a still four minutes on, and the last still is the ending. The
 replay is transient and is not written to the address.

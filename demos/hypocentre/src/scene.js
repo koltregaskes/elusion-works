@@ -208,11 +208,14 @@ uniform float uPxRatio, uFade;
 in float vKind; in float vAcross; in float vAlong; out vec4 o;
 void main() {
   float d = abs(vAcross) * 0.5 / uPxRatio; // CSS pixels from the centre line
-  bool edge = vKind > 1.5, hatch = vKind > 2.5; // the line past which no S wave arrives, and the hatching of the shadow
-  float half_ = hatch ? 0.6 : edge ? 0.8 : 1.4;
+  // The whole part of vKind says what the line is (0 P front, 1 S front, 2 the line past which no direct S wave
+  // arrives, 3 the hatching of that shadow); the fraction says how far it is faded (0 full strength, 0.4 gone).
+  float kindOf = floor(vKind + 0.02), strength = clamp(1.0 - (vKind - kindOf) / 0.4, 0.0, 1.0);
+  bool edge = kindOf > 1.5, hatch = kindOf > 2.5;
+  float half_ = hatch ? 0.6 : edge ? 0.9 : 1.4;
   float core = 1.0 - smoothstep(half_ - 0.5, half_ + 0.5, d), glow = edge ? 0.0 : exp(-d / 2.0) * 0.38;
-  vec3 c = vKind < 0.5 ? vec3(1.0, 0.98, 0.92) : hatch ? vec3(0.05, 0.03, 0.06) : edge ? vec3(0.97, 0.94, 0.86) : vec3(0.73, 0.93, 0.42);
-  float a = max(core * (hatch ? 0.5 : edge ? 0.85 : 0.96), glow) * uFade;
+  vec3 c = kindOf < 0.5 ? vec3(1.0, 0.98, 0.92) : hatch ? vec3(0.05, 0.03, 0.06) : edge ? vec3(0.80, 0.74, 1.0) : vec3(0.73, 0.93, 0.42);
+  float a = max(core * (hatch ? 0.5 : edge ? 0.92 : 0.96), glow) * uFade * strength;
   o = vec4(c * a, a);
 }`;
 const LINE_FS = `#version 300 es
@@ -449,6 +452,7 @@ export function createScene(canvas) {
   }
   const RIND = 700 / EARTH_KM, RIND3 = 3 * RIND;
   // Drawn radius for a depth in km; the same mapping as warp() in the shaders.
+  let lastWave = null; // the wave lines last built: seven numbers a segment (two points and its kind), for the tests
   let waveState = null; // { lon, lat, km, t, field }: the earthquake whose wave fronts are drawn, seconds since it, and its arrival times
   // Where the fronts are, t seconds after the earthquake. `field` holds the first arrival time of each kind of wave at
   // every point of the Earth (rays.js: bent rays in a standard model). A front is the line on a cut face, or on the
@@ -461,7 +465,16 @@ export function createScene(canvas) {
     const w = waveState, F = w.field; if (!F) return 0;
     const axis = m3v(cam.rot, unit(w.lon, w.lat)), rs = 1 - w.km / EARTH_KM, out = [], t = w.t, flat = cam.stretch < 0.004;
     const drawn = (p, lift = 1) => { const r = Math.hypot(p[0], p[1], p[2]), k = radius((1 - r) * EARTH_KM) / Math.max(r, 1e-6) * lift; return [p[0] * k, p[1] * k, p[2] * k]; };
-    const run = (pts, kind, dash = 0) => { let prev = null, n = 0; for (const p of pts) { if (p && prev && (!dash || (n++ >> 1) % 2 === 0)) out.push(...prev, ...p, kind); prev = p; } };
+    // A dashed line is cut by length along it, so the dashes are the same size wherever the line runs.
+    const ON = 0.022, OFF = 0.016;
+    const run = (pts, kind, dash = 0) => { let prev = null, s = 0;
+      for (const p of pts) {
+        if (p && prev) {
+          if (!dash) out.push(...prev, ...p, kind);
+          else { const len = Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]), at = u => [prev[0] + (p[0] - prev[0]) * u, prev[1] + (p[1] - prev[1]) * u, prev[2] + (p[2] - prev[2]) * u]; let d = 0;
+            while (d < len - 1e-9) { const m = s % (ON + OFF), on = m < ON, to = Math.min(len, d + Math.max(1e-6, on ? ON - m : ON + OFF - m)); if (on && to - d > 2e-6) out.push(...at(d / len), ...at(to / len), kind); s += to - d; d = to; } }
+        } else if (!p) s = 0;
+        prev = p; } };
     const e1 = norm(cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), e2 = cross(axis, e1);
     const angle = p => { const r = Math.hypot(p[0], p[1], p[2]) || 1e-9; return Math.acos(Math.min(1, Math.max(-1, (p[0] * axis[0] + p[1] * axis[1] + p[2] * axis[2]) / r))); };
     const ground = (alpha, kind, dash) => { const ca = Math.cos(alpha), sa = Math.sin(alpha), pts = [];
@@ -481,11 +494,17 @@ export function createScene(canvas) {
           const pts = [], r0 = i / FR * 0.9995, r1 = (i + 1) / FR * 0.9995, p0 = j / FP * Math.PI, p1 = (j + 1) / FP * Math.PI;
           if (sa !== sb) pts.push(at(r0, p0 + (p1 - p0) * a / (a - b))); if (sb !== sc) pts.push(at(r0 + (r1 - r0) * b / (b - c), p1));
           if (sc !== sd) pts.push(at(r1, p1 + (p0 - p1) * c / (c - d))); if (sd !== sa) pts.push(at(r1 + (r0 - r1) * d / (d - a), p0));
-          for (let n = 0; n + 1 < pts.length; n += 2) out.push(...drawn(pts[n]), ...drawn(pts[n + 1]), kind);
+          // A P front ends where the core's shadow begins. It thins out over its last few cells so the end reads
+          // as the wave running out, not as a line cut short.
+          let fade = 0;
+          if (kind === 0) { let near = 9; for (let di = -4; di <= 5 && near > 1; di++) for (let dj = -4; dj <= 5; dj++) { const i2 = i + di, j2 = j + dj; if (i2 < 0 || i2 > FR || j2 < 0 || j2 > FP) continue; if (grid[i2 * (FP + 1) + j2] === Infinity) { const dd = Math.max(Math.abs(di - 0.5), Math.abs(dj - 0.5)); if (dd < near) near = dd; } }
+            fade = near >= 4.5 ? 0 : 0.4 * (1 - Math.max(0, near - 1.5) / 3); }
+          for (let n = 0; n + 1 < pts.length; n += 2) out.push(...drawn(pts[n]), ...drawn(pts[n + 1]), kind + fade);
         }
       }
       if (shadowOn) { // hatch where no S wave comes, as far as an S wave would have got by now
-        const dark = (y, k) => { const r = Math.hypot(y, k); if (r >= 0.997) return false; const p = [0, y, 0]; p[keep] = k; const a = angle(p);
+        const dark = (y, k) => { const r = Math.hypot(y, k); if (r >= CORE) return false; // only the core is hatched: the liquid no S wave crosses
+          const p = [0, y, 0]; p[keep] = k; const a = angle(p);
           if (arrival(F, 1, r, a) !== Infinity) return false; const tp = arrival(F, 0, r, a); return (tp !== Infinity ? tp * 1.8 : Math.hypot(p[0] - axis[0] * rs, p[1] - axis[1] * rs, p[2] - axis[2] * rs) * EARTH_KM / 6) < t || t >= F.end - 1; };
         for (let c = -1.4; c < 1; c += 0.034) { let start = null, last = null;
           for (let k = 0.004; k <= 1.001; k += 0.008) { const y = c + k, on = k <= 1 && dark(y, k), p = [0, y, 0]; p[keep] = k;
@@ -504,8 +523,15 @@ export function createScene(canvas) {
     // On the ground: each place where the arrival time passes t is a circle about the epicentre.
     for (const kind of [0, 1]) { const T = F.T[kind], row = (RAY_NR - 1) * RAY_ND;
       for (let j = 0; j + 1 < RAY_ND; j++) { const a = T[row + j] - t, b = T[row + j + 1] - t; if (a === Infinity || b === Infinity || (a > 0) === (b > 0)) continue; ground((j + a / (a - b)) / (RAY_ND - 1) * Math.PI, kind, 0); } }
-    if (shadowOn) ground(shadowEdge(F) * RAD, 2, 1);
-    const n = out.length / 7; if (n) { gl.bindBuffer(gl.ARRAY_BUFFER, lineSets[3].buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); }
+    if (shadowOn) { const edge = shadowEdge(F) * RAD; ground(edge, 2, 1);
+      // The pay-off: as the last S waves come up, the ground no direct S wave reaches is hatched like the core.
+      const k = Math.min(1, Math.max(0, (t - F.end * 0.86) / (F.end * 0.12)));
+      if (k > 0 && edge < 3.1) { const ce = Math.cos(edge), kind = 3 + 0.4 * (1 - k);
+        for (let c = -0.985; c < 1; c += 0.03) { const w = Math.sqrt(1 - c * c), pts = [];
+          for (let n = 0; n <= 120; n++) { const th = n / 120 * 6.2831853, ca = Math.cos(th) * w, d = Math.sin(th) * w; if (ca > ce) { pts.push(null); continue; }
+            const q = [axis[0] * ca + e1[0] * c + e2[0] * d, axis[1] * ca + e1[1] * c + e2[1] * d, axis[2] * ca + e1[2] * c + e2[2] * d]; pts.push(cam.cut > 0.5 && q[0] > 0 && q[2] > 0 ? null : drawn(q, 1.0012)); }
+          run(pts, kind, 0); } } }
+    lastWave = out; const n = out.length / 7; if (n) { gl.bindBuffer(gl.ARRAY_BUFFER, lineSets[3].buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); }
     return n;
   }
   const radius = km => { const r = 1 - km / EARTH_KM, s = RIND + (RIND3 - RIND) * cam.stretch; return r > 1 - RIND ? 1 - (1 - r) / RIND * s : r / (1 - RIND) * (1 - s); };
@@ -555,7 +581,7 @@ export function createScene(canvas) {
   }
 
   return {
-    gl, cam, setCamera, project, worldOf, radius, ray,
+    gl, cam, setCamera, project, worldOf, radius, ray, get waveLines() { return lastWave; },
     get mapReady() { return mapReady; },
     // The coast distance field and lakes are exact (lossless); ocean depth is a smooth field kept apart at half size.
     setMap(image, oceanImage) {

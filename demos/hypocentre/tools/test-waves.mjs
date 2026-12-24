@@ -82,6 +82,25 @@ for (const v of RUNS) {
   const boxes = await page.evaluate(() => { const r = e => { const q = e.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom }; }; const n = r(document.querySelector('.wave-say')); const hit = o => n.l < o.r && o.l < n.r && n.t < o.b && o.t < n.b;
     const f = r(document.querySelector('.dock-band')), narrow = innerWidth <= 1019; return { note: n, inside: n.r > n.l && n.b > n.t && n.l >= 0 && n.t >= 0 && n.r <= innerWidth && n.b <= innerHeight && (!narrow || (n.t >= f.t - 1 && n.b <= f.b + 1)), over: [...document.querySelectorAll(narrow ? '.lab, .row, #waveNote' : '.lab, .row.is-out, #waveNote, #desk')].filter(e => !e.hidden && getComputedStyle(e).opacity !== '0' && e.getBoundingClientRect().width > 0 && hit(r(e))).map(e => e.id || e.className) }; });
   check('the caption is on screen and covers no figure, card, row or control; on a narrow screen it sits in the band under the Earth, off the globe', boxes.inside && boxes.over.length === 0, JSON.stringify(boxes));
+  // ---- how the lines are drawn (each of these was a fault a reviewer pointed at) ----
+  const lines = async tt => { await page.evaluate(([i, tt]) => window.hypocentre.showWave(i, tt), [deep, tt]); await settle(page); await page.waitForTimeout(700); await settle(page);
+    return page.evaluate(() => { const h = window.hypocentre, o = h.scene.waveLines || [], by = [[], [], [], []];
+      for (let n = 0; n < o.length; n += 7) { const k = Math.floor(o[n + 6] + 0.02); by[k].push({ len: Math.hypot(o[n + 3] - o[n], o[n + 4] - o[n + 1], o[n + 5] - o[n + 2]), ra: Math.hypot(o[n], o[n + 1], o[n + 2]), rb: Math.hypot(o[n + 3], o[n + 4], o[n + 5]), fade: o[n + 6] - k }); }
+      return { p: by[0].length, s: by[1].length, edge: by[2], hatch: by[3], stretch: h.view.stretch.target, end: h.wave.end, coreAt: h.wave.field.coreAt, say: document.querySelector('.wave-text').textContent }; }); };
+  const early = await lines(120);
+  check('while the waves are followed the Earth is at its true depth scale, so a round front is drawn round', early.stretch === 0, String(early.stretch));
+  check('before the S front meets the core nothing but the two fronts is drawn: no shadow line, no hatching', early.p > 10 && early.s > 10 && early.edge.length === 0 && early.hatch.length === 0 && early.coreAt > 120, JSON.stringify({ p: early.p, s: early.s, e: early.edge.length, h: early.hatch.length }));
+  const mid = await lines(Math.round(early.coreAt + 240));
+  check('the line past which no direct S wave arrives is dashed everywhere, in dashes of one size', mid.edge.length > 20 && mid.edge.every(e => e.len <= 0.0225), JSON.stringify({ n: mid.edge.length, max: Math.max(...mid.edge.map(e => e.len)) }));
+  const CORE = 3480 / 6371;
+  check('on the cut faces only the core is hatched', mid.hatch.length > 20 && mid.hatch.every(e => e.ra < CORE + 0.012 && e.rb < CORE + 0.012), JSON.stringify({ n: mid.hatch.length, max: Math.max(...mid.hatch.map(e => Math.max(e.ra, e.rb))) }));
+  const last = await lines(early.end);
+  const ground = last.hatch.filter(e => e.ra > 0.99 && e.rb > 0.99), stray = last.hatch.filter(e => (e.ra >= CORE + 0.012 || e.rb >= CORE + 0.012) && !(e.ra > 0.99 && e.rb > 0.99));
+  check('at the end the ground no direct S wave reaches is hatched, at full strength, and nothing between the core and the ground is', ground.length > 100 && ground.every(e => e.fade < 0.01) && stray.length === 0, JSON.stringify({ ground: ground.length, stray: stray.length }));
+  check('the last caption says it is direct S waves that do not arrive, and points at the hatching', /No direct S wave reaches the hatched ground/.test(last.say), last.say);
+  await page.evaluate(() => window.hypocentre.showWave(null)); await settle(page);
+  check('putting the replay away brings the depth scale back to how it was', await page.evaluate(() => window.hypocentre.view.stretch.target === 1));
+  await page.evaluate(([i]) => window.hypocentre.showWave(i, 300), [deep]); await settle(page);
   await page.evaluate(k => window.hypocentre.recall(k), deep); await settle(page);
   check('bringing the earthquake back ends its waves', await state().then(s => !s.on && !s.note));
   check('no console or page errors', errors.length === 0, errors.join(' | ').slice(0, 300));

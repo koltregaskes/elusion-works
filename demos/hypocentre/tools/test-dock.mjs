@@ -139,9 +139,34 @@ for (const v of RUNS) {
   check('0 shows the whole Earth again with north up, and the arrow on the control points north', s.zoom === 0 && Math.abs(s.north) <= 12, `zoom ${s.zoom}, north ${s.north} degrees`);
   await page.keyboard.press('t'); await settle(page);
 
+  // ---- how it moves (each of these was a fault a reviewer pointed at on film) ----
+  if (!v.reduced) {
+    await page.evaluate(i => window.hypocentre.recall(i), deep); for (let n = 0; n < 5; n++) await page.keyboard.press('Shift+ArrowLeft'); await settle(page);
+    const mv = await page.evaluate(i => new Promise(done => { const h = window.hypocentre, ang = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
+      const q0 = h.view.q.slice(), t0 = performance.now(), fr = []; h.setCursor(i); h.pull(i);
+      const tick = () => { const p = h.pinned.get(i), now = performance.now() - t0; fr.push({ t: now, a: ang(q0, h.view.q), x: p.t.x, held: document.getElementById('dock').classList.contains('arriving'), turning: !!h.view.qTarget });
+        if ((h.view.qTarget || !p.t.settled) && now < 4000) requestAnimationFrame(tick); else done({ fr, total: ang(q0, h.view.q) }); };
+      requestAnimationFrame(tick); }), deep);
+    await settle(page);
+    const turnEnd = mv.fr.findLast(f => f.turning), early = mv.fr.filter(f => f.t <= 120).at(-1), steps = mv.fr.map((f, k) => k ? f.a - mv.fr[k - 1].a : f.a);
+    check('sent from the far side, the Earth takes at least 0.6 s to turn to it and starts gently', mv.total > 0.8 && turnEnd && turnEnd.t >= 560 && early && early.a < mv.total * 0.2, `turned ${(mv.total * 57.3).toFixed(0)} degrees in ${turnEnd ? Math.round(turnEnd.t) : '?'} ms; ${(early.a / mv.total * 100).toFixed(0)}% done after ${Math.round(early.t)} ms`);
+    check('the band does not say where the card is until the card is nearly there', mv.fr.filter(f => f.x < 0.75).every(f => f.held) && !mv.fr.at(-1).held, JSON.stringify(mv.fr.filter(f => f.x < 0.75 && !f.held).slice(0, 3)));
+    // Reset from a close view: the camera pulls back over several frames, not in one.
+    for (let n = 0; n < 4; n++) await page.keyboard.press('+'); await settle(page);
+    const zs = await page.evaluate(() => new Promise(done => { const h = window.hypocentre, t0 = performance.now(), z0 = h.view.zoom.x, fr = []; document.getElementById('viewBtn').click();
+      const tick = () => { const now = performance.now() - t0; fr.push({ t: now, z: h.view.zoom.x }); if (!h.view.zoom.settled && now < 4000) requestAnimationFrame(tick); else done({ fr, z0 }); }; requestAnimationFrame(tick); }));
+    await settle(page);
+    const half = zs.fr.find(f => f.z < zs.z0 / 2);
+    check('Reset view pulls back from a close view over time: half way no sooner than 0.2 s', zs.z0 > 0.5 && half && half.t >= 200, `from zoom ${zs.z0.toFixed(2)}, half way at ${half ? Math.round(half.t) : '?'} ms`);
+    await page.keyboard.press('t'); await settle(page);
+  }
+
   // ---- the replay ----
   const still = async t => { await page.evaluate(({ d, t }) => window.hypocentre.showWave(d, t), { d: deep, t }); await page.waitForFunction(() => window.hypocentre.wave && window.hypocentre.wave.field, null, { timeout: 20000 }); await settle(page); return read(); };
+  // The picture to compare against is the Earth as it stands during a replay: at its true depth scale, with no waves.
+  await page.keyboard.press('s'); await settle(page); await page.waitForTimeout(300); await settle(page);
   const base = await pixels(page, { x: 0, y: 0, width: v.w, height: s.pic.y + s.pic.h });
+  await page.keyboard.press('s'); await settle(page); await page.waitForTimeout(300); await settle(page);
   s = await still(700);
   check('a still that is not at the end offers Play', await page.evaluate(() => document.getElementById('wavePause').textContent) === 'Play');
   check('the replay clock gives minutes and seconds with their units', /^\d+ min \d\d s of \d+ min \d\d s$/.test(s.clock), s.clock);
