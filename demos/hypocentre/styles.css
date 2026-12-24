@@ -414,7 +414,7 @@ div.wave-say[hidden] { display: none; }
 .dock.arriving .dock-scale .ev { opacity: 0; transition: none; }
 .dock.leaving .dock-where > *, .dock.leaving .dock-scale .ev { opacity: 0; transition: opacity 140ms ease-out; }
 /* Coming to an empty band, the band's words fade as the card nears; what the band then says comes up, it does not pop. */
-.dock.arriving .dock-empty { opacity: 0; transition: opacity 150ms ease-out; }
+.dock.arriving .dock-empty { opacity: 0; transition: opacity 240ms linear; }
 .dock.used .dock-where > *, .dock.used .dock-empty { animation: come 200ms ease-out; } .dock.used.arriving .dock-empty { animation: none; }
 @keyframes come { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dock.used .dock-where > *, .dock.used .dock-empty { animation: none; } }

@@ -16,11 +16,11 @@ for (const v of RUNS) {
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   const check = (name, ok, detail = '') => { results.push({ label, name, ok: !!ok, detail }); };
   await page.goto(server.url + PAGE + (v.mode === 'overlay' ? '?hic=0' : '')); await settle(page);
-  const state = () => page.evaluate(() => { const h = window.hypocentre, w = h.wave, n = document.getElementById('waveNote'), b = document.getElementById('waveBtn'); return { on: !!w, t: w ? w.t : -1, run: !!(w && w.run), note: !n.hidden && n.getBoundingClientRect().height > 0, btn: !b.hidden && b.getBoundingClientRect().height > 0, clock: document.querySelector('.wave-clock').textContent, say: document.querySelector('.wave-text').textContent }; });
-  check('before a row is selected there is no wave button and no caption', await state().then(s => !s.on && !s.note && !s.btn));
+  const state = () => page.evaluate(() => { const h = window.hypocentre, w = h.wave, n = document.getElementById('waveNote'), b = document.getElementById('waveBtn'); return { on: !!w, t: w ? w.t : -1, run: !!(w && w.run), note: !n.hidden && n.getBoundingClientRect().height > 0, btn: !b.hidden && b.getBoundingClientRect().height > 0, off: b.disabled, clock: document.querySelector('.wave-clock').textContent, say: document.querySelector('.wave-text').textContent }; });
+  check('before a row is selected the wave button is in its place but not yet for use, and there is no caption', await state().then(s => !s.on && !s.note && s.btn && s.off));
   // The deepest earthquake of the day: far enough down for both fronts to be seen on the section.
   const deep = await page.evaluate(() => { const h = window.hypocentre; let d = 0; for (let i = 0; i < h.store.n; i++) if (h.store.depth[i] > h.store.depth[d]) d = i; h.setCursor(d); return d; }); await settle(page);
-  check('selecting a row offers the wave button', await state().then(s => s.btn && !s.note));
+  check('selecting a row offers the wave button', await state().then(s => s.btn && !s.off && !s.note));
 
   // What the still shows, counted from a screenshot: S pixels (green) and P pixels (near white) on the lit cut face, split
   // by whether the point lies inside the liquid outer core.
