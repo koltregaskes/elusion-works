@@ -2,7 +2,7 @@
 // lie over its neighbour or be cut off. (The full suites run at 1440 and 390; this holds the widths in between.)
 //   node demos/hypocentre/tools/test-widths.mjs
 import { serve, playwright, PAGE, settle } from './lib/browser.mjs';
-const SIZES = [[834, 1112], [912, 1368], [1019, 1100], [1024, 768], [1180, 820], [1280, 720], [1366, 768], [1399, 800], [1536, 864], [1920, 1080], [430, 932], [360, 740]];
+const SIZES = [[390, 844], [834, 1112], [912, 1368], [1019, 1100], [1024, 768], [1180, 820], [1280, 720], [1366, 768], [1399, 800], [1536, 864], [1920, 1080], [430, 932], [360, 740]];
 const s = await serve(), { chromium } = playwright(), browser = await chromium.launch(), results = [];
 const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' (' + detail + ')' : ''}`); };
 for (const [w, h] of SIZES) {
@@ -19,6 +19,8 @@ for (const [w, h] of SIZES) {
     const ctl = [...document.querySelectorAll('.dock-ctl > *, .dock-ctl .chip, #waveTrack')].filter(vis).map(e => ({ s: e.id || e.className, ...r(e) }));
     const over = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
     const clash = []; for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) if (over(texts[i], texts[j])) clash.push(texts[i].s + ' / ' + texts[j].s);
+    // figures along the scale stand at least 5.5 px apart
+    const figs = [...document.querySelectorAll('#dockScale svg text.fig, #dockScale svg text.ev')].filter(vis).map(t => ({ s: t.textContent, ...r(t) })).sort((a, b) => a.l - b.l); for (let i = 1; i < figs.length; i++) if (figs[i].l - figs[i - 1].r < 5.5) clash.push(`${figs[i - 1].s} | ${figs[i].s} ${(figs[i].l - figs[i - 1].r).toFixed(1)} px apart`);
     const pic = window.hypocentre.view.layout.pic, g = window.hypocentre.view.layout.globe;
     return { scroll: document.documentElement.scrollWidth - innerWidth, band: inside(band, screen), card: inside(card, band, 1.5) && !over(card, scale) && !over(card, where), where: inside(where, band, 1.5),
       out: texts.filter(t => !inside(t, scale, 1)).map(t => t.s), clash, ctl: ctl.filter(c => !inside(c, screen)).map(c => c.s), radius: Math.round(g.radius), earth: g.cy - g.radius >= -1 && g.cy + g.radius <= pic.h + 1 };
@@ -40,7 +42,18 @@ for (const [w, h] of SIZES) {
     check(`${at}: searching for a place lists only places that hold the word`, got.length >= 1 && got.every(g => /adak/i.test(g)), got.join(' | '));
     await page.keyboard.press('Escape');
   }
+  { const m = await page.evaluate(() => { const g = window.hypocentre.view.layout.globe, c = [...document.querySelectorAll('.dock-ctl > *')].filter(e => !e.hidden && e.getBoundingClientRect().width > 0).map(e => e.getBoundingClientRect()); return { top: g.cy - g.radius, right: innerWidth - Math.max(...c.map(q => q.right)), left: Math.min(...c.map(q => q.left)) - document.getElementById('dock').getBoundingClientRect().left }; });
+    check(`${at}: the Earth stands at least 8 px clear of the top of the screen, and the controls under the band at least 6 px from its right edge`, m.top >= 8 && m.right >= 6, JSON.stringify(m)); }
   check(`${at}: no console or page errors`, !errors.length, errors.join(' | ').slice(0, 200));
+  await page.context().close();
+}
+// A message in place of the list shows all of itself, button included, at every size.
+for (const [w, h] of [[360, 740], [390, 844], [834, 1112], [1440, 900]]) for (const kind of ['empty', 'error']) {
+  const page = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage();
+  await page.route('**/all_day.geojson', r => kind === 'empty' ? r.fulfill({ json: { type: 'FeatureCollection', metadata: {}, features: [] } }) : r.fulfill({ status: 503, body: 'no' }));
+  await page.goto(s.url + PAGE); await page.waitForFunction(k => document.documentElement.dataset.state === k, kind, { timeout: 15000 }); await page.waitForTimeout(1200);
+  const m = await page.evaluate(() => { const b = document.querySelector('#state .btn').getBoundingClientRect(), d = document.getElementById('desk').getBoundingClientRect(), h2 = document.querySelector('#state h2').getBoundingClientRect(); return { btn: [b.top, Math.max(b.bottom, ...[...document.querySelectorAll('#state p, #state small')].map(e => e.getBoundingClientRect().bottom))], desk: [d.top, d.bottom], h2: h2.top, vh: innerHeight }; });
+  check(`${w}x${h}, ${kind}: the message and its button are whole, inside the list panel and the screen`, m.btn[1] <= Math.min(m.desk[1], m.vh) - 4 && m.h2 >= m.desk[0], JSON.stringify(m));
   await page.context().close();
 }
 await browser.close(); await s.close();

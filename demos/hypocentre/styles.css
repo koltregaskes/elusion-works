@@ -305,6 +305,7 @@ kbd + kbd { margin-inline-start: 0; }
 .dock-scale text { font: 500 11px/1 var(--sans); fill: var(--fg-2); }
 .dock-scale text.fig { font: 400 11px/1 var(--mono); fill: var(--fg); font-variant-numeric: tabular-nums; }
 .dock-scale text.ev { font: 600 11.5px/1 var(--mono); fill: var(--accent); }
+.dock-scale text .u { font: 400 10px/1 var(--sans); fill: var(--fg-2); }
 .dock-scale text.head { font: 500 10.5px/1 var(--mono); letter-spacing: 0.08em; fill: var(--fg-3); }
 .dock-scale text.note { font: 400 11px/1 var(--sans); fill: var(--fg-2); }
 .dock-scale line, .dock-scale path { stroke: var(--fg-3); stroke-width: 1; fill: none; }
@@ -401,3 +402,12 @@ div.wave-say[hidden] { display: none; }
 /* While a card is on its way to the band, the band does not yet say where it is. */
 .dock-where > *, .dock-scale .ev { transition: opacity 160ms ease-out; }
 .dock.arriving .dock-where > *, .dock.arriving .dock-scale .ev { opacity: 0; transition: none; }
+
+/* Phone: a message in place of the list has no columns to head, and must show its button inside the sheet. */
+@media (max-width: 1019px) {
+  .grid:has(.state:not([hidden])) .cols { display: none; }
+  .state { gap: 6px 12px; padding-block: 14px 12px; grid-template-columns: minmax(0, 1fr) auto; justify-items: stretch; } .state h2 { font-size: 22px; grid-column: 1; } .state p, .state small { max-inline-size: none; grid-column: 1 / -1; }
+  .state .btn { grid-column: 2; grid-row: 1; align-self: start; }
+  .slot-globe { inset-block-start: 6px; block-size: calc(var(--earth) - 6px); }
+}
+@media (min-width: 381px) and (max-width: 410px) { .dock-ctl { gap: 6px; } .dock .chip, .dock .wave-btn, .dock .scale-note { padding-inline: 10px; } }

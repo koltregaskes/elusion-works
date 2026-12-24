@@ -409,10 +409,13 @@ const LAYERS = [['Upper mantle', 0, 410, 'oklch(0.33 0.08 350)'], ['Transition z
 const layerOf = km => km < 35 ? 'Crust' : LAYERS.find(l => km < l[2])[0];
 const fmtKm = km => Math.round(km).toLocaleString('en-GB') + NBSP + 'km';
 const wayIn = km => { const p = km / EARTH_KM * 100; return (p < 0.05 ? 'less than 0.1' : p < 1 ? p.toFixed(1) : String(Math.round(p))) + '% of the way to the centre'; };
+// A figure on the scale: the number, then its unit set smaller and quieter so each figure reads as one thing and
+// a row of them does not run together.
+const setFig = (t, s) => { const [n, u] = s.split(NBSP); t.textContent = n; t.append(SVG('tspan', { class: 'u' }, NBSP + u)); };
 const scale = (() => { const root = $('scale');
   const head = SVG('text', { class: 'head', x: 14, y: 17 }, 'DEPTH BELOW THE SURFACE'), note = SVG('text', { class: 'note', y: 94 }), bracket = SVG('path');
   const layers = LAYERS.map(([name, a, b, fill]) => ({ a, b, rect: SVG('rect', { y: 44, height: 14, fill }), text: SVG('text', { y: 36 }, name), lead: SVG('line'), w: 0 }));
-  const figs = [0, 410, 660, 2891, 5150, 6371].map(km => ({ km, text: SVG('text', { class: 'fig', y: 75 }, fmtKm(km)), lead: SVG('line'), w: 0 }));
+  const figs = [0, 410, 660, 2891, 5150, 6371].map(km => ({ km, text: SVG('text', { class: 'fig', y: 75 }), lead: SVG('line'), w: 0 })); for (const f of figs) setFig(f.text, fmtKm(f.km));
   const ev = { km: 0, text: SVG('text', { class: 'ev', y: 75 }), lead: SVG('line', { class: 'ev' }), tick: SVG('line', { class: 'ev', y1: 40, y2: 62 }), w: 0, ev: true };
   root.append(head, ...layers.flatMap(l => [l.rect, l.lead, l.text]), ...figs.flatMap(f => [f.lead, f.text]), bracket, note, ev.tick, ev.lead, ev.text);
   return { root, head, note, bracket, layers, figs, ev }; })();
@@ -432,10 +435,10 @@ function drawScale(i) {
   for (const l of scale.layers) { l.text.setAttribute('x', l.l.toFixed(1)); const c = Math.min(l.l + l.w - 4, Math.max(l.l + 4, l.x)), off = Math.abs(l.l + l.w / 2 - l.x) > 3;
     for (const [k, v] of [['x1', c], ['y1', l.ty + 3], ['x2', l.x], ['y2', 44]]) l.lead.setAttribute(k, (+v).toFixed(1)); l.lead.style.display = off || l.ty < 30 ? '' : 'none'; }
   const ev = scale.ev, on = i >= 0; ev.tick.style.display = ev.lead.style.display = ev.text.style.display = on ? '' : 'none';
-  if (on) { const t = fmtKm(store.depth[i]); if (ev.text.textContent !== t) { ev.text.textContent = t; ev.w = 0; } ev.km = store.depth[i]; }
+  if (on) { const t = fmtKm(store.depth[i]); if (ev.text.textContent !== t) { setFig(ev.text, t); ev.w = 0; } ev.km = store.depth[i]; }
   const figs = (on ? [...scale.figs, ev] : scale.figs.slice()).sort((a, b) => a.km - b.km);
   for (const f of figs) { f.x = x(f.km); wide(f); }
-  spread(figs, pad, pad + W, slim ? 3 : small ? 5 : 7);
+  spread(figs, pad, pad + W, slim ? 6 : small ? 8 : 12);
   for (const f of figs) { f.text.setAttribute('x', f.l.toFixed(1)); const c = Math.min(f.l + f.w - 3, Math.max(f.l + 3, f.x));
     for (const [k, v] of [['x1', f.x], ['y1', f.ev ? 62 : 58], ['x2', c], ['y2', 65]]) f.lead.setAttribute(k, (+v).toFixed(1)); }
   if (on) { ev.tick.setAttribute('x1', ev.x.toFixed(1)); ev.tick.setAttribute('x2', ev.x.toFixed(1)); }
