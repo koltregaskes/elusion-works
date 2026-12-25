@@ -32,7 +32,7 @@ const pinned = new Map(); // event index -> { el, gap, t: Spring, from, tex, tw,
 const perf = { frames: 0, last: 0, scale: 1, worst: 0, deskUploads: 0, rowUploads: 0, paintMs: 0, paintMax: 0 };
 // Resolution governor. While the view is moving the world is drawn at the largest scale on this ladder that holds the
 // frame budget; the moment it stops, one full-resolution frame replaces it. A fast GPU never leaves the top rung.
-const LADDER = [1, 0.75, 0.56, 0.42, 0.32];
+const LADDER = [1, 0.75, 0.56, 0.42, 0.32]; const sendClock = { t0: 0, line: 0, lineLate: 0, land: 0, landLate: 0, maxDt: 0 }; /* the last send by the page's own frame clock: when the line reached the earthquake and when the card was in its place, and how late each frame came against its schedule */
 const governor = { rung: 0, ema: 16.7, good: 0, hold: 0, forced: +params.get('scale') > 0 };
 function govern(interval, moving) {
   if (!moving) return 1;
@@ -427,10 +427,10 @@ function step(now) {
     if (s.drop) { // The Earth is still. The ring comes up on the ground, the line grows down from it behind a bead, the bead becomes the dot, and only then are the figures given: by the mark, on the scale, in the band.
       const td = now - s.drop, t1 = narrow.matches ? 180 : 120, L = s.lineMs || 400, tL = t1 + L, u = lin(td, t1, tL);
       s.g = lin(td, 20, 100); s.on = td >= t1 - 70; s.b = lin(td, t1 - 90, t1 + 80); s.k = 1 - Math.pow(1 - u, 1.3); /* near even, a little softer at the end */
-      if (td >= tL && !s.dot) { s.dot = true; s.dotAt = now; fillUntil = now + 300; refreshStates(); }
+      sendClock.maxDt = Math.max(sendClock.t0 === s.t0 ? sendClock.maxDt : 0, s.last ? now - s.last : 0); sendClock.t0 = s.t0; s.last = now; if (td >= tL && !s.dot) { sendClock.line = now; sendClock.lineLate = td - tL; s.dot = true; s.dotAt = now; fillUntil = now + 300; refreshStates(); }
       s.fig = lin(td, tL + 40, tL + 170); s.tick = lin(td, tL + 90, tL + 200); s.arr = lin(td, tL + 190, tL + 325);
       if (fromEmpty) s.wipe = td >= tL + 160 ? 1 : 0; /* the card is whole under the band's words from the moment they begin to give way to it */ else { s.wipe = s.arr * s.arr * (3 - 2 * s.arr); sendWipe = s.wipe; }
-      if (td >= tL + 325) { delete p.send; arriving = false; requestAnimationFrame(invalidate); setTimeout(invalidate, 120); /* the band's last words are drawn once more at full strength */ }
+      if (td >= tL + 325) { sendClock.land = now; sendClock.landLate = td - tL - 325; delete p.send; arriving = false; requestAnimationFrame(invalidate); setTimeout(invalidate, 120); /* the band's last words are drawn once more at full strength */ }
     } else { s.g = 0; s.on = false; s.k = 0; s.fig = s.tick = s.arr = 0; s.wipe = 0; if (!fromEmpty) sendWipe = 0; } }
   for (const p of [...pinned.values()]) if (p.back) { const u = Math.min(1, (performance.now() - p.back.t0) / BACK_MS), e = u * u * (3 - 2 * u); p.back.k = 1 - e; p.back.wipe = p.back.solo ? 1 - e : 1; moving = true; if (u >= 1) { sendWipe = null; recall(p.i); } else if (p.back.solo) sendWipe = Math.max(0.001, p.back.wipe); }
   for (const p of pinned.values()) { const st = p.send || p.back; if (st && !st.cell) st.cell = $('dockCard').offsetHeight; if (!p.send) p.gap.classList.remove('sending'); }
@@ -1015,5 +1015,5 @@ async function loadFeed() {
 stateEl.querySelector('button').addEventListener('click', loadFeed);
 addEventListener('online', () => { if (document.documentElement.dataset.state === 'offline') loadFeed(); });
 // A small surface for tests and the capture harness; not used by the page itself.
-window.hypocentre = { onFace, tiles, putBack, get disc() { const v = zoomView(0), s = BACK * frameBack.x; return { cx: v.cx, cy: v.cy - v.radius * s, r: v.radius * (1 - s), say: sayRect }; }, pathsReady: i => { const j = fields.get(Math.round(store.depth[i])); return !!(j && j.field); }, get rowsHeld() { return rowsHeld || !!heldSince; }, get painted() { return painted; }, get docked() { return dockI(); }, marks, showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get sheetUp() { return sheetUp; }, setSheet, get earthIn() { return earthIn.x; }, get busy() { return dirty || warming || (marks.o > 0 && marks.o < 1) || (earthIn.map && earthIn.x < 1) || !sheet.settled || !!(wave && !wave.field) || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
+window.hypocentre = { sendClock, onFace, tiles, putBack, get disc() { const v = zoomView(0), s = BACK * frameBack.x; return { cx: v.cx, cy: v.cy - v.radius * s, r: v.radius * (1 - s), say: sayRect }; }, pathsReady: i => { const j = fields.get(Math.round(store.depth[i])); return !!(j && j.field); }, get rowsHeld() { return rowsHeld || !!heldSince; }, get painted() { return painted; }, get docked() { return dockI(); }, marks, showWave, get wave() { return wave; }, perf, governor, invalidate, store, view, pinned, rows, scene, pull, recall, setCursor, labels, get mode() { return HIC ? 'canvas' : 'overlay'; }, get sheetUp() { return sheetUp; }, setSheet, get earthIn() { return earthIn.x; }, get busy() { return dirty || warming || (marks.o > 0 && marks.o < 1) || (earthIn.map && earthIn.x < 1) || !sheet.settled || !!(wave && !wave.field) || scene.pending || !view.stretch.settled || perf.scale < 1 || !!view.qTarget || !view.zoom.settled || [...pinned.values()].some(p => !p.t.settled); } };
 boot().catch(err => { console.error(err); document.documentElement.dataset.error = String(err.message || err); });
