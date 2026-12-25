@@ -108,7 +108,7 @@ node demos/hypocentre/tools/measure-contrast.mjs    # text contrast over the lig
 - **Reduced motion.** Springs arrive at once and style-sheet transitions are switched off.
 - **Frame budget.** While the camera moves, the world is drawn into a smaller buffer chosen by a governor that
   watches frame intervals; when the view is still it is redrawn at full size. HTML is always drawn at full
-  size. A fast GPU never leaves full size.
+  size. A fast GPU never leaves full size. The band waits for the Earth: it keeps its hint until a mark for the earthquake is on the picture, then changes its words once (round-9 tables).
 
 ## Depth scale
 

@@ -422,7 +422,7 @@ function step(now) {
   sendWipe = null; for (const p of pinned.values()) if (p.send) { const s = p.send, now = performance.now(); moving = true; arriving = true; if (p.i !== dockI()) { delete p.send; continue; }
     if (!s.t0) s.t0 = now - 16; const T = now - s.t0;
     // The band answers first: its prompt fades out, and the earthquake's name fades in where its card will stand. Nothing in the band moves after that.
-    if (fromEmpty) { if (T >= 80 && !s.named) { s.named = true; holdingWords(p.i); } s.words = T < 80 ? 1 - T / 80 : lin(T, 80, 200); s.cover = 1 - lin(s.arr || 0, 0, 0.5); }
+    if (!s.mk && (s.drop || s.gv > 0.05)) s.mk = now; /* the band waits for the Earth: its words change once a mark for this earthquake is on the picture */ const Tm = s.mk ? now - s.mk : -1; if (fromEmpty) { if (Tm >= 80 && !s.named) { s.named = true; holdingWords(p.i); } s.words = Tm < 0 ? 1 : Tm < 80 ? 1 - Tm / 80 : lin(Tm, 80, 170); s.cover = 1 - lin(s.arr || 0, 0, 0.5); }
     if (!s.drop && !view.qTarget) s.drop = now;
     if (s.drop) { // The Earth is still. The ring comes up on the ground, the line grows down from it behind a bead, the bead becomes the dot, and only then are the figures given: by the mark, on the scale, in the band.
       const td = now - s.drop, t1 = narrow.matches ? 180 : 120, L = s.lineMs || 400, tL = t1 + L, u = lin(td, t1, tL);
