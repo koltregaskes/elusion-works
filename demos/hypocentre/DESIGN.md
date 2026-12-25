@@ -44,6 +44,7 @@ node demos/hypocentre/tools/test-rays.mjs           # 22 checks: the ray tracer 
 node demos/hypocentre/tools/test-widths.mjs         # 142 checks: the band at fourteen screen sizes, the search, and the state messages from 320 to 1920 wide
 node demos/hypocentre/tools/lint-craft.mjs          # 22 static craft rules
 node demos/hypocentre/tools/test-film.mjs           # 56 checks read from film frames of the send, the reset and the zoom; 2 modes x 2 widths
+node demos/hypocentre/tools/test-clock.mjs          # 176 checks: one clock per move, read from film frames; send, put back, reset, zoom; 2 modes x 2 widths
 node demos/hypocentre/tools/test-motion.mjs         # 152 checks sampled every frame through each move
 node demos/hypocentre/tools/capture.mjs             # stills and H.264 recordings at 1440 and 390 wide, both modes
 node demos/hypocentre/tools/measure-load.mjs        # download size, LCP and CLS on a throttled phone profile

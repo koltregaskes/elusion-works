@@ -97,7 +97,7 @@ ok   1366x768: the whole Earth is in its picture, at least 110 px in radius (rad
 ok   1366x768, true scale: every word and figure of the scale is inside the scale and none lies over another
 ok   1366x768, replay: the bar and its buttons are on the screen and the band is unchanged
 ok   1366x768, replay: the caption sits below the Earth, not across it (Earth down to 503 px, caption from 511 px)
-ok   1366x768, replay: the Earth keeps its size from the middle of the replay to its end, whatever the caption says (238.2 px then 238.2 px)
+ok   1366x768, replay: the Earth keeps its size from the middle of the replay to its end, whatever the caption says (238.1 px then 238.1 px)
 ok   1366x768, replay: every word of the clock, the key and the caption is inside its box at four moments of the replay (0: )
 ok   1366x768, replay: the time slider is long enough to aim at (373 px)
 ok   1366x768: the Earth stands at least 8 px clear of the top of the screen, and the controls under the band at least 6 px from its right edge ({"top":27.079999999999984,"right":16,"left":0})
@@ -111,7 +111,7 @@ ok   1399x800: the whole Earth is in its picture, at least 110 px in radius (rad
 ok   1399x800, true scale: every word and figure of the scale is inside the scale and none lies over another
 ok   1399x800, replay: the bar and its buttons are on the screen and the band is unchanged
 ok   1399x800, replay: the caption sits below the Earth, not across it (Earth down to 535 px, caption from 543 px)
-ok   1399x800, replay: the Earth keeps its size from the middle of the replay to its end, whatever the caption says (253.8 px then 253.8 px)
+ok   1399x800, replay: the Earth keeps its size from the middle of the replay to its end, whatever the caption says (253.9 px then 253.9 px)
 ok   1399x800, replay: every word of the clock, the key and the caption is inside its box at four moments of the replay (0: )
 ok   1399x800, replay: the time slider is long enough to aim at (392 px)
 ok   1399x800: the Earth stands at least 8 px clear of the top of the screen, and the controls under the band at least 6 px from its right edge ({"top":27.720000000000027,"right":16,"left":0})
@@ -124,8 +124,8 @@ ok   1536x864: every control under the band is on the screen
 ok   1536x864: the whole Earth is in its picture, at least 110 px in radius (radius 312)
 ok   1536x864, true scale: every word and figure of the scale is inside the scale and none lies over another
 ok   1536x864, replay: the bar and its buttons are on the screen and the band is unchanged
-ok   1536x864, replay: the caption sits below the Earth, not across it (Earth down to 599 px, caption from 607 px)
-ok   1536x864, replay: the Earth keeps its size from the middle of the replay to its end, whatever the caption says (285.2 px then 285.2 px)
+ok   1536x864, replay: the caption sits below the Earth, not across it (Earth down to 600 px, caption from 607 px)
+ok   1536x864, replay: the Earth keeps its size from the middle of the replay to its end, whatever the caption says (285.3 px then 285.3 px)
 ok   1536x864, replay: every word of the clock, the key and the caption is inside its box at four moments of the replay (0: )
 ok   1536x864, replay: the time slider is long enough to aim at (436 px)
 ok   1536x864: searching for a place lists only places that hold the word (39 km W of Adak, Alaska | 39 km W of Adak, Alaska)
