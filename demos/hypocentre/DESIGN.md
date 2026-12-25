@@ -43,7 +43,7 @@ node demos/hypocentre/tools/test-waves.mjs          # 114 checks: the wave repla
 node demos/hypocentre/tools/test-rays.mjs           # 22 checks: the ray tracer against published travel times
 node demos/hypocentre/tools/test-widths.mjs         # 142 checks: the band at fourteen screen sizes, the search, and the state messages from 320 to 1920 wide
 node demos/hypocentre/tools/lint-craft.mjs          # 22 static craft rules
-node demos/hypocentre/tools/test-film.mjs           # 40 checks read from film frames of the send, the reset and the zoom; 2 modes x 2 widths
+node demos/hypocentre/tools/test-film.mjs           # 56 checks read from film frames of the send, the reset and the zoom; 2 modes x 2 widths
 node demos/hypocentre/tools/test-motion.mjs         # 152 checks sampled every frame through each move
 node demos/hypocentre/tools/capture.mjs             # stills and H.264 recordings at 1440 and 390 wide, both modes
 node demos/hypocentre/tools/measure-load.mjs        # download size, LCP and CLS on a throttled phone profile
@@ -83,9 +83,11 @@ node demos/hypocentre/tools/measure-contrast.mjs    # text contrast over the lig
   earthquake is in and how far to the centre that is, and a depth scale drawn to the scale on screen. On the Earth
   itself there is only a ring at the hypocentre, a plumb line to the ground and the depth. Nothing is placed by
   searching for free space, so nothing jumps when the Earth turns.
-- **Sent by key or by touch, the send has an order.** No card flies. The Earth turns to the earthquake (0.6 s), a line
-  goes down from the ground to it (about 0.55 s), and as the line lands the row rolls up into the band over the words that
-  were there. Put back is the same move undone. With reduced motion it is all there at once.
+- **Sent by key or by touch, the send has an order.** No card flies. At the key the band answers with the earthquake's
+  own name, standing where its card's name will stand, and the row's place in the list keeps its outline. The Earth
+  turns to the earthquake (0.6 s), a line goes down from the ground to it (about 0.55 s), and as the line lands the card
+  rolls up into the band over that name; nothing slides out or is cut. Put back is the same move undone, the prompt
+  fading in where it stands. With reduced motion it is all there at once.
 - **Out of sight.** When the Earth is turned so the earthquake is behind rock or in the part cut away, the ring is not
   drawn (a mark there would be read against the wrong face), the band says so in plain words and offers "Turn to it".
 - **Slow renderers.** A timed full frame at start-up picks the first resolution, and a full-size frame is built
@@ -173,10 +175,12 @@ core's shadow begins and thins out over its last stretch. The replay rests on it
 the button then offers Play.
 
 Motion: the camera has three named views (Loaded: the whole Earth, north up; Event: turned so the earthquake at depth
-is on the cut face; Close: the Event view zoomed in on the earthquake) and one way of moving between them: the same
-ease in and out, and a fixed time whatever the distance (a turn 0.6 s, a zoom step 0.5 s, a reset 0.8 s). Reset always
+is on the cut face; Close: the Event view zoomed in on the earthquake) and one way of moving between them: one family
+of curves (a turn of the whole Earth starts gently; a zoom from a key answers at once and takes its time to settle), a
+first frame that is one ordinary step from rest however long the page had been idle, and a fixed time whatever the
+distance (a turn 0.6 s, a zoom step 0.5 s, a reset 0.9 s). Reset always
 goes back to the whole Earth with north up, turned about its axis so an earthquake at depth stays on the cut face; its
-mark is carried through the move. The layer figures go out as a zoom or a reset starts and come back when it ends, so
+mark is carried through the move. The layer figures go out as a zoom or a reset starts and come back as it comes to rest, so
 none is seen to jump or swap on the way. A send is turn, then line, then card, in that order; the band says where the
 earthquake is only as the card comes in. The Earth is never
 shown half made: until its map is in, the page background stands in its place, then it comes up once with its figures.

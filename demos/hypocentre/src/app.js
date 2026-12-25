@@ -198,13 +198,14 @@ function pull(i, { animate = true } = {}) {
   const gap = el('div', 'gap'); if (HIC) gap.setAttribute('drawable', ''); gap.style.top = r.style.top; gap.style.setProperty('--d', r.style.getPropertyValue('--d')); gap.setAttribute('aria-hidden', 'true');
   // The place the row left keeps the row's own figures in the row's own columns, marked as away: no sentence, no extra line.
   gap.append(...figures(i));
+  if (animate && !reducedMotion.matches && document.activeElement === r && r.matches(':focus-visible')) gap.classList.add('sending'); // the place the row left keeps the row's outline until its card is in the band
   rowsEl.append(gap);
   const p = { i, el: r, gap, t: new Spring(0, { stiffness: 120, damping: 0.92 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false, born: -1e9, lift: 1 };
   r.classList.add('is-out');
   if (!HIC) { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
   const before = dockI();
   // No card flies. The Earth turns to the earthquake, a line goes down from the ground to it, and the card comes into the band over the words that were there.
-  p.t.target = 1; p.t.set(1); if (animate && !reducedMotion.matches) { p.send = { prev: before, drop: 0, k: 0, wipe: 0, cell: 0 /* measured in the next frame, not in the key handler */ }; turn.cap = 0.7; wasArriving = true; fromEmpty = !pinned.size && !sheetUp && sheet.settled; /* sent from the whole list on a phone, the band comes back into sight without its old words: the card is already on its way to them */ $('dock').classList.add('arriving', 'used'); }
+  p.t.target = 1; p.t.set(1); if (animate && !reducedMotion.matches) { p.send = { prev: before, drop: 0, k: 0, wipe: 0, cell: 0 /* measured in the next frame, not in the key handler */ }; turn.cap = 0.7; wasArriving = true; fromEmpty = !pinned.size && !sheetUp && sheet.settled; if (fromEmpty) { const de = $('dockEmpty'); de.replaceChildren(el('b', '', store.place[i]), el('span', '', `M ${fmtMag(store.mag[i])} · ${fmtTime(store.time[i])} UTC · going to its depth`)); de.classList.add('going'); } /* the band answers the key at once, in the place the card will take */ /* sent from the whole list on a phone, the band comes back into sight without its old words: the card is already on its way to them */ $('dock').classList.add('arriving', 'used'); }
   pinned.set(i, p); markGaps();
   view.qTarget = targetFor(i); if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; }
   refreshStates(); invalidate();
@@ -215,11 +216,12 @@ function putBack(i) {
   if (reducedMotion.matches || i !== dockI() || sheetUp || p.send) return recall(i);
   if (wave && wave.i === i) showWave(null);
   // The send, undone: the line draws back up to the ground while the card rolls down out of the band and the band's own words roll back in.
-  p.leaving = true; p.back = { t0: performance.now(), k: 1, wipe: 1, cell: 0, solo: pinned.size === 1 }; rollingOut = p.back.solo; $('dock').classList.add('leaving'); $('dock').classList.remove('used'); /* the band's words roll back in; they do not also fade */ invalidate();
+  restHint(); p.leaving = true; p.back = { t0: performance.now(), k: 1, wipe: 1, cell: 0, solo: pinned.size === 1 }; rollingOut = p.back.solo; $('dock').classList.add('leaving'); $('dock').classList.remove('used'); /* the band's words roll back in; they do not also fade */ invalidate();
 }
 function recall(i) {
   if (wave && wave.i === i) showWave(null);
   const p = pinned.get(i); if (!p) return;
+  if (pinned.size === 1) restHint();
   if (p.leaving) { $('dock').classList.remove('leaving'); rollingOut = false; if (p.back) { marks.o = 0; marks.i = -1; } /* its line has already drawn back to the ground: nothing of the mark comes back to fade */ }
   p.el.classList.remove('is-out', 'flip', 'dim'); p.el.removeAttribute('style');
   p.el.style.top = `calc(var(--row) * ${i})`; p.el.style.setProperty('--d', css(...depthColour(store.depth[i])));
@@ -379,16 +381,17 @@ waveBtn.addEventListener('click', toggleWave); $('waveStop').addEventListener('c
 wavePause.addEventListener('click', () => { if (!wave) return; if (wave.field && wave.t >= wave.end) { wave.run = true; wave.t = 0; } else wave.run = !wave.run; wavePause.textContent = wave.run ? 'Pause' : 'Play'; waveText(); invalidate(); });
 waveTrack.addEventListener('input', () => { if (!wave || !wave.field) return; wave.run = false; wave.t = waveTrack.value / 1000 * wave.end; wavePause.textContent = 'Play'; waveText(); invalidate(); });
 
-const SEND_DROP = 560, SEND_WIPE = 260, BACK_MS = 360; let sendWipe = null, wipeCss = '', rollingOut = false;
+const SEND_DROP = 560, SEND_WIPE = 260, BACK_MS = 360, dockHint = $('dockEmpty').textContent, restHint = () => { const de = $('dockEmpty'); if (de.classList.contains('going')) { de.textContent = dockHint; de.classList.remove('going'); } }; let sendWipe = null, wipeCss = '', rollingOut = false;
 let wasArriving = false, fromEmpty = false, rowsHeld = false, heldSince = 0, painted = 0;
 const frameBack = new Spring(0, { stiffness: 90 }); let BACK = 0.085; // how far the Earth steps back for the caption: as far as the caption needs, no further
 const earthIn = { map: false, t0: 0, x: 0, bg: null };
 // The camera has three named views and one way of moving. Loaded: the whole Earth, north up, as the page opens. Event: turned so the
 // earthquake at depth lies on the cut face, where a send leaves it. Close: the Event view zoomed in on the earthquake.
 // Every move between them eases in and out on the same curve and takes a fixed time, whatever the distance.
-const CAM = { turn: 0.6, reset: 0.8, zoom: 0.5 }, ease = u => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+const CAM = { turn: 0.6, reset: 0.9, zoom: 0.5 }, ease = (u, p = 2.2) => 1 - Math.pow(1 - Math.pow(u, p), 3); // one family of curves for every move the page makes. A turn of the whole Earth starts gently (2.2); a zoom from a key answers at once and takes its time to settle (1.15)
+let camU = 1; // how far the slowest camera move in hand has got, 0 to 1
 let zoomMove = null, calloutO = 1, resetKeep = false, resetMove = false, fillUntil = 0;
-function zoomTo(z, dur = CAM.zoom) { z = Math.min(4.5, Math.max(0, z)); view.zoom.target = z; if (reducedMotion.matches) { zoomMove = null; view.zoom.set(z); } else zoomMove = { from: view.zoom.x, to: z, t: 0, dur }; invalidate(); }
+function zoomTo(z, dur = CAM.zoom, p = 1.15) { z = Math.min(4.5, Math.max(0, z)); view.zoom.target = z; if (reducedMotion.matches) { zoomMove = null; view.zoom.set(z); } else zoomMove = { from: view.zoom.x, to: z, t: -1, dur, p }; invalidate(); }
 const turn = { to: null, from: null, t: 0, dur: 1 };
 function step(now) {
   const dt = Math.min(0.1, lastT && now - lastT < 400 ? (now - lastT) / 1000 : 0.016); lastT = now; let moving = false;
@@ -396,25 +399,26 @@ function step(now) {
   if (view.qTarget) {
     // A turn the page makes takes its time: it eases in and out over 0.6 to 1.3 s, longer for a longer way round, so
     // the Earth is seen to turn and the eye can follow where it goes.
-    if (turn.to !== view.qTarget) { turn.to = view.qTarget; turn.from = view.q; turn.t = 0; turn.dur = turn.cap || CAM.turn; turn.cap = 0; }
-    turn.t += dt; const u = Math.min(1, turn.t / turn.dur), e = ease(u);
+    if (turn.to !== view.qTarget) { turn.to = view.qTarget; turn.from = view.q; turn.t = 0.016 - dt; /* a move's first frame is one ordinary step from rest, however long the page had been idle */ turn.dur = turn.cap || CAM.turn; turn.cap = 0; }
+    turn.t += dt; const u = Math.min(1, turn.t / turn.dur), e = ease(u); camU = u;
     if (u >= 1) { view.q = view.qTarget; view.qTarget = null; turn.to = null; if (resetKeep) fillUntil = performance.now() + 300; resetKeep = resetMove = false; } else { view.q = slerp(turn.from, view.qTarget, e); moving = true; }
   }
   if (zoomMove && zoomMove.to !== view.zoom.target) zoomMove = null; // a wheel or a pinch has taken over
-  if (zoomMove) { const m = zoomMove; m.t += dt; const u = Math.min(1, m.t / m.dur); if (u >= 1) { view.zoom.set(m.to); zoomMove = null; } else { view.zoom.x = m.from + (m.to - m.from) * ease(u); view.zoom.v = 0; } moving = true; }
+  if (zoomMove) { const m = zoomMove; if (m.t < 0) m.t = 0.016; else m.t += dt; const u = Math.min(1, m.t / m.dur); camU = Math.min(view.qTarget ? camU : 1, u); if (u >= 1) { view.zoom.set(m.to); zoomMove = null; } else { view.zoom.x = m.from + (m.to - m.from) * ease(u, m.p); view.zoom.v = 0; } moving = true; }
   else if (!view.zoom.settled) { view.zoom.step(dt); moving = true; }
   // The layer figures are placed afresh for every zoom level. They go out as a zoom starts and come back when it ends, so none is seen to jump or swap on the way.
   if (resetMove && !view.qTarget) resetMove = false;
-  { const want = view.zoom.settled && !resetMove ? 1 : 0; /* a reset carries the mark across the face, and the figures would step aside for it on the way: they wait it out too */ if (calloutO !== want) { calloutO = reducedMotion.matches ? want : Math.min(1, Math.max(0, calloutO + (want ? dt / 0.2 : -dt / 0.12))); moving = true; } }
+  if (!view.qTarget && !zoomMove) camU = 1;
+  { const late = camU >= 0.72, want = (view.zoom.settled || (zoomMove && late)) && (!resetMove || late) ? 1 : 0; /* the figures start back as the move comes to rest, so they are there when it stops */ /* a reset carries the mark across the face, and the figures would step aside for it on the way: they wait it out too */ if (calloutO !== want) { calloutO = reducedMotion.matches ? want : Math.min(1, Math.max(0, calloutO + (want ? dt / 0.2 : -dt / 0.12))); moving = true; } }
   if (!sheet.settled) { sheet.step(dt); moving = true; } { const L = view.layout.desk, y = Math.round(L.y0 + sheet.x); if (y !== L.y) { L.y = y; if (!HIC) desk.style.top = y + 'px'; } }
   let arriving = false;
   for (const p of pinned.values()) if (!p.t.settled) { p.t.step(dt); moving = true; }
   // A send in stages: the turn; then the line goes down from the ground (560 ms); over its last 260 ms the card comes into the band.
   sendWipe = null; for (const p of pinned.values()) if (p.send) { const s = p.send, now = performance.now(); moving = true; arriving = true; if (p.i !== dockI()) { delete p.send; continue; }
-    if (!s.drop && !view.qTarget) s.drop = now; if (s.drop) { const u = Math.min(1, (now - s.drop) / SEND_DROP); s.k = 1 - Math.pow(1 - u, 1.6); s.wipe = Math.min(1, Math.max(0, (now - s.drop - (SEND_DROP - SEND_WIPE)) / SEND_WIPE)); s.wipe = s.wipe * s.wipe * (3 - 2 * s.wipe); if (u >= 1) { delete p.send; arriving = false; } else sendWipe = s.wipe; } else sendWipe = 0; }
+    if (!s.drop && !view.qTarget) s.drop = now; if (s.drop) { const u = Math.min(1, (now - s.drop) / SEND_DROP); s.k = 1 - Math.pow(1 - u, 1.6); s.wipe = Math.min(1, Math.max(0, (now - s.drop - (SEND_DROP - SEND_WIPE)) / SEND_WIPE)); s.wipe = s.wipe * s.wipe * (3 - 2 * s.wipe); if (s.wipe > 0) p.gap.classList.remove('sending'); if (u >= 1) { delete p.send; arriving = false; } else sendWipe = s.wipe; } else sendWipe = 0; }
   for (const p of [...pinned.values()]) if (p.back) { const u = Math.min(1, (performance.now() - p.back.t0) / BACK_MS), e = u * u * (3 - 2 * u); p.back.k = 1 - e; p.back.wipe = p.back.solo ? 1 - e : 1; moving = true; if (u >= 1) { sendWipe = null; recall(p.i); } else if (p.back.solo) sendWipe = Math.max(0.001, p.back.wipe); }
-  for (const p of pinned.values()) { const st = p.send || p.back; if (st && !st.cell) st.cell = $('dockCard').offsetHeight; }
-  { const sp = pinned.get(dockI()), cell = sp && (sp.send || sp.back) ? (sp.send || sp.back).cell : 0, w = sendWipe == null ? '' : ((1 - sendWipe) * cell).toFixed(1); if (w !== wipeCss) { wipeCss = w; const d = $('dock'); d.style.setProperty('--roll', (w === '' ? '0' : w) + 'px'); d.style.setProperty('--cellh', cell + 'px'); d.classList.toggle('wiping', sendWipe != null && sendWipe > 0); } }
+  for (const p of pinned.values()) { const st = p.send || p.back; if (st && !st.cell) st.cell = $('dockCard').offsetHeight; if (!p.send) p.gap.classList.remove('sending'); }
+  { const sp = pinned.get(dockI()), cell = sp && (sp.send || sp.back) ? (sp.send || sp.back).cell : 0, w = sendWipe == null ? '' : ((1 - sendWipe) * cell).toFixed(1); if (w !== wipeCss) { wipeCss = w; const d = $('dock'); d.style.setProperty('--roll', (w === '' ? '0' : w) + 'px'); d.style.setProperty('--cellh', cell + 'px'); d.style.setProperty('--words', sendWipe == null || !rollingOut ? '1' : Math.min(1, Math.max(0, 1 - (sendWipe - 0.2) / 0.35)).toFixed(3)); d.classList.toggle('wiping', sendWipe != null && sendWipe > 0); } }
   if (false && !arriving && wasArriving && view.qTarget) arriving = true; // the Earth is still turning the earthquake into view: the band waits, and says where it is as the mark comes up at the end of the turn
   if (arriving !== wasArriving) { wasArriving = arriving; $('dock').classList.toggle('arriving', arriving); } // the band says where the card is only once the card is nearly there
   if (view.zoom.settled && view.zoom.k !== 220) view.zoom.k = 220;
@@ -572,7 +576,7 @@ function homeFor(i) {
 }
 // Reset always goes back to the Loaded view: the whole Earth, north up. With an earthquake at depth the Earth is turned about
 // its axis so that earthquake is on the cut face, and its mark is carried through the move and never dropped on the way.
-function resetView() { const d = dockI(); zoomTo(0, CAM.reset); turn.cap = CAM.reset; turn.to = null; view.qTarget = d >= 0 && view.cut ? homeFor(d) : HOME_Q(); resetMove = !reducedMotion.matches && qangle(view.q, view.qTarget) > 0.01; resetKeep = d >= 0 && marks.i === d && marks.o > 0.5 && !reducedMotion.matches; if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; } invalidate(); }
+function resetView() { const d = dockI(); zoomTo(0, CAM.reset, 2.2); turn.cap = CAM.reset; turn.to = null; view.qTarget = d >= 0 && view.cut ? homeFor(d) : HOME_Q(); resetMove = !reducedMotion.matches && qangle(view.q, view.qTarget) > 0.01; resetKeep = d >= 0 && marks.i === d && marks.o > 0.5 && !reducedMotion.matches; if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; } invalidate(); }
 $('viewBtn').addEventListener('click', resetView);
 
 function uploadElement(target, e) {

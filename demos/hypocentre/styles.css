@@ -424,7 +424,11 @@ div.wave-say[hidden] { display: none; }
 /* Coming to an empty band, the band's words fade as the card nears; what the band then says comes up, it does not pop. */
 /* A send ends with the card and its line rolling up into the band's cell from its foot, while the words that were there roll out at the top: the cell always has words in it and no two lines ever cross. */
 .dock.wiping .dock-where { transform: translateY(var(--roll, 0px)); clip-path: inset(0 0 var(--roll, 0px) 0); } .dock.wiping .dock-where > * { animation: none; }
-.dock.wiping .dock-empty { transform: translateY(calc(var(--roll, 0px) - var(--cellh, 0px))); clip-path: inset(calc(var(--cellh, 0px) - var(--roll, 0px)) 0 0 0); }
+/* The band's words never slide or get cut. On a send they are already the earthquake's own name, standing where the card's name will stand, and the card comes in over them; on a put back the prompt fades in where it stands. */
+.dock.wiping .dock-empty { opacity: var(--words, 1); }
+.dock-empty.going { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; padding: 14px 16px; }
+.dock-empty.going b { font-weight: 500; font-size: 13.5px; color: var(--fg); } .dock-empty.going span { font: 400 12px/1.2 var(--mono); color: var(--fg-2); }
+.gap.sending { box-shadow: 0 0 0 1.5px var(--focus) inset; }
 /* As the card leaves, the strip under its place lets it through: the card is drawn beneath the band and must not be cut by it. */
 .dock.leaving .dock-where { background: none; border-block-start-color: transparent; }
 .dock.used .dock-where > *, .dock.used .dock-empty { animation: come 200ms ease-out; } .dock.used.arriving .dock-empty, .dock.used.wiping .dock-empty { animation: none; }
