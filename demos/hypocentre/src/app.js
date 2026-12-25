@@ -226,7 +226,7 @@ function edgeBarStep(p, ms) {
   const ease = k => k * k * (3 - 2 * k), b = p.back.bar, g = p.gap.getBoundingClientRect(), v = ease(lin(ms, 50, 350)), vx = ease(lin(ms, 30, 95)), /* into the gutter before it sets off along it */ tx = g.left > b.x ? g.left - b.w - 1 : g.right > b.x ? g.left - b.w - 1 : g.right + 1, ty = g.top + 3, th = g.height - 6;
   const x = b.x + (Math.max(1, tx) - b.x) * vx, y = b.y + (ty - b.y) * v, h = b.h + (th - b.h) * v;
   b.el.style.cssText = `inline-size:${b.w}px;block-size:${h.toFixed(1)}px;transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);opacity:${(lin(ms, 0, 50) * (1 - lin(ms, 370, 440))).toFixed(3)}`;
-  return lin(ms, 350, 420); /* the row's outline comes up as the bar lands on it */
+  return lin(ms + (HIC ? Math.min(70, lastInterval) : 0), 350, 420); /* the row's outline comes up as the bar lands on it; a picture drawn in the canvas reaches the screen one frame after the bar, which is an element of the page, so it is worked out one frame ahead */
 }
 function putBack(i) {
   const p = pinned.get(i); if (!p || p.leaving) return;

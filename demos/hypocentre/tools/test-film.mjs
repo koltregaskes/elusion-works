@@ -1,11 +1,20 @@
 // Film rules: the moves are judged from the pixels of a screen recording, not from what the page says about itself.
 // Each move (send to depth, reset view, zoom) is filmed in the real page and every rule reads the frames.
 //   node tools/test-film.mjs            ONLY=canvas1440,canvas390,overlay1440,overlay390 to narrow
+import { readFileSync } from 'node:fs';
 import { serve, playwright, PAGE } from './lib/browser.mjs';
+const cpu = () => { try { const v = readFileSync('/proc/stat', 'utf8').split('\n')[0].trim().split(/\s+/).slice(1).map(Number); return { idle: v[3] + (v[4] || 0), all: v.reduce((a, b) => a + b, 0) }; } catch { return null; } }; // the machine's processor time, where it can be read
 const { chromium } = playwright(), server = await serve(), browser = await chromium.launch();
 const RUNS = [{ mode: 'canvas', w: 1440, h: 900 }, { mode: 'canvas', w: 390, h: 844, touch: true }, { mode: 'overlay', w: 1440, h: 900 }, { mode: 'overlay', w: 390, h: 844, touch: true }].filter(r => !process.env.ONLY || process.env.ONLY.split(',').includes(r.mode + r.w));
 let pass = 0, fail = 0, tag = '';
-const check = (name, ok, note = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} [${tag}] ${name}${note ? ' :: ' + note : ''}`); };
+// A film is only evidence if the camera kept up. A take whose capture stalled (a frame shown again after a later one, the machine
+// busy with other work while it was filmed, or the page's own frames more than 0.16 s apart, twice the worst of a healthy film)
+// is filmed once more, after the machine has gone quiet, and the stalled film is not judged. Measured: a healthy take leaves the
+// machine 35 to 79% idle; with two other busy processes it is 4 to 18% idle and the put back rules fail on a page that passes. Whether a
+// take stalled is read from the capture alone, never from what the rules made of it.
+let held = null, stalled = '';
+const take = async (name, fn) => { for (let go = 1; go <= 2; go++) { held = []; stalled = ''; await fn(); const out = held; held = null; if (stalled && go === 1) { console.log(`note [${tag}] ${name}: the capture stalled (${stalled}); filmed again, the stalled film is not judged`); for (let k = 0; k < 45; k++) { const a = cpu(); await new Promise(r => setTimeout(r, 2000)); const b = cpu(); if (!a || !b || (b.idle - a.idle) / Math.max(1, b.all - a.all) > 0.7) break; } /* wait, up to a minute and a half, for the machine to be quiet */ continue; } if (stalled) console.log(`note [${tag}] ${name}: the capture stalled again (${stalled}); judged as filmed`); for (const c of out) check(...c); return; } };
+const check = (name, ok, note = '') => { if (held) { held.push([name, ok, note]); return; } ok ? pass++ : fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} [${tag}] ${name}${note ? ' :: ' + note : ''}`); };
 const settle = page => page.waitForFunction(() => window.hypocentre && !window.hypocentre.busy, null, { timeout: 30000 });
 
 // The reading room: a blank page that decodes frames and answers questions about their pixels.
@@ -49,15 +58,20 @@ for (const run of RUNS) {
   // film an action; frame times are milliseconds after the action; `watch` is sampled in the page every frame
   const film = async (page, ms, act) => { const cdp = await ctx.newCDPSession(page), frames = []; cdp.on('Page.screencastFrame', f => { frames.push({ data: f.data, wall: f.metadata.timestamp * 1000 }); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
     await page.bringToFront(); await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 85, everyNthFrame: 1 }); await page.mouse.move(3, 3); await page.waitForTimeout(250);
-    const t0 = await page.evaluate(() => { const h = window.hypocentre; window.__w = []; const tick = () => { const d = h.docked; let at = null; if (d >= 0) { const p = h.scene.project(h.scene.worldOf(h.store.lon[d], h.store.lat[d], h.store.depth[d])); at = [p.x, p.y]; } window.__w.push({ wall: performance.timeOrigin + performance.now(), at, seen: h.marks.seen, turning: !!h.view.qTarget, zoom: h.view.zoom.x }); if (window.__w.length < 600) requestAnimationFrame(tick); }; requestAnimationFrame(tick); return performance.timeOrigin + performance.now(); });
-    await act(); await page.waitForTimeout(ms); await settle(page).catch(() => {}); await page.waitForTimeout(250); await cdp.send('Page.stopScreencast'); await cdp.detach();
+    const c0 = cpu(); const t0 = await page.evaluate(() => { const h = window.hypocentre; window.__w = []; const tick = () => { const d = h.docked; let at = null; if (d >= 0) { const p = h.scene.project(h.scene.worldOf(h.store.lon[d], h.store.lat[d], h.store.depth[d])); at = [p.x, p.y]; } window.__w.push({ wall: performance.timeOrigin + performance.now(), at, seen: h.marks.seen, turning: !!h.view.qTarget, zoom: h.view.zoom.x }); if (window.__w.length < 600) requestAnimationFrame(tick); }; requestAnimationFrame(tick); return performance.timeOrigin + performance.now(); });
+    await act(); await page.waitForTimeout(Math.min(ms, 700)); const c1 = cpu(), idle = c0 && c1 && c1.all > c0.all ? (c1.idle - c0.idle) / (c1.all - c0.all) : 1; await page.waitForTimeout(Math.max(0, ms - 700)); await settle(page).catch(() => {}); await page.waitForTimeout(250); await cdp.send('Page.stopScreencast'); await cdp.detach();
     const watch = (await page.evaluate(() => window.__w)).map(w => ({ ...w, t: w.wall - t0 })); const all = frames.map(f => ({ data: f.data, t: f.wall - t0 })), list = all.filter((f, k) => f.t > -200 || (k + 1 < all.length && all[k + 1].t > -200)); // with the last frame from before, which a still page may have sent long ago
+    { const inAct = all.filter(f => f.t >= 0 && f.t <= ms); let stale = 0; for (let k = 2; k < inAct.length; k++) if (inAct[k].data !== inAct[k - 1].data && inAct.slice(Math.max(0, k - 6), k - 1).some(o => o.data === inAct[k].data)) stale++;
+      const w = watch.filter(x => x.t >= 0 && x.t <= ms); let gap = 0; for (let k = 1; k < w.length; k++) gap = Math.max(gap, w[k].t - w[k - 1].t);
+      const early = w.filter(x => x.t <= 600), iv = early.slice(1).map((x, k) => x.t - early[k].t).sort((p, q) => p - q), med = iv.length ? iv[iv.length >> 1] : 0, p90 = iv.length ? iv[Math.floor(iv.length * 0.9)] : 0; const sc = inAct.filter(f => f.t <= 600).length;
+      if (process.env.GAPS) console.log(`gaps [${tag}] largest gap ${Math.round(gap)} ms; first 0.6 s: ${early.length} page frames, median ${med.toFixed(0)} ms, ninth tenth ${p90.toFixed(0)} ms, ${sc} filmed; ${stale} stale; machine idle ${(idle * 100).toFixed(0)}%`);
+      if (stale) stalled = `${stale} frame${stale > 1 ? 's' : ''} shown again after a later one`; else if (idle < 0.25) stalled = `the machine was ${(idle * 100).toFixed(0)}% idle while it was filmed; a fair film leaves it 35% or more`; else if (gap > 160) stalled = `${Math.round(gap)} ms between two of the page's frames`; }
     await room.evaluate(([l, w, h]) => window.load(l, w, h), [list, run.w, run.h]); return { watch, n: list.length, end: list.at(-1).t }; };
   const geo = page => page.evaluate(() => { const h = window.hypocentre, d = h.docked, S = h.store, r = e => { const b = e.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) }; }; const P = h.view.layout.pic, a = h.scene.project(h.scene.worldOf(S.lon[d], S.lat[d], S.depth[d])), b = h.scene.project(h.scene.worldOf(S.lon[d], S.lat[d], 0)); const s = h.view.layout.slot;
     return { a: [a.x, a.y], b: [b.x, b.y], pic: { x: Math.round(P.x), y: Math.round(P.y), w: Math.round(P.w), h: Math.round(P.h) }, cell: { x: s.x + 8, y: s.y + 6, w: s.w - 16, h: Math.round(document.getElementById('dockCard').getBoundingClientRect().height) - 12 }, col: getComputedStyle(h.rows[d]).getPropertyValue('--d').match(/[\d.]+/g).slice(0, 3).map(Number) }; });
 
   // ---- send to depth ----
-  { const { page, deep } = await open(); await page.evaluate(i => window.hypocentre.rows[i].focus({ preventScroll: true }), deep); await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowDown'); await settle(page);
+  await take('send', async () => { const { page, deep } = await open(); await page.evaluate(i => window.hypocentre.rows[i].focus({ preventScroll: true }), deep); await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowDown'); await settle(page);
     const rowBox = await page.evaluate(i => { const b = window.hypocentre.rows[i].getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y) - 2, w: Math.round(b.width), h: Math.round(b.height) + 4 }; }, deep);
     const figRow = await page.evaluate(() => { const bs = [...document.querySelectorAll('#scale text')].filter(t => t.getAttribute('y') === '75' && t.style.display !== 'none').map(t => t.getBoundingClientRect()).filter(b => b.width > 0), x0 = Math.min(...bs.map(b => b.left)), x1 = Math.max(...bs.map(b => b.right)), y0 = Math.min(...bs.map(b => b.top)), y1 = Math.max(...bs.map(b => b.bottom)); return { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1 - x0), h: Math.round(y1 - y0) }; });
     const f = await film(page, 2600, () => page.keyboard.press('Enter')); const G = await geo(page);
@@ -84,10 +98,10 @@ for (const run of RUNS) {
     check('send to depth, on film: once the Earth is still the line only grows; in no frame does it reach less far than in the one before', still && !d2.length, d2.length ? `less at ${d2.slice(0, 4).join(', ')} ms; every frame read: ${afterTurn.map(c => Math.round(c.t) + ':' + Math.round(c.reach * 100)).join(' ')}` : `still from ${still ? Math.round(still.t) : '?'} ms`);
     const early = L.cover.filter(c => still && c.t < still.t - 60 && c.c > 0.3);
     check('send to depth, on film: nothing of the mark is drawn at its resting place while the Earth is still turning', !early.length, early.length ? `${early.length} frames, first at ${Math.round(early[0].t)} ms (turn ends ${Math.round(still.t)} ms)` : '');
-    await page.close(); }
+    await page.close(); });
 
   // ---- reset view, after a person has turned the Earth and zoomed in ----
-  { const { page, deep } = await open(); await page.evaluate(i => { window.hypocentre.pull(i); }, deep); await page.waitForTimeout(2400); await settle(page);
+  await take('reset', async () => { const { page, deep } = await open(); await page.evaluate(i => { window.hypocentre.pull(i); }, deep); await page.waitForTimeout(2400); await settle(page);
     const home = await page.evaluate(() => [...window.hypocentre.view.q]);
     await page.evaluate(async () => { const h = window.hypocentre, q = h.view.q, k = Math.sin(0.16), c = Math.cos(0.16), r = [0, 0, k, c]; // a turn of about 18 degrees in the plane of the cut face, which keeps the earthquake on the face and in sight, and a zoom
       const m = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
@@ -104,10 +118,10 @@ for (const run of RUNS) {
     const first = (await room.evaluate(r => window.change(r, 0, 150, 1), G.pic))[0]; /* by the page's own clock the view is moving at the first frame after the press (31 ms in six of six runs); on a renderer that takes 65 ms to draw a frame the picture shows it at 95 to 100 ms, so a 100 ms window sat on that edge and failed one run in four */
     check('reset view, on film: the picture is on its way at once; the first 150 ms after the press hold 4% of all the change or more', first / tot >= 0.04, `first 150 ms hold ${(first / tot * 100).toFixed(1)}% of the change`);
     check('reset view, on film: the move is spread over time; no single 100 ms step holds more than 45% of all the change', moving >= 4 && big / tot <= 0.45, `change per 100 ms: ${ch.join(' ')}`);
-    await page.close(); }
+    await page.close(); });
 
   // ---- put back ----
-  { const { page, deep } = await open(); await page.evaluate(i => { window.hypocentre.setCursor(i); window.hypocentre.rows[i].scrollIntoView({ block: 'center' }); window.hypocentre.pull(i); }, deep); await page.waitForTimeout(2600); await settle(page);
+  await take('put back', async () => { const { page, deep } = await open(); await page.evaluate(i => { window.hypocentre.setCursor(i); window.hypocentre.rows[i].scrollIntoView({ block: 'center' }); window.hypocentre.pull(i); }, deep); await page.waitForTimeout(2600); await settle(page);
     const G = await geo(page), place = await page.evaluate(() => { const b = document.querySelector('.gap').getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y) - 2, w: Math.round(b.width), h: Math.round(b.height) + 4 }; });
     await film(page, 1300, () => page.evaluate(i => { window.hypocentre.putBack(i); }, deep));
     const lit = await room.evaluate(r => window.lit(r), G.cell), gold = await room.evaluate(r => window.gold(r), place), was = Math.max(...lit.filter(l => l.t < 0).map(l => l.n)), rest = lit.at(-1).n, goldRest = gold.at(-1).n;
@@ -120,16 +134,16 @@ for (const run of RUNS) {
     const cell = G.cell, side = cell.x >= place.x + place.w - 2, gut = side ? { x: place.x + place.w, w: cell.x - place.x - place.w } : { x: 0, w: Math.min(cell.x, place.x) }, y0 = Math.min(cell.y, place.y), y1 = Math.max(cell.y + cell.h, place.y + place.h), lane = { x: gut.x, y: y0, w: gut.w, h: y1 - y0 };
     const bar = await room.evaluate(r => window.passing(r), lane), mid = bar.filter(b => b.t >= 130 && b.t <= 330), seen = mid.filter(b => b.n >= 40 && b.w >= 4), goal = place.y + place.h / 2, far = Math.abs(cell.y + 26 - goal);
     check('put back, on film: something of the card travels to the row; a gold bar at least 4 px wide is in the gutter between them in every frame from 0.13 to 0.33 s', mid.length >= 4 && seen.length === mid.length, `${seen.length} of ${mid.length} frames; gutter ${lane.w} px wide; most ${Math.max(0, ...mid.map(b => b.n))} points, ${Math.max(0, ...mid.map(b => b.w))} px wide`);
-    const way = seen.map(b => ({ t: b.t, k: Math.abs(b.y - goal) / far })), back = way.filter((q, k) => k && q.k > way[k - 1].k + 0.01), jump = Math.max(0, ...way.map((q, k) => k ? way[k - 1].k - q.k : 0));
-    check('put back, on film: it goes one way on one eased path; never back, and no more than a quarter of the way in one frame', way.length >= 4 && !back.length && jump <= 0.25, `${way.length} frames, way left ${way.map(q => q.k.toFixed(2)).join(' ')}; largest step ${jump.toFixed(2)}`);
+    const way = seen.map(b => ({ t: b.t, k: Math.abs(b.y - goal) / far })), back = way.filter((q, k) => k && q.k > way[k - 1].k + 0.01), jump = Math.max(0, ...way.map((q, k) => k ? (way[k - 1].k - q.k) / Math.max(0.033, (q.t - way[k - 1].t) / 1000) : 0)); // its pace, in lengths of the way a second: an eased 0.3 s path peaks at 5, a jump is far above that whatever the film's frame rate
+    check('put back, on film: it goes one way on one eased path; never back, and never faster than 8 lengths of the way a second between two frames', way.length >= 4 && !back.length && jump <= 8, `${way.length} frames, way left ${way.map(q => q.k.toFixed(2)).join(' ')}; top pace ${jump.toFixed(1)} lengths a second`);
     const listBox = await page.evaluate(() => { const b = document.querySelector('.scroller').getBoundingClientRect(); return { x: Math.round(b.x) + 1, y: Math.round(b.y), w: Math.round(b.width) - 2, h: Math.round(b.height) }; }), over = (await room.evaluate(o => window.passing(o.box).map(q => q), { box: { x: listBox.x + 4, y: listBox.y, w: listBox.w - 8, h: Math.max(1, place.y - 3 - listBox.y) } })).filter(b => b.n > 3);
     check('put back, on film: it never passes over the list; no strong gold comes and goes on the rows above the one it is going to', !over.length, over.length ? `${over.length} frames, first at ${Math.round(over[0].t)} ms (${over[0].n} points)` : 'none');
     const landed = seen.length ? (bar.find(b => b.t > 130 && b.n && Math.abs(b.y - goal) / far < 0.06) || {}).t : null, early = gold.filter(g => g.t >= 0 && landed != null && g.t < landed - 20 && g.n > goldRest * 0.12), marked = gold.find(g => g.t >= 0 && g.n >= goldRest * 0.5);
     check('put back, on film: the row is marked when the bar lands, not before; no outline until it arrives, half there within 0.12 s after', goldRest > 20 && landed != null && !early.length && marked && marked.t - landed <= 120, `lands at ${landed == null ? '?' : Math.round(landed)} ms, row outline half there at ${marked ? Math.round(marked.t) : '?'} ms; ${early.length} frames marked early (gold at rest ${goldRest})`);
-    await page.close(); }
+    await page.close(); });
 
   // ---- zoom on the earthquake ----
-  { const { page, deep } = await open(); await page.evaluate(i => { window.hypocentre.pull(i); }, deep); await page.waitForTimeout(2400); await settle(page);
+  await take('zoom', async () => { const { page, deep } = await open(); await page.evaluate(i => { window.hypocentre.pull(i); }, deep); await page.waitForTimeout(2400); await settle(page);
     { const pic = (await geo(page)).pic; await film(page, 900, () => page.keyboard.press('+')); const c1 = await room.evaluate(r => window.change(r, 0, 100, 7), pic), t1 = c1.reduce((a, b) => a + b, 0), k0 = Math.max(0, c1.findIndex(c => c > 5)), early = (c1[k0] + (c1[k0 + 1] || 0)) / Math.max(0.01, t1), pace = c1[k0] / Math.max(...c1); // read from the first step that moves: how long the first frame takes to come is the latency measure's business, the shape of the move is this rule's
       check('zoom, on film: one press does not creep and then lurch; its first 100 ms of movement is at a quarter of its top pace or more, and 30% of the change is done in its first 200 ms', early >= 0.3 && pace >= 0.25 && Math.max(...c1) / t1 <= 0.45, `share in the first 200 ms of movement ${(early * 100).toFixed(0)}%, first moving step at ${(pace * 100).toFixed(0)}% of the fastest; change per 100 ms: ${c1.join(' ')}`);
       await page.keyboard.press('-'); await page.waitForTimeout(1200); await settle(page); }
@@ -142,7 +156,7 @@ for (const run of RUNS) {
     check('zoom, on film: the earthquake\'s dot is on the screen in every frame', lost.length <= 1, `missing in ${lost.length} of ${D.length} frames${lost.length ? `, first at ${Math.round(lost[0].t)} ms` : ''}`);
     const far = Math.hypot(G.a[0] - (G.pic.x + G.pic.w / 2), G.a[1] - (G.pic.y + G.pic.h / 2)) / Math.min(G.pic.w, G.pic.h), gIn = G.b[0] > G.pic.x + 8 && G.b[0] < G.pic.x + G.pic.w - 8 && G.b[1] > G.pic.y + 8 && G.b[1] < G.pic.y + G.pic.h - 8;
     check('zoom: the view closes on the earthquake; it ends within a third of the picture from the middle, with the ground above it still in the picture', far <= 0.34 && gIn, `${(far * 100).toFixed(0)}% of the picture from the middle; ground point in the picture: ${gIn}`);
-    await page.close(); }
+    await page.close(); });
   await ctx.close();
 }
 await browser.close(); await server.close();
