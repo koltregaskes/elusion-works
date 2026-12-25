@@ -1,0 +1,19 @@
+You are a fresh reader judging short motion strips of a web page. You have not seen the page before and know nothing about how any strip was made. Do not edit, create or run anything; only open the images named below with the Read tool and report. Do not look at any other file or directory.
+
+The page: a seismologist's desk. A table of the last day's earthquakes sits with a cutaway Earth; under the Earth is a "band" with a depth scale. Two moves are shown. SEND: a person has selected one earthquake in the table (south of the Fiji Islands, 522 km deep) and presses Enter to "send it to depth": the page should show where that earthquake is inside the Earth, put its card in the band and its figure on the depth scale. PUT BACK: with that earthquake at depth, the person presses the key that puts it back: the card should leave the band and the earthquake should be an ordinary row in the table again, with the band saying nothing is at depth.
+
+Each strip is 16 frames of one move, in order, 35 ms apart (about 30 frames a second), each stamped with its time in seconds from the key press. Each strip at this size comes as two files: the whole screen (small), and "-band", the same 16 frames cropped at full size to the band under the Earth (read left to right, top to bottom). The put back strips cover the whole move from the key press to rest. The send strips cover only the END of the send, from 1.15 s to 1.68 s (the Earth has already turned and the line is already drawn); judge that ending only. Strips are named by neutral letters. Some may be drafts and some a working build; you are not told which and must not guess or let finish quality of a single frame decide: judge the MOVE (what happens, in what order, how it reads).
+
+SIZE: 1440 wide. Files in the folder the folder of strips .
+- Put back, two strips: 1440-back-J.jpg with 1440-back-J-band.jpg ; 1440-back-K.jpg with 1440-back-K-band.jpg
+- Send (ending only), two strips: 1440-send-S.jpg with 1440-send-S-band.jpg ; 1440-send-T.jpg with 1440-send-T-band.jpg
+Judge each pair separately.
+
+For EVERY strip, in this order:
+1. Before scoring, answer in one sentence: "What just happened?" (as a viewer would say it).
+2. Score six rows out of 10 (10 = a person who does this for a living would be impressed, 5 = competent and visibly unfinished), each with a few words of reason:
+   Reads (can the eye follow one thing from start to end); Order (does each thing appear after what it depends on: no label before its mark, no words before the picture they describe); Continuity (nothing pops, flickers, vanishes and returns, jumps, or changes size without cause); Cleanliness (no overlap, clipping, empty or black box in any frame; name the frame time if there is one); Weight (timing feels deliberate: long enough to see, short enough not to wait); Truth (the move says something true about where the earthquake is and what has happened to it, rather than decorating).
+3. For each of the six rows, answer for that strip: "What exactly would I need to see in these frames to give this row a 9?" If nothing that a strip of sixteen stills 35 ms apart could show would earn a 9 for that row, say so plainly and say what kind of evidence would (for example more frames a second, a video, the live page).
+Then, for each pair: which strip would you ship, and the one thing most wrong with it. For each strip: what one change would most lift its Reads score, and what one change would most lift its Weight score.
+
+Report as plain text tables, plain UK English, no em dashes. Be strict; do not praise without a reason.

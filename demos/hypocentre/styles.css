@@ -469,4 +469,4 @@ html[data-earth="in"] body > .lab, html[data-earth="in"] #marks { animation: ear
 .no-gl[hidden] { display: none; }
 html[data-gl="0"] body > .lab, html[data-gl="0"] #marks, html[data-gl="0"] #waveBtn, html[data-gl="0"] #viewBtn, html[data-gl="0"] #stage { visibility: hidden; }
 /* On a put back the band's lower line keeps its ground until the card's words have gone: the place is never a dark box. */
-.dock.leaving.stay .dock-where { background: var(--panel-solid); border-block-start-color: var(--line-soft); }
+.dock.leaving.stay .dock-where { background: var(--panel-solid); border-block-start-color: var(--line-soft); opacity: var(--stay, 1); }
