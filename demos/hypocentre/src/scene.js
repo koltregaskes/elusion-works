@@ -672,29 +672,39 @@ export function createScene(canvas) {
       }
       let done = t.h;
       if (t.valid !== key) {
-        if (strips <= 1) { use(t.fbo, t.w, t.h, 1); drawBase(); t.valid = key; }
+        if (strips <= 1) { use(t.fbo, t.w, t.h, 1); drawBase(); t.valid = key; t.sharpAt = 0; }
         else {
           if (t.progKey !== key) {
-            t.progKey = key; t.rows = 0;
+            t.progKey = key; t.rows = 0; t.sharpAt = 0;
             if (!small || small.key !== key) { // nothing to stand on yet: a quick small picture first
               const st = target(0.32); use(st.fbo, st.w, st.h, 0.32); drawBase(); small = { t: st, key };
             }
           }
           const y0 = t.rows, y1 = Math.min(t.h, y0 + Math.ceil(t.h / strips));
           use(t.fbo, t.w, t.h, 1); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, y0, t.w, y1 - y0); drawBase(); gl.disable(gl.SCISSOR_TEST);
-          t.rows = done = y1; if (y1 >= t.h) { t.valid = key; t.progKey = NaN; }
+          t.rows = done = y1; if (y1 >= t.h) { t.valid = key; t.progKey = NaN; t.sharpAt = performance.now(); }
         }
       }
       // Compose: the small picture until the base is whole, then the base; events over either.
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, t.over);
-      if (done < t.h) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, small.t.fbo); gl.blitFramebuffer(0, 0, small.t.w, small.t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.LINEAR); }
+      // A sharp picture built over several frames is laid over the soft one a little at a time (about a fifth of a second),
+      // so the Earth comes into focus and never changes in a single frame. A picture drawn whole in one frame needs none of this.
+      const sm = t.sharpAt && small && small.key === key ? Math.min(1, (performance.now() - t.sharpAt) / 220) : 1, mix = sm * sm * (3 - 2 * sm); if (sm >= 1) t.sharpAt = 0;
+      if (done < t.h || mix < 1) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, small.t.fbo); gl.blitFramebuffer(0, 0, small.t.w, small.t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.LINEAR); }
       // The sharp picture replaces the soft one only once it is whole: a picture that is sharp below a line and soft
       // above it reads as broken, where a soft picture that then sharpens reads as arriving.
-      if (done >= t.h) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.fbo); gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
+      if (done >= t.h && mix >= 1) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.fbo); gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
       use(t.over, t.w, t.h, 1);
+      if (done >= t.h && mix < 1) {
+        gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, mix); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+        common(html); gl.bindVertexArray(htmlVao); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.uniform1i(html.u.uTex, 0);
+        gl.uniform4f(html.u.uRect, 0, cam.h, cam.w, -cam.h); gl.uniform2f(html.u.uView, cam.w, cam.h); // upside down: a picture drawn here has its first row at the bottom
+        gl.uniform1f(html.u.uAlpha, 1); gl.uniform1f(html.u.uOcclude, 0); gl.uniform1f(html.u.uPlaneZ, 0); gl.uniform2f(html.u.uUvScale, 1, 1);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindVertexArray(null);
+      }
       drawPoints();
       present(t.over, t.w, t.h, gl.NEAREST);
-      pending = done < t.h; return pending;
+      pending = done < t.h || mix < 1; return pending;
     },
     get pending() { return pending; },
     get live() { return !!real; },

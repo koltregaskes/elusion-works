@@ -12,6 +12,8 @@ const settle = page => page.waitForFunction(() => window.hypocentre && !window.h
 const ROOM = () => { window.F = []; const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
   window.load = async (list, w, h) => { window.F = []; c.width = w; c.height = h; for (const f of list) { const im = new Image(); im.src = 'data:image/jpeg;base64,' + f.data; await im.decode(); g.drawImage(im, 0, 0, w, h); window.F.push({ t: f.t, d: g.getImageData(0, 0, w, h).data }); } window.W = w; return window.F.length; };
   const px = (d, x, y) => { const i = ((y | 0) * window.W + (x | 0)) * 4; return [d[i], d[i + 1], d[i + 2]]; }, dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+  // how sharp the picture is in a box, per frame: the mean difference between neighbouring pixels
+  window.edge = r => window.F.map(f => { let s = 0, m = 0; for (let y = r.y; y < r.y + r.h; y += 2) for (let x = r.x; x < r.x + r.w - 1; x++) { s += dist(px(f.d, x, y), px(f.d, x + 1, y)); m++; } return { t: f.t, v: s / m }; });
   // lit pixels (text and rules) in a box, per frame
   window.lit = r => window.F.map(f => { let n = 0; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) { const p = px(f.d, x, y); if (p[0] + p[1] + p[2] > 330) n++; } return { t: f.t, n }; });
   // how much of the line from a to b is drawn, per frame: points that look as they do in the last frame and not as in frame `pre`
@@ -59,6 +61,9 @@ for (const run of RUNS) {
     const rowBox = await page.evaluate(i => { const b = window.hypocentre.rows[i].getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y) - 2, w: Math.round(b.width), h: Math.round(b.height) + 4 }; }, deep);
     const figRow = await page.evaluate(() => { const bs = [...document.querySelectorAll('#scale text')].filter(t => t.getAttribute('y') === '75' && t.style.display !== 'none').map(t => t.getBoundingClientRect()).filter(b => b.width > 0), x0 = Math.min(...bs.map(b => b.left)), x1 = Math.max(...bs.map(b => b.right)), y0 = Math.min(...bs.map(b => b.top)), y1 = Math.max(...bs.map(b => b.bottom)); return { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1 - x0), h: Math.round(y1 - y0) }; });
     const f = await film(page, 2600, () => page.keyboard.press('Enter')); const G = await geo(page);
+    { // The Earth is drawn soft while the view turns and sharp once it is still. Measured on the side away from the earthquake, where nothing else is drawn.
+      const box = { x: Math.round(G.pic.x + G.pic.w * 0.12), y: Math.round(G.pic.y + G.pic.h * 0.22), w: Math.round(G.pic.w * 0.3), h: Math.round(G.pic.h * 0.56) }, e = (await room.evaluate(r => window.edge(r), box)).filter(x => x.t >= 0), lo = Math.min(...e.map(x => x.v)), hi = e.at(-1).v, rise = hi - lo; let big = 0, at = 0, n = 0; for (let k = 1; k < e.length; k++) { const d = e[k].v - e[k - 1].v; if (d > big) { big = d; at = e[k].t; } if (d > rise * 0.08) n++; }
+      check(`send, on film: the Earth comes sharp over several frames, never in one; no frame brings more than 0.6 of the change`, rise < hi * 0.06 || big <= rise * 0.6, `soft ${lo.toFixed(1)}, sharp ${hi.toFixed(1)}; largest step ${(big / (rise || 1)).toFixed(2)} of the change at ${(at / 1000).toFixed(2)} s; ${n} frames carry it`); }
     { const ans = await room.evaluate(([r]) => window.diff(r, -60, 750), [G.cell]);
       check('send to depth, on film: the band answers once the Earth shows the place; by three quarters of a second its card place no longer looks as it did', ans > 4, `mean change of the card place by 750 ms: ${ans.toFixed(1)}`);
       { const early = await room.evaluate(([r]) => window.diff(r, -60, 500), [figRow]);
