@@ -405,11 +405,11 @@ function step(now) {
     // A turn the page makes takes its time: it eases in and out over 0.6 to 1.3 s, longer for a longer way round, so
     // the Earth is seen to turn and the eye can follow where it goes.
     if (turn.to !== view.qTarget) { turn.to = view.qTarget; turn.from = view.q; turn.t = 0.016 - dt; /* a move's first frame is one ordinary step from rest, however long the page had been idle */ turn.dur = turn.cap < 0 ? Math.min(0.44, Math.max(0.3, 0.3 + 0.002 * qangle(view.q, view.qTarget) * 57.3)) /* a send: longer the further it has to turn */ : turn.cap || CAM.turn; turn.cap = 0; }
-    turn.t += dt; const u = Math.min(1, turn.t / turn.dur), e = ease(u); camU = u;
+    turn.t += dt; const u = Math.min(1, turn.t / turn.dur), e = resetMove ? 1 - Math.pow(1 - u, 1.8) /* a reset is under way from its first frame and settles long: no waiting, no lurch */ : ease(u); camU = u;
     if (u >= 1) { view.q = view.qTarget; view.qTarget = null; turn.to = null; if (resetKeep) fillUntil = performance.now() + 300; resetKeep = resetMove = false; } else { view.q = slerp(turn.from, view.qTarget, e); moving = true; }
   }
   if (zoomMove && zoomMove.to !== view.zoom.target) zoomMove = null; // a wheel or a pinch has taken over
-  if (zoomMove) { const m = zoomMove; if (m.t < 0) m.t = 0.016; else m.t += dt; const u = Math.min(1, m.t / m.dur); camU = Math.min(view.qTarget ? camU : 1, u); if (u >= 1) { view.zoom.set(m.to); zoomMove = null; } else { view.zoom.x = m.from + (m.to - m.from) * (m.p ? ease(u, m.p) : 1 - (1 - u) * (1 - u)); view.zoom.v = 0; } moving = true; }
+  if (zoomMove) { const m = zoomMove; if (m.t < 0) m.t = 0.016; else m.t += dt; const u = Math.min(1, m.t / m.dur); camU = Math.min(view.qTarget ? camU : 1, u); if (u >= 1) { view.zoom.set(m.to); zoomMove = null; } else { view.zoom.x = m.from + (m.to - m.from) * (m.p < 0 ? 1 - Math.pow(1 - u, -m.p) : m.p ? ease(u, m.p) : 1 - Math.pow(1 - u, narrow.matches ? 2 : 2.4) /* a key press: a little sharper off the mark on a wide screen, where the same step covers more of the picture */); view.zoom.v = 0; } moving = true; }
   else if (!view.zoom.settled) { view.zoom.step(dt); moving = true; }
   // The layer figures are placed afresh for every zoom level. They go out as a zoom starts and come back when it ends, so none is seen to jump or swap on the way.
   if (resetMove && !view.qTarget) resetMove = false;
@@ -602,7 +602,7 @@ function homeFor(i) {
 }
 // Reset always goes back to the Loaded view: the whole Earth, north up. With an earthquake at depth the Earth is turned about
 // its axis so that earthquake is on the cut face, and its mark is carried through the move and never dropped on the way.
-function resetView() { const d = dockI(); zoomTo(0, CAM.reset, 2.2); turn.cap = CAM.reset; turn.to = null; view.qTarget = d >= 0 && view.cut ? homeFor(d) : HOME_Q(); resetMove = !reducedMotion.matches && qangle(view.q, view.qTarget) > 0.01; resetKeep = d >= 0 && marks.i === d && marks.o > 0.5 && !reducedMotion.matches; if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; } invalidate(); }
+function resetView() { const d = dockI(); zoomTo(0, CAM.reset, -1.8); turn.cap = CAM.reset; turn.to = null; view.qTarget = d >= 0 && view.cut ? homeFor(d) : HOME_Q(); resetMove = !reducedMotion.matches && qangle(view.q, view.qTarget) > 0.01; resetKeep = d >= 0 && marks.i === d && marks.o > 0.5 && !reducedMotion.matches; if (reducedMotion.matches) { view.q = view.qTarget; view.qTarget = null; } invalidate(); }
 $('viewBtn').addEventListener('click', resetView);
 
 function uploadElement(target, e) {
@@ -786,12 +786,12 @@ function paint(changed) {
     return { x: snapPx(C0.x + ux * at), y: snapPx(C0.y + uy * at - h / 2), w, h, lead: [B.x, B.y, C0.x + ux * (at - 3), C0.y + uy * (at - 3)] }; };
   const clear = q => q.w > 0 && q.x > P.x + 3 && q.y > P.y + 3 && q.x + q.w < P.x + P.w - 3 && q.y + q.h < P.y + P.h - 3 && !placed.some(o => overlap(q, o));
   const byDepth = labels.slice().sort((a, b) => b.km - a.km); let base, fan = 0;
-  if (view.cut) search: for (const f of narrow.matches ? [10, 12, 9] : [12, 10]) for (const b of [-22, -28, -34, -40, -46, -52, -16, -10]) {
+  const close = !narrow.matches && view.zoom.target >= 0.75 && view.zoom.x >= 0.4; if (view.cut && !close) search: for (const f of narrow.matches ? [10, 12, 9] : [12, 10]) for (const b of [-22, -28, -34, -40, -46, -52, -16, -10]) {
     const q = byDepth.map((l, k) => callout(l, b - k * f)); if (q.every((r, i) => clear(r) && q.every((o, j) => j <= i || !overlap(r, o, 3)))) { base = b; fan = f; break search; } }
   // Where the fan has no room (a phone), the figures stand in one column beside the Earth, deepest at the top, and their
   // leaders leave from one radius, so the order down the column is the order along the radius and no leader crosses another.
   let column = null;
-  if (view.cut && base === undefined) {
+  if (view.cut && base === undefined && !close) {
     const ws = byDepth.map(l => labSize(l, true)[0]), h = labSize(byDepth[0], true)[1], x0 = snapPx(P.x + P.w - 5 - Math.max(...ws)), pitch = h + 4;
     const off = q => [[q.x, q.y], [q.x + q.w, q.y], [q.x, q.y + q.h], [q.x + q.w, q.y + q.h]].every(c => Math.hypot(c[0] - C0.x, c[1] - C0.y) >= limbPx + 5);
     find: for (const deg of [-34, -40, -28, -46]) for (let y0 = C0.y + 8; y0 + pitch * byDepth.length < P.y + P.h; y0 += 4) {
