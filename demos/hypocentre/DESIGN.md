@@ -84,11 +84,16 @@ node demos/hypocentre/tools/measure-contrast.mjs    # text contrast over the lig
   earthquake is in and how far to the centre that is, and a depth scale drawn to the scale on screen. On the Earth
   itself there is only a ring at the hypocentre, a plumb line to the ground and the depth. Nothing is placed by
   searching for free space, so nothing jumps when the Earth turns.
-- **Sent by key or by touch, the send has an order.** No card flies. At the key the band answers with the earthquake's
-  own name, standing where its card's name will stand, and the row's place in the list keeps its outline. The Earth
-  turns to the earthquake (0.6 s), a line goes down from the ground to it (about 0.55 s), and as the line lands the card
-  rolls up into the band over that name; nothing slides out or is cut. Put back is the same move undone, the prompt
-  fading in where it stands. With reduced motion it is all there at once.
+- **Sent by key or by touch, the send has an order, kept by one clock.** No card flies. At the key the band's prompt
+  fades out and the earthquake's name, magnitude and time fade in exactly where its card's will stand, over the words
+  "going to its depth"; nothing in the band moves after that. The row's dot goes hollow and its place in the list keeps
+  its outline. The Earth turns to the earthquake (0.38 to 0.54 s, longer the further it has to go) with no mark on it.
+  Once it is still, a ring comes up on the ground, the earthquake's dot leaves it and leads a line down (about half a
+  second at every size, so that a short line is still seen going down), and where it stops it stays. Only then are the
+  figures given, each a step after the last: the depth beside the mark, the tick on the scale, and last the band, where
+  the depth is added to the end of the card's line, the third line changes to say which layer that is, and the card's
+  border comes up as the row's outline goes. Put back is the older move undone, the prompt fading in where it stands.
+  With reduced motion it is all there at once.
 - **Out of sight.** When the Earth is turned so the earthquake is behind rock or in the part cut away, the ring is not
   drawn (a mark there would be read against the wrong face), the band says so in plain words and offers "Turn to it".
 - **Slow renderers.** A timed full frame at start-up picks the first resolution, and a full-size frame is built

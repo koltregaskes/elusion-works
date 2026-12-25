@@ -124,8 +124,8 @@ ok   1536x864: every control under the band is on the screen
 ok   1536x864: the whole Earth is in its picture, at least 110 px in radius (radius 312)
 ok   1536x864, true scale: every word and figure of the scale is inside the scale and none lies over another
 ok   1536x864, replay: the bar and its buttons are on the screen and the band is unchanged
-ok   1536x864, replay: the caption sits below the Earth, not across it (Earth down to 599 px, caption from 607 px)
-ok   1536x864, replay: the Earth keeps its size from the middle of the replay to its end, whatever the caption says (285.2 px then 285.2 px)
+ok   1536x864, replay: the caption sits below the Earth, not across it (Earth down to 600 px, caption from 607 px)
+ok   1536x864, replay: the Earth keeps its size from the middle of the replay to its end, whatever the caption says (285.3 px then 285.3 px)
 ok   1536x864, replay: every word of the clock, the key and the caption is inside its box at four moments of the replay (0: )
 ok   1536x864, replay: the time slider is long enough to aim at (436 px)
 ok   1536x864: searching for a place lists only places that hold the word (39 km W of Adak, Alaska | 39 km W of Adak, Alaska)

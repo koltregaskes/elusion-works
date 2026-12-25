@@ -72,7 +72,7 @@ body > .desk { position: fixed; z-index: 2; box-shadow: 0 1px 0 oklch(1 0 0 / 0.
 .gap i { inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--d); }
 
 /* A row that has been sent to depth: the same element, restyled as a two-line card. Its box includes room for the leader and the shadow. */
-.row.is-out { inline-size: max-content; max-inline-size: 292px; inset-inline: 0 auto; block-size: auto; grid-template-columns: auto auto 1fr; grid-template-areas: "place place place" "mag depth time"; column-gap: 12px; row-gap: 5px;
+.row.is-out { inline-size: max-content; max-inline-size: 292px; inset-inline: 0 auto; block-size: auto; grid-template-columns: auto auto 1fr; grid-template-areas: "place place place" "mag time depth"; column-gap: 12px; row-gap: 5px;
   padding: 13px 16px 16px 34px; border: 0; background: none; content-visibility: visible; isolation: isolate; }
 .row.is-out::before { content: ""; position: absolute; inset: 4px 6px 7px 24px; z-index: -1; border-radius: 9px; background: oklch(0.15 0.02 265 / 0.94); border: 1px solid color-mix(in oklch, var(--d) 62%, oklch(0.3 0.02 265));
   box-shadow: 0 1px 0 oklch(1 0 0 / 0.07) inset, 0 1px 2px oklch(0 0 0 / 0.6), 0 5px 9px -2px oklch(0 0 0 / 0.55); }
@@ -427,11 +427,11 @@ div.wave-say[hidden] { display: none; }
 /* The band's words never slide or get cut. On a send they are already the earthquake's own name, standing where the card's name will stand, and the card comes in over them; on a put back the prompt fades in where it stands. */
 .dock.wiping .dock-empty { opacity: var(--words, 1); }
 /* A send lands in reading order: the figure by the mark, the card through the band's words, the tick on the scale, then the band's line. */
-.dock.landing .dock-empty { opacity: var(--words, 1); animation: none; }
-.dock.arriving.ticked .dock-scale .ev { opacity: 1; transition: opacity 180ms ease-out; }
-.dock-empty.going { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; padding: 14px 16px; }
-.dock-empty.going b { font-weight: 500; font-size: 13.5px; color: var(--fg); } .dock-empty.going span { font: 400 12px/1.2 var(--mono); color: var(--fg-2); }
-.gap.sending { box-shadow: 0 0 0 1.5px var(--focus) inset; }
+.dock.timed .dock-empty { opacity: var(--cover, 1); animation: none; } .dock.timed .dock-empty > * { opacity: var(--words, 1); }
+.dock.arriving.timed .dock-scale .ev { opacity: var(--tick, 0); transition: none; }
+.dock-empty.going:not([hidden]) { position: relative; display: block; padding: 0; }
+.dock-empty.going i { font-style: normal; font-weight: 400; color: var(--fg-3); } .dock-empty.going .third { font: 400 11.5px/15.525px var(--sans, inherit); color: var(--fg-2); white-space: nowrap; }
+.gap.sending { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--focus) calc(var(--so, 1) * 100%), transparent) inset; }
 /* As the card leaves, the strip under its place lets it through: the card is drawn beneath the band and must not be cut by it. */
 .dock.leaving .dock-where { background: none; border-block-start-color: transparent; }
 .dock.used .dock-where > *, .dock.used .dock-empty { animation: come 200ms ease-out; } .dock.used.arriving .dock-empty, .dock.used.wiping .dock-empty { animation: none; }
