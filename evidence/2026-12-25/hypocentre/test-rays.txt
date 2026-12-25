@@ -21,4 +21,4 @@ ok   522 km deep: the S front meets the core before the last S wave reaches the 
 ok   the edge of the shadow is a ray that grazes the core and comes up at that angle :: deepest 3481 km radius, comes up at 100.8 degrees
 ok   522 km deep: no gaps in the S arrivals through the mantle on the near side :: 0 grid points
 
-22/22 checks passed (surface trace: 3052 rays in 402 ms)
+22/22 checks passed (surface trace: 3052 rays in 429 ms)
