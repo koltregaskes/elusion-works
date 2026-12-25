@@ -431,6 +431,8 @@ div.wave-say[hidden] { display: none; }
 .dock.arriving.timed .dock-scale .ev { opacity: var(--tick, 0); transition: none; }
 .dock-empty.going:not([hidden]) { position: relative; display: block; padding: 0; }
 .dock-empty.going i { font-style: normal; font-weight: 400; color: var(--fg-3); } .dock-empty.going .third { font: 400 11.5px/15.525px var(--sans, inherit); color: var(--fg-2); white-space: nowrap; }
+.row-mark { position: absolute; inset: 0 auto auto 0; pointer-events: none; box-shadow: 0 0 0 1.5px var(--focus) inset; }
+#carry { position: fixed; inset: 0 auto auto 0; z-index: 40; pointer-events: none; border-radius: 2px; background: var(--focus); will-change: transform, opacity; }
 .gap.sending { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--focus) calc(var(--so, 1) * 100%), transparent) inset; }
 /* As the card leaves, the strip under its place lets it through: the card is drawn beneath the band and must not be cut by it. */
 .dock.leaving .dock-where { background: none; border-block-start-color: transparent; }

@@ -204,7 +204,7 @@ function pull(i, { animate = true } = {}) {
   // The place the row left keeps the row's own figures in the row's own columns, marked as away: no sentence, no extra line.
   gap.append(...figures(i));
   if (animate && !reducedMotion.matches && document.activeElement === r && r.matches(':focus-visible')) gap.classList.add('sending'); // the place the row left keeps the row's outline until its card is in the band
-  rowsEl.append(gap);
+  rowsEl.append(gap); if (rowMark) { rowMark.el.style.inlineSize = gap.offsetWidth + 'px'; rowMark.el.style.blockSize = gap.offsetHeight + 'px'; place(rowMark.el, -4000, -4000); }
   const p = { i, el: r, gap, t: new Spring(0, { stiffness: 120, damping: 0.92 }), from: rowScreen(i), gapTile: { tex: null, tw: 0, th: 0 }, w: 0, h: 0, hidden: false, flip: false, born: -1e9, lift: 1 };
   r.classList.add('is-out');
   if (!HIC) { r.style.position = 'fixed'; r.style.top = '0'; r.style.left = '0'; r.style.zIndex = '3'; r.style.willChange = 'transform'; }
@@ -216,21 +216,33 @@ function pull(i, { animate = true } = {}) {
   refreshStates(); invalidate();
 }
 // Put back by the reader: the card on show travels home to its row and the band lets go of it; anything else goes at once.
+// The card's own edge, in the colour of the outline its row will take, goes back to the row down the gutter between them: the one thing that is seen to make the journey. Only when the row is in view; otherwise the row takes its outline as the card dims, as before.
+function edgeBar(p) {
+  const g = p.gap.getBoundingClientRect(), s = scroller.getBoundingClientRect(), c = p.el.getBoundingClientRect(); if (g.top < s.top - 1 || g.bottom > s.bottom + 1 || !c.height) return null;
+  const el = document.createElement('div'); el.id = 'carry'; el.setAttribute('aria-hidden', 'true'); el.style.opacity = '0'; document.body.append(el);
+  return { el, w: narrow.matches ? 5 : 6, x: c.left, y: c.top + 3, h: c.height - 6 };
+}
+function edgeBarStep(p, ms) {
+  const ease = k => k * k * (3 - 2 * k), b = p.back.bar, g = p.gap.getBoundingClientRect(), v = ease(lin(ms, 80, 370)), vx = ease(lin(ms, 30, 95)), /* into the gutter before it sets off along it */ tx = g.left > b.x ? g.left - b.w - 1 : g.right > b.x ? g.left - b.w - 1 : g.right + 1, ty = g.top + 3, th = g.height - 6;
+  const x = b.x + (Math.max(1, tx) - b.x) * vx, y = b.y + (ty - b.y) * v, h = b.h + (th - b.h) * v;
+  b.el.style.cssText = `inline-size:${b.w}px;block-size:${h.toFixed(1)}px;transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);opacity:${(lin(ms, 0, 50) * (1 - lin(ms, 385, 450))).toFixed(3)}`;
+  return lin(ms, 370, 450); /* the row's outline comes up as the bar lands on it */
+}
 function putBack(i) {
   const p = pinned.get(i); if (!p || p.leaving) return;
   if (reducedMotion.matches || i !== dockI() || sheetUp || p.send) return recall(i);
   if (wave && wave.i === i) showWave(null);
   // The send, undone, in the order it was done: the card's words go where they stand, the band's own words come back in their place, and the row's outline comes up in the table as the line on the Earth draws back to the ground.
-  restHint(); p.leaving = true; p.back = { t0: performance.now(), k: 1, wipe: 1, cell: 0, solo: pinned.size === 1 }; rollingOut = p.back.solo; $('dock').classList.add('leaving', 'stay'); /* the lower line keeps its ground from the first frame */ $('dock').classList.remove('used'); /* the band's words roll back in; they do not also fade */ invalidate();
+  restHint(); p.leaving = true; p.back = { t0: performance.now(), k: 1, wipe: 1, cell: 0, solo: pinned.size === 1 }; p.back.bar = edgeBar(p); rollingOut = p.back.solo; $('dock').classList.add('leaving', 'stay'); /* the lower line keeps its ground from the first frame */ $('dock').classList.remove('used'); /* the band's words roll back in; they do not also fade */ invalidate();
 }
 function recall(i) {
   if (wave && wave.i === i) showWave(null);
   const p = pinned.get(i); if (!p) return;
   if (pinned.size === 1) restHint();
-  if (p.leaving) { $('dock').classList.remove('leaving'); rollingOut = false; if (p.back) { marks.o = 0; marks.i = -1; } /* its line has already drawn back to the ground: nothing of the mark comes back to fade */ }
+  if (p.leaving) { $('dock').classList.remove('leaving'); rollingOut = false; if (p.back && p.back.bar) p.back.bar.el.remove(); if (p.back) { marks.o = 0; marks.i = -1; } /* its line has already drawn back to the ground: nothing of the mark comes back to fade */ }
   p.el.classList.remove('is-out', 'flip', 'dim'); p.el.removeAttribute('style');
   p.el.style.top = `calc(var(--row) * ${i})`; p.el.style.setProperty('--d', css(...depthColour(store.depth[i])));
-  if (HIC) { canvas.clearElementGeometry(p.gap); placed.delete(p.gap); /* the row's own picture is still that of the card for a frame or two: until a fresh one is in, its place keeps the picture that stood there */ const t = tiles[i]; if (t) { t.dirty = true; if (t.ghost) scene.gl.deleteTexture(t.ghost); t.ghost = p.gapTile.tex; t.ghostN = 3; } else if (p.gapTile.tex) scene.gl.deleteTexture(p.gapTile.tex); }
+  if (HIC) { canvas.clearElementGeometry(p.gap); placed.delete(p.gap); /* the row's own picture is still that of the card for a frame or two: until a fresh one is in, its place keeps the picture that stood there */ const t = tiles[i]; if (t) { t.dirty = true; if (t.ghost) scene.gl.deleteTexture(t.ghost); t.ghost = p.gapTile.tex; t.ghostN = 3; t.ghostMark = !!(p.back && p.back.mark > 0.5); } else if (p.gapTile.tex) scene.gl.deleteTexture(p.gapTile.tex); }
   p.gap.remove();
   pinned.delete(i); refreshStates(); invalidate();
 }
@@ -432,7 +444,7 @@ function step(now) {
       if (fromEmpty) s.wipe = td >= tL + 160 ? 1 : 0; /* the card is whole under the band's words from the moment they begin to give way to it */ else { s.wipe = s.arr * s.arr * (3 - 2 * s.arr); sendWipe = s.wipe; }
       if (td >= tL + 325) { sendClock.land = now; sendClock.landLate = td - tL - 325; delete p.send; arriving = false; requestAnimationFrame(invalidate); setTimeout(invalidate, 120); /* the band's last words are drawn once more at full strength */ }
     } else { s.g = 0; s.on = false; s.k = 0; s.fig = s.tick = s.arr = 0; s.wipe = 0; if (!fromEmpty) sendWipe = 0; } }
-  for (const p of [...pinned.values()]) if (p.back) { const u = Math.min(1, (performance.now() - p.back.t0) / BACK_MS), e = u * u * (3 - 2 * u); p.back.k = 1 - e; p.back.wipe = 1; moving = true; { const d = $('dock'), so = lin(u, 0.04, 0.42); /* the row takes its outline as the card dims: one hands over to the other */ d.classList.toggle('stay', u < 0.42); d.style.setProperty('--stay', (1 - lin(u, 0.26, 0.4)).toFixed(3)); /* the lower line's ground goes as the band's words come: never a dark box, never a line cut through */ p.back.room = 1 - lin(u, 0.05, 0.4); /* the scale's figures close up while the card goes, not afterwards */ p.back.o = 1 - lin(u, 0.06, 0.23); /* drawn with this in the card's own draw call on the canvas, and as its opacity in the overlay: a picture of the element re-taken each frame came several frames late */ d.style.setProperty('--words', lin(u, 0.26, 0.4).toFixed(3)); p.gap.classList.add('sending'); p.gap.style.setProperty('--so', (so * so * (3 - 2 * so)).toFixed(3)); } if (u >= 1) { sendWipe = null; $('dock').classList.remove('stay'); p.gap.classList.remove('sending'); recall(p.i); } else if (p.back.solo) sendWipe = Math.max(0.001, p.back.wipe); }
+  for (const p of [...pinned.values()]) if (p.back) { const u = Math.min(1, (performance.now() - p.back.t0) / BACK_MS), e = u * u * (3 - 2 * u); p.back.k = 1 - e; p.back.wipe = 1; moving = true; { const d = $('dock'), so = lin(u, 0.04, 0.42); /* the row takes its outline as the card dims: one hands over to the other */ d.classList.toggle('stay', u < 0.42); d.style.setProperty('--stay', (1 - lin(u, 0.26, 0.4)).toFixed(3)); /* the lower line's ground goes as the band's words come: never a dark box, never a line cut through */ p.back.room = 1 - lin(u, 0.05, 0.4); /* the scale's figures close up while the card goes, not afterwards */ p.back.o = 1 - lin(u, 0.06, 0.23); /* drawn with this in the card's own draw call on the canvas, and as its opacity in the overlay: a picture of the element re-taken each frame came several frames late */ d.style.setProperty('--words', lin(u, 0.26, 0.4).toFixed(3)); p.gap.classList.add('sending'); p.back.mark = p.back.bar ? edgeBarStep(p, u * BACK_MS) : so * so * (3 - 2 * so); p.gap.style.setProperty('--so', p.back.mark.toFixed(3)); } if (u >= 1) { sendWipe = null; $('dock').classList.remove('stay'); p.gap.classList.remove('sending'); recall(p.i); } else if (p.back.solo) sendWipe = Math.max(0.001, p.back.wipe); }
   for (const p of pinned.values()) { const st = p.send || p.back; if (st && !st.cell) st.cell = $('dockCard').offsetHeight; if (!p.send && !p.back) p.gap.classList.remove('sending'); }
   { const sp = pinned.get(dockI()), cell = sp && (sp.send || sp.back) ? (sp.send || sp.back).cell : 0, w = sendWipe == null ? '' : ((1 - sendWipe) * cell).toFixed(1); if (w !== wipeCss) { wipeCss = w; const d = $('dock'); d.style.setProperty('--roll', (w === '' ? '0' : w) + 'px'); d.style.setProperty('--cellh', cell + 'px'); if (sendWipe == null || !rollingOut) d.style.setProperty('--words', '1'); /* on a put back the frame step sets the band's words itself */ d.classList.toggle('wiping', sendWipe != null && sendWipe > 0); } }
   { const sp = pinned.get(dockI()), sd = sp && sp.send, key = sd ? [sd.words ?? 1, sd.cover ?? 1, sd.tick || 0, sd.arr || 0].map(v => v.toFixed(3)).join() : ''; if (key !== landWas) { landWas = key; const d = $('dock'), w = $('dockWhere'); d.classList.toggle('timed', !!sd);
@@ -630,6 +642,8 @@ let hover = -1;
 // The card's place in the band is a window onto the picture. Behind it lies a plain panel, so that while a card is on
 // its way there, or has just left, the window shows the band's own ground and never a hole.
 const slotBack = (() => { const e = el('div', 'slot-back'); e.setAttribute('aria-hidden', 'true'); if (HIC) { e.setAttribute('drawable', ''); canvas.appendChild(e); } else document.body.prepend(e); return { el: e, tex: null, tw: 0, th: 0 }; })();
+// The outline a row takes when its earthquake comes back to it, as a picture of its own: drawn on the canvas at the strength the moment asks for, in the same frame. A fresh picture of the row itself comes some frames late.
+const rowMark = HIC ? (() => { const e = el('div', 'row-mark'); e.setAttribute('aria-hidden', 'true'); e.setAttribute('drawable', ''); canvas.appendChild(e); return { el: e, tex: null, tw: 0, th: 0 }; })() : null;
 const thumb = HIC ? (() => { const e = el('div', 'thumb'); e.setAttribute('aria-hidden', 'true'); e.setAttribute('drawable', ''); canvas.appendChild(e); return { el: e, tex: null, tw: 0, th: 0, h: 0 }; })() : null;
 // The selected event stays in sight. When its row is scrolled out of the list, a copy of its figures is held at the
 // edge it left by; a click or tap on it brings the row back.
@@ -689,9 +703,9 @@ function drawRows() {
   for (const k of live) if ((k < v0 || k > v1) && !pinned.has(k)) place(rows[k], -4000, -4000);
   for (let k = v0; k <= v1; k++) {
     const r = rowScreen(k);
-    if (pinned.has(k)) { const p = pinned.get(k); if (p.gapTile.tex) scene.drawHtml(p.gapTile.tex, r, { clip: r.clip }); place(p.gap, r.x, r.y); continue; }
+    if (pinned.has(k)) { const p = pinned.get(k); if (p.gapTile.tex) scene.drawHtml(p.gapTile.tex, r, { clip: r.clip }); if (p.back && p.back.mark > 0 && rowMark.tex) scene.drawHtml(rowMark.tex, r, { alpha: p.back.mark, clip: r.clip }); place(p.gap, r.x, r.y); continue; }
     if (!live.has(k)) continue;
-    const t = tiles[k]; if (t && t.ghost) { scene.drawHtml(t.ghost, r, { clip: r.clip }); t.dirty = true; invalidate(); if (--t.ghostN <= 0) { scene.gl.deleteTexture(t.ghost); t.ghost = null; } }
+    const t = tiles[k]; if (t && t.ghost) { scene.drawHtml(t.ghost, r, { clip: r.clip }); if (t.ghostMark && rowMark.tex) scene.drawHtml(rowMark.tex, r, { clip: r.clip }); t.dirty = true; invalidate(); if (--t.ghostN <= 0) { scene.gl.deleteTexture(t.ghost); t.ghost = null; } }
     else if (t && t.tex) scene.drawHtml(t.tex, r, { clip: r.clip });
     place(rows[k], r.x, r.y);
   }
@@ -732,7 +746,7 @@ function paint(changed) {
     try { // The table is reported as changed whenever a row inside it repaints. It is uploaded again unless that is the known
     // cause (this page changed a row, or the list scrolled); anything else (a style sheet, a font, a resize) uploads it.
     if (!rowsHeld && (!deskTarget.tex || (!set || deskDirty || (set.has(desk) && !scrolled && !(nested && rowsTouched > 0))))) { uploadElement(deskTarget, desk); deskDirty = false; perf.deskUploads++; } if (scrolled) rowsTouched = 3; else if (rowsTouched > 0) rowsTouched--; } catch (err) { /* no snapshot yet; the next paint has one */ }
-    for (const b of [...bars, thumb, stuck, slotBack]) { try { if (!b.tex || !set || set.has(b.el)) uploadElement(b, b.el); } catch (err) { /* no snapshot yet */ } }
+    for (const b of [...bars, thumb, stuck, slotBack, rowMark]) { try { if (!b.tex || !set || set.has(b.el)) uploadElement(b, b.el); } catch (err) { /* no snapshot yet */ } }
     for (const p of pinned.values()) { try { if (!p.gapTile.tex || !set || set.has(p.gap)) uploadElement(p.gapTile, p.gap); } catch (err) { /* first frame */ } }
     for (const l of labels) { try { if (l.shown && (!l.tex || !set || set.has(l.el))) uploadElement(l, l.el); } catch (err) { /* no snapshot yet */ } }
   }
