@@ -221,7 +221,7 @@ function putBack(i) {
   if (reducedMotion.matches || i !== dockI() || sheetUp || p.send) return recall(i);
   if (wave && wave.i === i) showWave(null);
   // The send, undone, in the order it was done: the card's words go where they stand, the band's own words come back in their place, and the row's outline comes up in the table as the line on the Earth draws back to the ground.
-  restHint(); p.leaving = true; p.back = { t0: performance.now(), k: 1, wipe: 1, cell: 0, solo: pinned.size === 1 }; rollingOut = p.back.solo; $('dock').classList.add('leaving'); $('dock').classList.remove('used'); /* the band's words roll back in; they do not also fade */ invalidate();
+  restHint(); p.leaving = true; p.back = { t0: performance.now(), k: 1, wipe: 1, cell: 0, solo: pinned.size === 1 }; rollingOut = p.back.solo; $('dock').classList.add('leaving', 'stay'); /* the lower line keeps its ground from the first frame */ $('dock').classList.remove('used'); /* the band's words roll back in; they do not also fade */ invalidate();
 }
 function recall(i) {
   if (wave && wave.i === i) showWave(null);
@@ -432,7 +432,7 @@ function step(now) {
       if (fromEmpty) s.wipe = td >= tL + 160 ? 1 : 0; /* the card is whole under the band's words from the moment they begin to give way to it */ else { s.wipe = s.arr * s.arr * (3 - 2 * s.arr); sendWipe = s.wipe; }
       if (td >= tL + 325) { sendClock.land = now; sendClock.landLate = td - tL - 325; delete p.send; arriving = false; requestAnimationFrame(invalidate); setTimeout(invalidate, 120); /* the band's last words are drawn once more at full strength */ }
     } else { s.g = 0; s.on = false; s.k = 0; s.fig = s.tick = s.arr = 0; s.wipe = 0; if (!fromEmpty) sendWipe = 0; } }
-  for (const p of [...pinned.values()]) if (p.back) { const u = Math.min(1, (performance.now() - p.back.t0) / BACK_MS), e = u * u * (3 - 2 * u); p.back.k = 1 - e; p.back.wipe = 1; moving = true; { const d = $('dock'), so = lin(u, 0.3, 0.6); d.classList.toggle('stay', u < 0.34); p.back.o = 1 - lin(u, 0, 0.3); p.el.style.opacity = p.back.o.toFixed(3); d.style.setProperty('--words', lin(u, 0.25, 0.47).toFixed(3)); p.gap.classList.add('sending'); p.gap.style.setProperty('--so', (so * so * (3 - 2 * so)).toFixed(3)); } if (u >= 1) { sendWipe = null; $('dock').classList.remove('stay'); p.gap.classList.remove('sending'); recall(p.i); } else if (p.back.solo) sendWipe = Math.max(0.001, p.back.wipe); }
+  for (const p of [...pinned.values()]) if (p.back) { const u = Math.min(1, (performance.now() - p.back.t0) / BACK_MS), e = u * u * (3 - 2 * u); p.back.k = 1 - e; p.back.wipe = 1; moving = true; { const d = $('dock'), so = lin(u, 0.22, 0.5); d.classList.toggle('stay', u < 0.34); p.back.o = 1 - lin(u, 0, 0.26); /* drawn with this in the card's own draw call on the canvas, and as its opacity in the overlay: a picture of the element re-taken each frame came several frames late */ d.style.setProperty('--words', lin(u, 0.23, 0.41).toFixed(3)); p.gap.classList.add('sending'); p.gap.style.setProperty('--so', (so * so * (3 - 2 * so)).toFixed(3)); } if (u >= 1) { sendWipe = null; $('dock').classList.remove('stay'); p.gap.classList.remove('sending'); recall(p.i); } else if (p.back.solo) sendWipe = Math.max(0.001, p.back.wipe); }
   for (const p of pinned.values()) { const st = p.send || p.back; if (st && !st.cell) st.cell = $('dockCard').offsetHeight; if (!p.send && !p.back) p.gap.classList.remove('sending'); }
   { const sp = pinned.get(dockI()), cell = sp && (sp.send || sp.back) ? (sp.send || sp.back).cell : 0, w = sendWipe == null ? '' : ((1 - sendWipe) * cell).toFixed(1); if (w !== wipeCss) { wipeCss = w; const d = $('dock'); d.style.setProperty('--roll', (w === '' ? '0' : w) + 'px'); d.style.setProperty('--cellh', cell + 'px'); if (sendWipe == null || !rollingOut) d.style.setProperty('--words', '1'); /* on a put back the frame step sets the band's words itself */ d.classList.toggle('wiping', sendWipe != null && sendWipe > 0); } }
   { const sp = pinned.get(dockI()), sd = sp && sp.send, key = sd ? [sd.words ?? 1, sd.cover ?? 1, sd.tick || 0, sd.arr || 0].map(v => v.toFixed(3)).join() : ''; if (key !== landWas) { landWas = key; const d = $('dock'), w = $('dockWhere'); d.classList.toggle('timed', !!sd);
@@ -766,7 +766,7 @@ function paint(changed) {
     if (HIC) {
       const tex = tiles[p.i] && tiles[p.i].tex;
       const roll = wipe < 1 ? Math.round((1 - wipe) * st.cell) : 0; if (roll) r.y += roll; /* the card rolls up into its place from the foot of the band's cell as the old words roll out at the top */
-      if (tex && !gone) scene.drawHtml(tex, lift < 1 ? { x: r.x, y: r.y + r.h * (1 - sc) / 2, w: r.w * sc, h: r.h * sc } : r, { alpha: lift, clip: wipe < 1 ? { x: r.x, y: r.y - roll, w: r.w, h: st.cell } : null });
+      if (tex && !gone) scene.drawHtml(tex, lift < 1 ? { x: r.x, y: r.y + r.h * (1 - sc) / 2, w: r.w * sc, h: r.h * sc } : r, { alpha: p.back && p.back.o != null ? p.back.o : lift, clip: wipe < 1 ? { x: r.x, y: r.y - roll, w: r.w, h: st.cell } : null });
       place(p.el, gone ? -4000 : r.x, gone ? -4000 : r.y - roll);
     } else {
       const roll = wipe < 1 ? Math.round((1 - wipe) * st.cell) : 0;
