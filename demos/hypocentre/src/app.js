@@ -536,7 +536,11 @@ function drawMarks(i, settled) {
   const t = fmtKm(km); if (marks.lab.textContent !== t) { marks.lab.textContent = t; marks.w = 0; } marks.lab.hidden = false;
   const lw = marks.w || (marks.w = marks.lab.offsetWidth), lh = 19, put = (p, dx, dy, d) => ({ x: Math.round(p.x + dx * d - (dx < -0.3 ? lw : dx > 0.3 ? 0 : lw / 2)), y: Math.round(p.y + dy * d - (dy < -0.5 ? lh : dy > 0.5 ? 0 : lh / 2)), w: lw, h: lh });
   const inside = r => r.x > P.x + 4 && r.y > P.y + 4 && r.x + r.w < P.x + P.w - 4 && r.y + r.h < P.y + P.h - 4;
-  const sx = ux >= 0 ? -1 : 1, r = (line ? [put(b, ux, uy, 9), put(b, 0, -1, 8), put(b, 0, 1, 8)] : []).concat([put(a, sx, 0, R + 6), put(a, 0, uy > 0 ? -1 : 1, R + 5), put(a, -sx, 0, R + 6)]).find(inside);
+  // The figure never sits on its own dot, and while the camera is moving it keeps the side it had as long as that side still fits: it does not hop about on the way.
+  const clear = r => !(a.x > r.x - R - 3 && a.x < r.x + r.w + R + 3 && a.y > r.y - R - 3 && a.y < r.y + r.h + R + 3), fits = r => inside(r) && clear(r);
+  const sx = ux >= 0 ? -1 : 1, C = (line ? [put(b, ux, uy, 9), put(b, 0, -1, 8), put(b, 0, 1, 8)] : [null, null, null]).concat([put(a, sx, 0, R + 6), put(a, 0, uy > 0 ? -1 : 1, R + 5), put(a, -sx, 0, R + 6)]);
+  const ids = ['b', 'bu', 'bd', sx < 0 ? 'aL' : 'aR', 'av', sx < 0 ? 'aR' : 'aL'], camMoving = !!view.qTarget || !!zoomMove || !view.zoom.settled, held = camMoving && marks.pick ? ids.indexOf(marks.pick) : -1; let pick = held >= 0 && C[held] && fits(C[held]) ? held : C.findIndex(c => c && fits(c)); if (pick < 0) pick = C.findIndex(c => c && inside(c));
+  if (!camMoving && marks.pick && pick >= 0 && ids[pick] !== marks.pick && marks.pickI === j && !reducedMotion.matches) marks.labO = 0; /* at rest it may take a better side: it fades in there, it does not jump */ marks.pick = pick >= 0 ? ids[pick] : ''; marks.pickI = j; const r = pick >= 0 ? C[pick] : null;
   if (!r) { marks.lab.hidden = true; return; }
   marks.lab.style.opacity = (marks.o * away * marks.labO).toFixed(3);
   marks.rect = r; marks.lab.style.transform = `translate(${r.x}px, ${r.y}px)`;
