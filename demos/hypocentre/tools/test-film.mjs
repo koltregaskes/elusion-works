@@ -53,9 +53,12 @@ for (const run of RUNS) {
   // ---- send to depth ----
   { const { page, deep } = await open(); await page.evaluate(i => window.hypocentre.rows[i].focus({ preventScroll: true }), deep); await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowDown'); await settle(page);
     const rowBox = await page.evaluate(i => { const b = window.hypocentre.rows[i].getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y) - 2, w: Math.round(b.width), h: Math.round(b.height) + 4 }; }, deep);
+    const figRow = await page.evaluate(() => { const bs = [...document.querySelectorAll('#scale text')].filter(t => t.getAttribute('y') === '75' && t.style.display !== 'none').map(t => t.getBoundingClientRect()).filter(b => b.width > 0), x0 = Math.min(...bs.map(b => b.left)), x1 = Math.max(...bs.map(b => b.right)), y0 = Math.min(...bs.map(b => b.top)), y1 = Math.max(...bs.map(b => b.bottom)); return { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1 - x0), h: Math.round(y1 - y0) }; });
     const f = await film(page, 2600, () => page.keyboard.press('Enter')); const G = await geo(page);
     { const ans = await room.evaluate(([r]) => window.diff(r, -60, 750), [G.cell]);
       check('send to depth, on film: the band answers once the Earth shows the place; by three quarters of a second its card place no longer looks as it did', ans > 4, `mean change of the card place by 750 ms: ${ans.toFixed(1)}`);
+      { const early = await room.evaluate(([r]) => window.diff(r, -60, 500), [figRow]);
+        check('send to depth, on film: the scale\'s figures keep their places until the earthquake\'s own figure comes; half a second after the key that row looks as it did', early < 1, `mean change of the figures row by 500 ms: ${early.toFixed(2)}`); }
       const gold = await room.evaluate(r => window.gold(r), rowBox), g0 = Math.max(gold[0].n, ...gold.filter(g => g.t < 40).map(g => g.n)), mid = gold.filter(g => g.t > 150 && g.t < 700), low = mid.filter(g => g.n < g0 * 0.5);
       check('send to depth, on film: the row keeps its outline in the list while the Earth answers; the eye is not left without the thing it chose', g0 > 200 && mid.length > 3 && !low.length, `outline pixels before ${g0}; ${low.length} of ${mid.length} frames from 150 to 700 ms with under half${low.length ? `, first at ${Math.round(low[0].t)} ms (${low[0].n})` : ''}`);
       const top = { x: G.cell.x, y: G.cell.y - 4, w: G.cell.w, h: 3 }, tl = await room.evaluate(r => window.wordRows(r), top), rest = tl.at(-1).n, cut = tl.filter(l => l.t >= 0 && l.n > rest);

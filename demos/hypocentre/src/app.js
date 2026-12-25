@@ -503,7 +503,7 @@ function spread(items, lo, hi, gap) {
 let scaleSig = '', dockSig = '';
 function drawScale(i) {
   const W0 = view.layout.scaleW; if (!W0) return;
-  const sig = W0 + '|' + view.stretch.x.toFixed(4) + '|' + i; if (sig === scaleSig) return; scaleSig = sig; if (scale.root.style.visibility) scale.root.style.visibility = '';
+  const sdS = i >= 0 && pinned.get(i) ? pinned.get(i).send : null, mk = sdS ? Math.min(1, sdS.tick || 0) : 1 /* while an earthquake is on its way down the scale's figures keep their places; they slide aside only as its own figure comes */; const sig = W0 + '|' + view.stretch.x.toFixed(4) + '|' + i + '|' + mk.toFixed(3); if (sig === scaleSig) return; scaleSig = sig; if (scale.root.style.visibility) scale.root.style.visibility = '';
   const small = narrow.matches, tight = W0 < 450, slim = W0 < 350, pad = slim ? 6 : small ? 9 : 14, W = W0 - pad * 2, x = km => pad + W * (1 - scene.radius(km)), wide = t => t.w || (t.w = t.text.getComputedTextLength() || t.text.textContent.length * 6.6);
   for (const l of scale.layers) { const a = x(l.a), b = x(l.b); l.rect.setAttribute('x', a.toFixed(1)); l.rect.setAttribute('width', Math.max(0.5, b - a - 1).toFixed(1)); l.x = (a + b) / 2; wide(l); }
   if (tight) { const A = scale.layers.filter((_, k) => k % 2 === 0), B = scale.layers.filter((_, k) => k % 2); spread(A, pad, pad + W, 10); spread(B, pad, pad + W, 10); } else spread(scale.layers, pad, pad + W, 12);
@@ -514,13 +514,14 @@ function drawScale(i) {
   if (on) { const t = fmtKm(store.depth[i]); if (ev.text.textContent !== t) { setFig(ev.text, t); ev.w = 0; } ev.km = store.depth[i]; }
   const figs = (on ? [...scale.figs, ev] : scale.figs.slice()).sort((a, b) => a.km - b.km);
   for (const f of figs) { f.x = x(f.km); wide(f); }
+  if (mk < 1) { const gap0 = slim ? 6 : small ? 8 : 12; spread(scale.figs, pad, pad + W, gap0); for (const f of scale.figs) f.l0 = f.l; }
   // Where the row is too narrow for every figure, the earthquake's own figure keeps its place and the boundary figure
   // nearest to it steps out, rather than any figure being pushed off the end of the scale.
   { const gap = slim ? 6 : small ? 8 : 12, need = () => figs.reduce((s, f) => s + f.w, 0) + gap * (figs.length - 1);
     for (const f of scale.figs) { f.text.style.display = ''; f.lead.style.display = ''; }
     while (on && figs.length > 2 && need() > W) { let k = -1; figs.forEach((f, j) => { if (f !== ev && (k < 0 || Math.abs(f.x - ev.x) < Math.abs(figs[k].x - ev.x))) k = j; }); figs[k].text.style.display = 'none'; figs[k].lead.style.display = 'none'; figs.splice(k, 1); }
     spread(figs, pad, pad + W, gap); }
-  for (const f of figs) { f.text.setAttribute('x', f.l.toFixed(1)); const c = Math.min(f.l + f.w - 3, Math.max(f.l + 3, f.x));
+  for (const f of figs) { const fl = mk < 1 && !f.ev && f.l0 !== undefined ? f.l0 + (f.l - f.l0) * (v => v * v * (3 - 2 * v))(Math.min(1, mk * 2.2)) /* aside before the new figure is firm, so the two never lie over each other */ : f.l; f.text.setAttribute('x', fl.toFixed(1)); const c = Math.min(fl + f.w - 3, Math.max(fl + 3, f.x));
     for (const [k, v] of [['x1', f.x], ['y1', f.ev ? 62 : 58], ['x2', c], ['y2', 65]]) f.lead.setAttribute(k, (+v).toFixed(1)); }
   if (on) { ev.tick.setAttribute('x1', ev.x.toFixed(1)); ev.tick.setAttribute('x2', ev.x.toFixed(1)); }
   // The stretch is shown on the scale itself: the bracket marks the outer 700 km, and it is three times as wide when stretched.
