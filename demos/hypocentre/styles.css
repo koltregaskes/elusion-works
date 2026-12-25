@@ -418,18 +418,20 @@ div.wave-say[hidden] { display: none; }
 @media (max-width: 1019px) and (max-height: 780px) { :root { --earth: clamp(200px, calc(100dvh - 500px), min(480px, 100vw - 100px)); } }
 
 /* While a card is on its way to the band, the band does not yet say where it is. */
-/* In a send or a put back nothing here has a timer of its own: what the band says, and the tick on the scale, follow the move's one clock. */
-.dock.clocked .dock-where > * { opacity: var(--say, 1); animation: none; }
+.dock-where > *, .dock-scale .ev { transition: opacity 180ms ease-out; }
+.dock.arriving .dock-scale .ev { opacity: 0; transition: none; }
+.dock.leaving .dock-where > *, .dock.leaving .dock-scale .ev { opacity: 0; transition: opacity 140ms ease-out; }
 /* Coming to an empty band, the band's words fade as the card nears; what the band then says comes up, it does not pop. */
 /* A send ends with the card and its line rolling up into the band's cell from its foot, while the words that were there roll out at the top: the cell always has words in it and no two lines ever cross. */
 .dock.wiping .dock-where { transform: translateY(var(--roll, 0px)); clip-path: inset(0 0 var(--roll, 0px) 0); } .dock.wiping .dock-where > * { animation: none; }
 /* The band's words never slide or get cut. On a send they are already the earthquake's own name, standing where the card's name will stand, and the card comes in over them; on a put back the prompt fades in where it stands. */
-.dock.clocked .dock-empty { animation: none; } .dock.wiping .dock-empty { clip-path: inset(0 0 calc(var(--cellh, 0px) - var(--roll, 0px)) 0); }
-/* The place a row leaves goes from the row's own look to the look of an empty place over the move, and back again on a put back. */
-.gap.moving .c-place, .gap.moving .c-mag { color: color-mix(in oklch, var(--fg-2) calc(var(--su, 1) * 100%), var(--fg)); }
-.gap.moving .c-depth i { background: color-mix(in oklch, transparent calc(var(--su, 1) * 100%), var(--d)); }
-.gap.moving { box-shadow: inset calc(var(--su, 1) * 2px) 0 0 var(--d); }
-.gap.moving.sending { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--focus) calc(var(--so, 1) * 100%), transparent) inset, inset calc(var(--su, 1) * 2px) 0 0 var(--d); }
+.dock.wiping .dock-empty { opacity: var(--words, 1); }
+/* A send lands in reading order: the figure by the mark, the card through the band's words, the tick on the scale, then the band's line. */
+.dock.landing .dock-empty { opacity: var(--words, 1); animation: none; }
+.dock.arriving.ticked .dock-scale .ev { opacity: 1; transition: opacity 180ms ease-out; }
+.dock-empty.going { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; padding: 14px 16px; }
+.dock-empty.going b { font-weight: 500; font-size: 13.5px; color: var(--fg); } .dock-empty.going span { font: 400 12px/1.2 var(--mono); color: var(--fg-2); }
+.gap.sending { box-shadow: 0 0 0 1.5px var(--focus) inset; }
 /* As the card leaves, the strip under its place lets it through: the card is drawn beneath the band and must not be cut by it. */
 .dock.leaving .dock-where { background: none; border-block-start-color: transparent; }
 .dock.used .dock-where > *, .dock.used .dock-empty { animation: come 200ms ease-out; } .dock.used.arriving .dock-empty, .dock.used.wiping .dock-empty { animation: none; }

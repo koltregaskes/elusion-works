@@ -53,3 +53,12 @@ client would notice at once.
 
 The films are recorded on a software renderer. They show order, continuity, layout and truth; they do not
 show the smoothness of a real graphics card, and no row is marked down or up for frame rate.
+
+## A measurement that is not a gate
+
+`tools/test-clock.mjs` reads film frames of each move and reports whether every part starts with the key,
+stops with the camera, changes evenly and is never idle. It is kept as a measurement only. A build that
+passed all 176 of its checks was ranked last for the send by every blind reader in round 4, and the build
+the readers chose passes about 128. Readers reward an order that reads as true (the mark goes down before
+its figure is given), figures that stay attached to what they name, and an even pace; they do not reward
+everything moving at once. Its result is recorded with the evidence and never decides whether a build is kept.
