@@ -84,7 +84,7 @@ node demos/hypocentre/tools/measure-contrast.mjs    # text contrast over the lig
   earthquake is in and how far to the centre that is, and a depth scale drawn to the scale on screen. On the Earth
   itself there is only a ring at the hypocentre, a plumb line to the ground and the depth. Nothing is placed by
   searching for free space, so nothing jumps when the Earth turns.
-- **Sent by key or by touch, the send has an order, kept by one clock.** No card flies. At the key the band's prompt
+- **Sent by key or by touch, the send has an order, kept by one clock.** No card flies. At the key the band's prompt While the Earth turns, a small ring on the ground above the earthquake comes into view and rides the turn, so the place is marked before the line drops from it; the ring is never drawn in the air where the wedge is cut away, where it would read as a mark at depth. The turn is short (0.30 to 0.44 s by angle) and the time saved is given to the descent (0.54 to 0.60 s). Blind reads of this against the build before it are in `evidence/2026-12-25/hypocentre/strips/round-6/tables.md`.
   fades out and the earthquake's name, magnitude and time fade in exactly where its card's will stand, over the words
   "going to its depth"; nothing in the band moves after that. The row's dot goes hollow and its place in the list keeps
   its outline. The Earth turns to the earthquake (0.38 to 0.54 s, longer the further it has to go) with no mark on it.
