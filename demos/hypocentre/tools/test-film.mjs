@@ -88,6 +88,7 @@ for (const run of RUNS) {
     { const [x, y, z, w] = end, up = [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)], st = await page.evaluate(() => ({ zoom: window.hypocentre.view.zoom.x, seen: window.hypocentre.marks.seen })); void dq;
       check('reset view: the whole Earth is back with north up, and the earthquake at depth is on the cut face and in sight', up[1] > 0.97 && st.zoom < 0.01 && st.seen, `north is ${(Math.acos(Math.min(1, up[1])) * 180 / Math.PI).toFixed(1)} degrees from upright; zoom ${st.zoom.toFixed(2)}; mark in sight ${st.seen}`); }
     const ch = await room.evaluate(r => window.change(r, 0, 100, 12), G.pic), moving = ch.filter(c => c > 2.5).length, big = Math.max(...ch), tot = ch.reduce((a, b) => a + b, 0);
+    check('reset view, on film: the picture is on its way in the first 100 ms after the press, with 4% of all the change or more', ch[0] / tot >= 0.04, `first 100 ms holds ${(ch[0] / tot * 100).toFixed(1)}% of the change`);
     check('reset view, on film: the move is spread over time; no single 100 ms step holds more than 45% of all the change', moving >= 4 && big / tot <= 0.45, `change per 100 ms: ${ch.join(' ')}`);
     await page.close(); }
 
@@ -98,6 +99,8 @@ for (const run of RUNS) {
       await page.keyboard.press('-'); await page.waitForTimeout(1200); await settle(page); }
     const f = await film(page, 1800, async () => { await page.keyboard.press('+'); await page.keyboard.press('+'); await page.keyboard.press('+'); }); const G = await geo(page);
     const ch = await room.evaluate(r => window.change(r, 0, 100, 10), G.pic), tot = ch.reduce((a, b) => a + b, 0), big = Math.max(...ch), moving = ch.filter(c => c > 2.5).length;
+    if (run.w >= 1000) { await page.waitForTimeout(700); const figs = await page.evaluate(() => [...document.querySelectorAll('.lab')].filter(e => !e.hidden && /km/.test(e.textContent) && +getComputedStyle(e).opacity > 0.5).map(e => Math.round(e.getBoundingClientRect().left))), cols = new Set(figs.map(x => Math.round(x / 6)));
+      check('zoomed in on a wide screen, the layer figures sit on their own boundaries: no two share a column in a stack at the edge of the picture', figs.length >= 2 && cols.size === figs.length, `left edges of the ${figs.length} figures in view: ${figs.join(' ')}`); }
     check('zoom, on film: the move is spread over time; at least four 100 ms steps show the picture changing and none holds more than 45% of it', moving >= 4 && big / tot <= 0.45, `change per 100 ms: ${ch.join(' ')}`);
     const D = await room.evaluate(([at, col]) => window.dot(at, col, 8), [f.watch.map(w => ({ t: w.t, at: w.at })), G.col]), lost = D.filter(d => d.t >= 0 && d.seen === false);
     check('zoom, on film: the earthquake\'s dot is on the screen in every frame', lost.length <= 1, `missing in ${lost.length} of ${D.length} frames${lost.length ? `, first at ${Math.round(lost[0].t)} ms` : ''}`);
