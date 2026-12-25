@@ -41,6 +41,7 @@ node demos/hypocentre/tools/test-signature.mjs      # 248 checks: 2 modes x 3 vi
 node demos/hypocentre/tools/test-dock.mjs           # 360 checks: the band, the marks, the figures, motion, loading, no WebGL 2, the phone sheet; 2 modes x 2 widths
 node demos/hypocentre/tools/test-waves.mjs          # 114 checks: the wave replay by key, button and tap; stills with reduced motion; S never inside the liquid core
 node demos/hypocentre/tools/test-rays.mjs           # 22 checks: the ray tracer against published travel times
+node demos/hypocentre/tools/test-interrupt.mjs      # 43 checks: a send interrupted by a second send, a put back or a reset ends whole
 node demos/hypocentre/tools/test-widths.mjs         # 142 checks: the band at fourteen screen sizes, the search, and the state messages from 320 to 1920 wide
 node demos/hypocentre/tools/lint-craft.mjs          # 22 static craft rules
 node demos/hypocentre/tools/test-film.mjs           # 56 checks read from film frames of the send, the reset and the zoom; 2 modes x 2 widths
