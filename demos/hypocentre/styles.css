@@ -429,9 +429,11 @@ div.wave-say[hidden] { display: none; }
 /* A send lands in reading order: the figure by the mark, the card through the band's words, the tick on the scale, then the band's line. */
 .dock.timed .dock-empty { opacity: var(--cover, 1); animation: none; } .dock.timed .dock-empty > * { opacity: var(--words, 1); }
 .dock.arriving.timed .dock-scale .ev { opacity: var(--tick, 0); transition: none; }
+.dock.arriving.timed .dock-scale line.tk { opacity: var(--tko, var(--tick, 0)); transform: translateX(var(--tkx, 0px)); }
 .dock-empty.going:not([hidden]) { position: relative; display: block; padding: 0; }
 .dock-empty.going i { font-style: normal; font-weight: 400; color: var(--fg-3); } .dock-empty.going .third { font: 400 11.5px/15.525px var(--sans, inherit); color: var(--fg-2); white-space: nowrap; }
 .row-mark { position: absolute; inset: 0 auto auto 0; pointer-events: none; box-shadow: 0 0 0 1.5px var(--focus) inset; }
+@media (min-width: 1020px) { #carry { box-shadow: 0 0 12px 2px color-mix(in srgb, var(--focus) 55%, transparent); } }
 #carry { position: fixed; inset: 0 auto auto 0; z-index: 40; pointer-events: none; border-radius: 2px; background: var(--focus); will-change: transform, opacity; }
 .gap.sending { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--focus) calc(var(--so, 1) * 100%), transparent) inset; }
 /* As the card leaves, the strip under its place lets it through: the card is drawn beneath the band and must not be cut by it. */
