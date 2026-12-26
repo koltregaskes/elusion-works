@@ -1,4 +1,75 @@
-# Hypocentre: how a move is judged
+# Hypocentre: review note
+
+For a reviewer who has not seen the page. The first half says what is built, how it last scored, what readers
+still fault, and what nobody has checked. The second half is the protocol the scores came from.
+
+## What is built
+
+A seismologist's desk. A dense, keyboard-first table of the past day's earthquakes sits beside a cutaway
+Earth drawn in WebGL. Choose a row and press Enter (or tap it twice): the row leaves the table, a card for
+it stands in a band under the Earth, and a mark goes down from the ground to the earthquake's true depth on
+the cut face, with the same depth marked on a scale in the band. Escape puts it back. The view can be turned,
+zoomed and reset, and the P and S waves of a chosen earthquake can be followed through the Earth.
+
+- Two ways of drawing, with the same functions: the table drawn inside the canvas (where the browser
+  supports HTML in canvas), and an ordinary overlay (`?hic=0`).
+- Static files, no framework, no third-party requests. The feed is a recorded day of public data
+  (see LEDGER.md for sources and licences).
+- Nine suites guard it (`tools/lint-craft.mjs` and eight `tools/test-*.mjs`), most reading pixels from
+  film of the page. All nine pass on the commit this note ships with.
+- Real-time clips at 1440 and 390 wide are in `evidence/2026-12-26/hypocentre/clips/`, with a note on how
+  smooth the recording machine was.
+
+## Last scores
+
+Every score below is from blind readers of the same model family as the maker. They are blind, not
+independent: no other model family and no person has scored the page yet. Scores are out of 10, two
+readers per size, from film strips (stills in sequence), so Weight is a judgement of timing from stills
+and has never been scored from motion.
+
+| Row | Send 1440 | Send 390 | Put back 1440 | Put back 390 | Reset 1440 | Reset 390 | Zoom 1440 | Zoom 390 |
+|---|---|---|---|---|---|---|---|---|
+| Reads | 7, 7 | 7, 7 | 6, 6 | 6, 6 | 7, 7 | 7, 8 | 7, 7 | 7, 7 |
+| Order | 6, 7 | 8, 8 | 7, 7 | 7, 6 | 6, 7 | 7, 7 | 7, 7 | 6, 6 |
+| Continuity | 7, 7 | 6, 5 | 6, 6 | 5, 5 | 6, 6 | 7, 7 | 5, 6 | 5, 5 |
+| Cleanliness | 8, 6 | 6, 6 | 7, 6 | 5, 5 | 6, 6 | 6, 6 | 6, 6 | 6, 6 |
+| Weight (stills) | 6, 6 | 6, 6 | 6, 6 | 6, 6 | 6, 7 | 6, 7 | 5, 7 | 6, 6 |
+| Truth | 7, 8 | 8, 8 | 6, 6 | 6, 6 | 7, 7 | 6, 6 | 7, 7 | 6, 7 |
+
+Send and put back: round 21 (`evidence/2026-12-26/hypocentre/strips/round-21/tables.md`). Reset: round 9;
+zoom: round 8 (`evidence/2026-12-25/hypocentre/strips/`). The page has changed a little since each
+reading: the card dims slightly sooner on put back, the scale's tick at 390 leaves 0 km with the line, a
+reset is shorter (0.72 s, was 0.9 s) and its depth figure keeps one side of its mark. None of those four
+changes has been read.
+
+Nothing has scored above 8 on any row, and no move has a row of 8s. Over twenty-one rounds the scores
+moved from 4 to 6 into 6 to 8 and then stopped. Three larger changes of idea (a flying card, among others)
+raised Reads to 7 and 8 and dropped Cleanliness to 3 and 4, and were not built.
+
+## What readers still name
+
+- Put back: what travels is a small gold bar, not the card; the card fades where it stands (4 of 4).
+- Put back at 390: for one frame near 0.32 s the fading card words and the arriving band words overlap.
+- Put back: the bar waits from about 0.14 to 0.21 s and then covers most of the way quickly.
+- Put back: a faint ring or line stays on the Earth at rest.
+- Send: the figures land in three places within a quarter of a second after a slow end to the descent.
+- Send: the card says "going to its depth" before anything moves.
+- Send: "522 km" on the Earth sits at the ground end of the line, not at the earthquake.
+- Send: "410 km 522 km 660 km" is crowded on the scale; at 390 the scale's tick is a hairline.
+- At 390 the Earth's picture sharpens in one frame shortly after a move ends.
+- Asked what a studio known for interface motion would do differently in kind, 7 of 8 readers said the card
+  and the row should be one object that travels and reshapes.
+
+## Not verified
+
+- Feel and smoothness on a real graphics card. Everything was filmed on a software renderer; the 1440 clip
+  runs at 12 to 30 frames a second on that machine.
+- Microsoft Edge on Windows, and any Android phone. Only Chromium on Linux was used.
+- A screen reader. Roles, names and focus order are tested by script only.
+- Any review by a person, or by a model of another family.
+- The numbers in the measured floor (load weight, timing under throttling) on real hardware.
+
+## Protocol: how a move is judged
 
 This page is judged in motion, from film, not from stills and not from what the page reports about itself.
 This file fixes the questions before anyone looks, so that two readers can be compared and so that a new

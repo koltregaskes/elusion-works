@@ -405,7 +405,7 @@ const earthIn = { map: false, t0: 0, x: 0, bg: null };
 // The camera has three named views and one way of moving. Loaded: the whole Earth, north up, as the page opens. Event: turned so the
 // earthquake at depth lies on the cut face, where a send leaves it. Close: the Event view zoomed in on the earthquake.
 // Every move between them eases in and out on the same curve and takes a fixed time, whatever the distance.
-const CAM = { turn: 0.6, reset: 0.9, zoom: 0.5 }, ease = (u, p = 2.2) => 1 - Math.pow(1 - Math.pow(u, p), 3); // one family of curves for every move the page makes. A turn of the whole Earth starts gently (2.2); a zoom from a key answers at once and takes its time to settle (1.15)
+const CAM = { turn: 0.6, reset: 0.72, zoom: 0.5 }, ease = (u, p = 2.2) => 1 - Math.pow(1 - Math.pow(u, p), 3); // one family of curves for every move the page makes. A turn of the whole Earth starts gently (2.2); a zoom from a key answers at once and takes its time to settle (1.15)
 let camU = 1; // how far the slowest camera move in hand has got, 0 to 1
 let zoomMove = null, calloutO = 1, resetKeep = false, resetMove = false, fillUntil = 0;
 function zoomTo(z, dur = CAM.zoom, p = 0 /* a key: quickest in its first frame, then an even run down to rest */) { z = Math.min(4.5, Math.max(0, z)); view.zoom.target = z; if (reducedMotion.matches) { zoomMove = null; view.zoom.set(z); } else zoomMove = { from: view.zoom.x, to: z, t: -1, dur, p }; invalidate(); }
@@ -574,10 +574,12 @@ function drawMarks(i, settled) {
   // The figure never sits on its own dot, and while the camera is moving it keeps the side it had as long as that side still fits: it does not hop about on the way.
   const clear = r => !(a.x > r.x - R - 3 && a.x < r.x + r.w + R + 3 && a.y > r.y - R - 3 && a.y < r.y + r.h + R + 3), fits = r => inside(r) && clear(r);
   const sx = ux >= 0 ? -1 : 1, C = (line ? [put(b, ux, uy, 9), put(b, 0, -1, 8), put(b, 0, 1, 8)] : [null, null, null]).concat([put(a, sx, 0, R + 6), put(a, 0, uy > 0 ? -1 : 1, R + 5), put(a, -sx, 0, R + 6)]);
-  const ids = ['b', 'bu', 'bd', sx < 0 ? 'aL' : 'aR', 'av', sx < 0 ? 'aR' : 'aL'], camMoving = !!view.qTarget || !!zoomMove || !view.zoom.settled, held = marks.pick && (camMoving || (marks.pickI === j && marks.labO > 0)) ? ids.indexOf(marks.pick) : -1; let pick = held >= 0 && C[held] && fits(C[held]) ? held : C.findIndex(c => c && fits(c)); if (pick < 0) pick = C.findIndex(c => c && inside(c));
+  const ids = ['b', 'bu', 'bd', sx < 0 ? 'aL' : 'aR', 'av', sx < 0 ? 'aR' : 'aL'], camMoving = !!view.qTarget || !!zoomMove || !view.zoom.settled, held0 = marks.pick && (camMoving || (marks.pickI === j && marks.labO > 0)) ? ids.indexOf(marks.pick) : -1; let held = held0, beside = false; /* a reset carries the mark across the face and the head of its line out of the picture: the figure goes to stand beside the mark once, out of sight, at the start, and rides there to rest; it does not hop over half way */
+  if (resetMove && !reducedMotion.matches && held >= 0 && held < 3) { marks.swapO = Math.max(0, (marks.swapO ?? 1) - dtm / 190) /* over three frames or more on a slow machine: it goes, it does not blink out */; invalidate(); if (marks.swapO <= 0) { held = -1; beside = true; marks.labO = 0; marks.swapO = 1; } } else { if (resetMove && held < 0) beside = true; marks.swapO = 1; }
+  let pick = held >= 0 && C[held] && fits(C[held]) ? held : beside && C.findIndex((c, k) => k >= 3 && c && fits(c)) >= 0 ? C.findIndex((c, k) => k >= 3 && c && fits(c)) : C.findIndex(c => c && fits(c)); if (pick < 0) pick = C.findIndex(c => c && inside(c));
   if (!camMoving && marks.pick && pick >= 0 && ids[pick] !== marks.pick && marks.pickI === j && !reducedMotion.matches) marks.labO = 0; /* at rest it may take a better side: it fades in there, it does not jump */ marks.pick = pick >= 0 ? ids[pick] : ''; marks.pickI = j; const r = pick >= 0 ? C[pick] : null;
   if (!r) { marks.lab.hidden = true; return; }
-  marks.lab.style.opacity = (marks.o * away * marks.labO).toFixed(3);
+  marks.lab.style.opacity = (marks.o * away * marks.labO * (marks.swapO ?? 1)).toFixed(3);
   marks.rect = r; marks.lab.style.transform = `translate(${r.x}px, ${r.y}px)`;
 }
 function syncDock(i) {

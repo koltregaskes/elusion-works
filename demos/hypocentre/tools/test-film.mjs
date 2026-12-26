@@ -124,6 +124,7 @@ for (const run of RUNS) {
     const ch = await room.evaluate(r => window.change(r, 0, 100, 12), G.pic), moving = ch.filter(c => c > 2.5).length, big = Math.max(...ch), tot = ch.reduce((a, b) => a + b, 0);
     const first = (await room.evaluate(r => window.change(r, 0, 150, 1), G.pic))[0]; /* by the page's own clock the view is moving at the first frame after the press (31 ms in six of six runs); on a renderer that takes 65 ms to draw a frame the picture shows it at 95 to 100 ms, so a 100 ms window sat on that edge and failed one run in four */
     check('reset view, on film: the picture is on its way at once; the first 150 ms after the press hold 4% of all the change or more', first / tot >= 0.04, `first 150 ms hold ${(first / tot * 100).toFixed(1)}% of the change`);
+    { const late = ch[8] + ch[9]; /* the two steps after 0.8 s. Later still the Earth is drawn again at full sharpness, which is the renderer catching up and not the move */ check('reset view, on film: the turn is over by 0.8 s; the 200 ms after that hold 3% of the move or less', late / tot <= 0.03, `${(late / tot * 100).toFixed(1)}% of the change comes between 0.8 and 1.0 s`); }
     check('reset view, on film: the move is spread over time; no single 100 ms step holds more than 45% of all the change', moving >= 4 && big / tot <= 0.45, `change per 100 ms: ${ch.join(' ')}`);
     await page.close(); });
 
