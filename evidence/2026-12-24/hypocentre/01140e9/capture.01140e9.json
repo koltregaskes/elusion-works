@@ -1,0 +1,43 @@
+{
+  "generated": "2026-12-24T21:34:40.580Z",
+  "chromium": "159.0.8154.112",
+  "renderer": "software (no GPU in this container)",
+  "views": [
+    {
+      "tag": "1440-canvas",
+      "requestedMode": "canvas",
+      "actualMode": "canvas",
+      "viewport": "1440x900@1",
+      "errors": [],
+      "journeyMs": 47678,
+      "videoBytes": 5313275
+    },
+    {
+      "tag": "1440-overlay",
+      "requestedMode": "overlay",
+      "actualMode": "overlay",
+      "viewport": "1440x900@1",
+      "errors": [],
+      "journeyMs": 42645,
+      "videoBytes": 4449676
+    },
+    {
+      "tag": "390-canvas",
+      "requestedMode": "canvas",
+      "actualMode": "canvas",
+      "viewport": "390x844@2",
+      "errors": [],
+      "journeyMs": 42342,
+      "videoBytes": 1389266
+    },
+    {
+      "tag": "390-overlay",
+      "requestedMode": "overlay",
+      "actualMode": "overlay",
+      "viewport": "390x844@2",
+      "errors": [],
+      "journeyMs": 42258,
+      "videoBytes": 1541660
+    }
+  ]
+}

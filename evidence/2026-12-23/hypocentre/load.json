@@ -1,0 +1,266 @@
+{
+ "at": "2026-12-23T22:05:30.180Z",
+ "renderer": "software (SwiftShader)",
+ "profiles": {
+  "phone, slow 4G, 4x CPU": {
+   "lcp": 1952,
+   "cls": 0.0016,
+   "fcp": 940,
+   "ready": 9768,
+   "consoleErrors": 0,
+   "offsiteRequests": 0,
+   "kb": {
+    "code": {
+     "gzip": 43,
+     "brotli": 37.2
+    },
+    "fonts": {
+     "gzip": 72.9,
+     "brotli": 72.9
+    },
+    "map": {
+     "gzip": 349.9,
+     "brotli": 335.8
+    },
+    "feed": {
+     "gzip": 20.9,
+     "brotli": 15.5
+    }
+   },
+   "firstLoadWithoutFeedKb": {
+    "gzip": 465.8,
+    "brotli": 445.9
+   },
+   "files": [
+    {
+     "path": "/demos/hypocentre/index.html",
+     "kind": "code",
+     "bytes": 7490,
+     "gzip": 1555,
+     "br": 1179
+    },
+    {
+     "path": "/demos/hypocentre/fonts/geist-latin.woff2",
+     "kind": "fonts",
+     "bytes": 29400,
+     "gzip": 29400,
+     "br": 29400
+    },
+    {
+     "path": "/demos/hypocentre/fonts/geist-mono-latin.woff2",
+     "kind": "fonts",
+     "bytes": 23128,
+     "gzip": 23128,
+     "br": 23128
+    },
+    {
+     "path": "/demos/hypocentre/styles.css",
+     "kind": "code",
+     "bytes": 21695,
+     "gzip": 5672,
+     "br": 4884
+    },
+    {
+     "path": "/demos/hypocentre/src/app.js",
+     "kind": "code",
+     "bytes": 50459,
+     "gzip": 17466,
+     "br": 15257
+    },
+    {
+     "path": "/demos/hypocentre/fonts/instrument-serif-italic-latin.woff2",
+     "kind": "fonts",
+     "bytes": 22128,
+     "gzip": 22128,
+     "br": 22128
+    },
+    {
+     "path": "/demos/hypocentre/src/palette.js",
+     "kind": "code",
+     "bytes": 6630,
+     "gzip": 2566,
+     "br": 2172
+    },
+    {
+     "path": "/demos/hypocentre/src/scene.js",
+     "kind": "code",
+     "bytes": 41239,
+     "gzip": 13368,
+     "br": 11706
+    },
+    {
+     "path": "/demos/hypocentre/src/math.js",
+     "kind": "code",
+     "bytes": 7019,
+     "gzip": 2415,
+     "br": 2060
+    },
+    {
+     "path": "/demos/hypocentre/src/solid.js",
+     "kind": "code",
+     "bytes": 2150,
+     "gzip": 941,
+     "br": 845
+    },
+    {
+     "path": "/demos/hypocentre/data/recorded/all_day.geojson",
+     "kind": "feed",
+     "bytes": 171497,
+     "gzip": 21400,
+     "br": 15895
+    },
+    {
+     "path": "/demos/hypocentre/data/lines.bin",
+     "kind": "map",
+     "bytes": 154408,
+     "gzip": 134424,
+     "br": 119998
+    },
+    {
+     "path": "/demos/hypocentre/data/earth.webp",
+     "kind": "map",
+     "bytes": 193276,
+     "gzip": 193276,
+     "br": 193276
+    },
+    {
+     "path": "/demos/hypocentre/data/ocean.webp",
+     "kind": "map",
+     "bytes": 30604,
+     "gzip": 30604,
+     "br": 30604
+    }
+   ]
+  },
+  "desktop, unthrottled": {
+   "lcp": 248,
+   "cls": 0.0061,
+   "fcp": 64,
+   "ready": 4978,
+   "consoleErrors": 0,
+   "offsiteRequests": 0,
+   "kb": {
+    "code": {
+     "gzip": 43,
+     "brotli": 37.2
+    },
+    "fonts": {
+     "gzip": 72.9,
+     "brotli": 72.9
+    },
+    "map": {
+     "gzip": 349.9,
+     "brotli": 335.8
+    },
+    "feed": {
+     "gzip": 20.9,
+     "brotli": 15.5
+    }
+   },
+   "firstLoadWithoutFeedKb": {
+    "gzip": 465.8,
+    "brotli": 445.9
+   },
+   "files": [
+    {
+     "path": "/demos/hypocentre/index.html",
+     "kind": "code",
+     "bytes": 7490,
+     "gzip": 1555,
+     "br": 1179
+    },
+    {
+     "path": "/demos/hypocentre/fonts/geist-latin.woff2",
+     "kind": "fonts",
+     "bytes": 29400,
+     "gzip": 29400,
+     "br": 29400
+    },
+    {
+     "path": "/demos/hypocentre/fonts/geist-mono-latin.woff2",
+     "kind": "fonts",
+     "bytes": 23128,
+     "gzip": 23128,
+     "br": 23128
+    },
+    {
+     "path": "/demos/hypocentre/styles.css",
+     "kind": "code",
+     "bytes": 21695,
+     "gzip": 5672,
+     "br": 4884
+    },
+    {
+     "path": "/demos/hypocentre/src/app.js",
+     "kind": "code",
+     "bytes": 50459,
+     "gzip": 17466,
+     "br": 15257
+    },
+    {
+     "path": "/demos/hypocentre/src/palette.js",
+     "kind": "code",
+     "bytes": 6630,
+     "gzip": 2566,
+     "br": 2172
+    },
+    {
+     "path": "/demos/hypocentre/src/scene.js",
+     "kind": "code",
+     "bytes": 41239,
+     "gzip": 13368,
+     "br": 11706
+    },
+    {
+     "path": "/demos/hypocentre/src/math.js",
+     "kind": "code",
+     "bytes": 7019,
+     "gzip": 2415,
+     "br": 2060
+    },
+    {
+     "path": "/demos/hypocentre/src/solid.js",
+     "kind": "code",
+     "bytes": 2150,
+     "gzip": 941,
+     "br": 845
+    },
+    {
+     "path": "/demos/hypocentre/fonts/instrument-serif-italic-latin.woff2",
+     "kind": "fonts",
+     "bytes": 22128,
+     "gzip": 22128,
+     "br": 22128
+    },
+    {
+     "path": "/demos/hypocentre/data/recorded/all_day.geojson",
+     "kind": "feed",
+     "bytes": 171497,
+     "gzip": 21400,
+     "br": 15895
+    },
+    {
+     "path": "/demos/hypocentre/data/lines.bin",
+     "kind": "map",
+     "bytes": 154408,
+     "gzip": 134424,
+     "br": 119998
+    },
+    {
+     "path": "/demos/hypocentre/data/earth.webp",
+     "kind": "map",
+     "bytes": 193276,
+     "gzip": 193276,
+     "br": 193276
+    },
+    {
+     "path": "/demos/hypocentre/data/ocean.webp",
+     "kind": "map",
+     "bytes": 30604,
+     "gzip": 30604,
+     "br": 30604
+    }
+   ]
+  }
+ }
+}

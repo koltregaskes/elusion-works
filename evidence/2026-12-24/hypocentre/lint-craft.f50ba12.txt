@@ -1,0 +1,2 @@
+22 rules over styles.css, index.html and 7 scripts
+all rules hold

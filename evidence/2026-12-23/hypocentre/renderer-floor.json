@@ -1,0 +1,38 @@
+{
+ "generated": "2026-12-23T20:46:39.462Z",
+ "method": "A blank page with one full-window WebGL canvas, cleared on each key press; Event Timing duration per press; 0 entries means every press was under the 16 ms reporting threshold",
+ "runs": [
+  {
+   "viewport": "1440x900@1",
+   "cpuThrottle": 4,
+   "presses": 12,
+   "reported": 24,
+   "medianMs": 32,
+   "worstMs": 56
+  },
+  {
+   "viewport": "390x844@2",
+   "cpuThrottle": 4,
+   "presses": 12,
+   "reported": 24,
+   "medianMs": 24,
+   "worstMs": 48
+  },
+  {
+   "viewport": "1440x900@1",
+   "cpuThrottle": 1,
+   "presses": 12,
+   "reported": 16,
+   "medianMs": 24,
+   "worstMs": 32
+  },
+  {
+   "viewport": "390x844@2",
+   "cpuThrottle": 1,
+   "presses": 12,
+   "reported": 15,
+   "medianMs": 16,
+   "worstMs": 24
+  }
+ ]
+}

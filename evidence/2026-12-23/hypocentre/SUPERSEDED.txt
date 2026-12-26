@@ -1,0 +1,2 @@
+These files were shot across several commits on 23 December 2026 and are kept as history.
+The current evidence is in evidence/2026-12-24/hypocentre/<commit>/, where every file name carries its commit.

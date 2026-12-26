@@ -1,0 +1,476 @@
+/* Hypocentre. Tokens are OKLCH; the depth ramp variables are written by app.js from the same table the shaders use. */
+@font-face { font-family: "Geist"; src: url("fonts/geist-latin.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("fonts/geist-mono-latin.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("fonts/instrument-serif-italic-latin.woff2") format("woff2"); font-style: italic; font-weight: 400; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  --bg: oklch(0.13 0.015 265);
+  --panel: oklch(0.17 0.018 265 / 0.95);
+  --panel-solid: oklch(0.17 0.018 265);
+  --raise: oklch(0.22 0.022 265);
+  --line: oklch(0.32 0.025 265 / 0.7);
+  --line-soft: oklch(0.30 0.02 265 / 0.38);
+  --fg: oklch(0.95 0.012 85);
+  --fg-2: oklch(0.78 0.02 85);
+  --fg-3: oklch(0.70 0.022 265);
+  --accent: oklch(0.82 0.15 75);
+  --focus: oklch(0.86 0.16 85);
+  --row: 30px;
+  --cols: 66px 40px 80px minmax(0, 1fr);
+  --r-panel: 14px;
+  --r-inner: 8px;
+  --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --serif: "Instrument Serif", ui-serif, Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { block-size: 100%; margin: 0; background: var(--bg); color: var(--fg); overflow: hidden; }
+body { font: 400 13px/1.35 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+::selection { background: oklch(0.82 0.15 75 / 0.35); color: var(--fg); }
+abbr { text-decoration: none; }
+
+#stage { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; display: block; touch-action: none; outline: none; }
+.frame { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(480px, 42%) 1fr; padding: 16px; gap: 16px; pointer-events: none; visibility: hidden; }
+.slot-desk { min-inline-size: 0; }
+
+.desk { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--panel-solid); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: clip;
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.05) inset; }
+/* Outside the canvas (no HTML-in-Canvas) the desk is an ordinary fixed panel over the scene. */
+body > .desk { position: fixed; z-index: 2; box-shadow: 0 1px 0 oklch(1 0 0 / 0.05) inset, 0 1px 2px oklch(0 0 0 / 0.5), 0 18px 48px -12px oklch(0 0 0 / 0.7); }
+
+.desk-head { display: flex; align-items: baseline; gap: 14px; padding: 13px 16px 11px; border-block-end: 1px solid var(--line-soft); }
+.mark { margin: 0; font: italic 400 25px/1 var(--serif); letter-spacing: 0.005em; text-wrap: balance; }
+.feed { margin: 0; color: var(--fg-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.feed b { font-weight: 500; color: var(--fg-2); }
+.tag { display: inline-block; margin-inline-start: 6px; padding: 1px 6px 2px; border: 1px solid oklch(0.82 0.15 75 / 0.45); border-radius: 5px; color: var(--accent); font: 500 10.5px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.skeleton { display: inline-block; block-size: 0.85em; border-radius: 4px; background: var(--raise); }
+
+.grid { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; position: relative; }
+.cols, .row { display: grid; grid-template-columns: var(--cols); column-gap: 12px; align-items: center; padding-inline: 16px; }
+.cols { block-size: 28px; color: var(--fg-3); font: 500 10.5px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; border-block-end: 1px solid var(--line-soft); }
+.c-mag, .c-depth { text-align: end; }
+.scroller { overflow-anchor: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: oklch(0.4 0.02 265) transparent; outline: none; }
+.rows { position: relative; }
+
+.row { position: absolute; inset-inline: 0; block-size: var(--row); cursor: default; outline: none; font-variant-numeric: tabular-nums; color: var(--fg-2);
+  border-block-end: 1px solid oklch(0.30 0.02 265 / 0.22); content-visibility: auto; contain-intrinsic-size: auto var(--row); }
+.row > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.row .c-time { font: 400 12px/1 var(--mono); color: var(--fg-3); }
+.row .c-mag { font: 500 12.5px/1 var(--mono); color: var(--fg); }
+.row .c-mag.big { color: var(--accent); font-weight: 600; }
+.row .c-depth { font: 400 12px/1 var(--mono); display: flex; align-items: center; justify-content: flex-end; gap: 7px; overflow: visible; }
+.row .c-depth i { inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--d); box-shadow: 0 0 0 1px oklch(0 0 0 / 0.5); flex: none; }
+.row .c-depth .fixed { color: var(--fg-3); }
+.row .c-place { color: var(--fg); }
+.row .c-net { font: 400 11px/1 var(--mono); color: var(--fg-3); text-transform: uppercase; }
+.row:hover { background: oklch(0.24 0.02 265 / 0.6); }
+.row[aria-selected="true"] { background: oklch(0.27 0.03 265 / 0.9); }
+.row:focus-visible { box-shadow: 0 0 0 1.5px var(--focus) inset; background: oklch(0.27 0.03 265 / 0.9); }
+.gap { position: absolute; inset-inline: 0; block-size: var(--row); display: flex; align-items: center; gap: 8px; padding-inline: 16px; color: var(--fg-3); font: 400 11px/1 var(--mono);
+  background: repeating-linear-gradient(-45deg, transparent 0 6px, oklch(0.30 0.02 265 / 0.22) 6px 7px); pointer-events: none; }
+.gap i { inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--d); }
+
+/* A row that has been sent to depth: the same element, restyled as a two-line card. Its box includes room for the leader and the shadow. */
+.row.is-out { inline-size: max-content; max-inline-size: 292px; inset-inline: 0 auto; block-size: auto; grid-template-columns: auto auto 1fr; grid-template-areas: "place place place" "mag time depth"; column-gap: 12px; row-gap: 5px;
+  padding: 13px 16px 16px 34px; border: 0; background: none; content-visibility: visible; isolation: isolate; }
+.row.is-out::before { content: ""; position: absolute; inset: 4px 6px 7px 24px; z-index: -1; border-radius: 9px; background: oklch(0.15 0.02 265 / 0.94); border: 1px solid color-mix(in oklch, var(--d) 62%, oklch(0.3 0.02 265));
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.07) inset, 0 1px 2px oklch(0 0 0 / 0.6), 0 5px 9px -2px oklch(0 0 0 / 0.55); }
+.row.is-out::after { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: calc(50% - 2px); inline-size: 24px; block-size: 1px; background: var(--d); }
+.row.is-out .c-place { grid-area: place; font-weight: 500; max-inline-size: 240px; }
+.row.is-out .c-mag { grid-area: mag; color: var(--fg); } .row.is-out .c-mag::before { content: "M\00a0"; color: var(--fg-3); font-weight: 400; }
+.row.is-out .c-depth { grid-area: depth; flex-direction: row-reverse; color: var(--fg); }
+.row.is-out .c-time { grid-area: time; } .row.is-out .c-time::after { content: "\00a0UTC"; }
+.row.is-out .cols .c-net, .row .c-net, .row.is-out .c-net { display: none; }
+.row.is-out.flip { padding: 13px 34px 16px 16px; }
+.row.is-out.flip::before { inset: 4px 24px 7px 6px; }
+.row.is-out.flip::after { inset-inline: auto 0; }
+.row.is-out.above { padding: 13px 22px calc(9px + var(--pl, 27px)) 22px; } .row.is-out.above::before { inset: 4px 6px var(--pl, 27px) 6px; }
+.row.is-out.above::after { inset-inline-start: var(--px, 50%); inset-block: auto 0; inline-size: 1px; block-size: var(--pl, 27px); }
+.row.is-out.below { padding: calc(9px + var(--pl, 27px)) 22px 16px 22px; } .row.is-out.below::before { inset: var(--pl, 27px) 6px 7px 6px; }
+.row.is-out.below::after { inset-inline-start: var(--px, 50%); inset-block: 0 auto; inline-size: 1px; block-size: var(--pl, 27px); }
+.row.is-out:focus-visible { box-shadow: none; background: none; }
+.row.is-out:focus-visible::before { outline: 1.5px solid var(--focus); outline-offset: 1.5px; }
+
+/* Labels that live on the section face. Real text, placed in the scene. */
+.lab { position: absolute; inset: 0 auto auto 0; inline-size: max-content; padding: 2px 5px; font: 500 10.5px/1.25 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: oklch(0.90 0.05 70 / 0.82); white-space: nowrap; pointer-events: none; }
+.lab small { display: block; font-size: 9.5px; font-weight: 400; letter-spacing: 0.03em; opacity: 0.78; text-transform: none; }
+.lab.on-light { color: oklch(0.24 0.07 55 / 0.96); } .lab.on-light small { opacity: 1; }
+.lab.stack { white-space: pre; padding-inline-start: 7px; }
+.lab.tick { font-weight: 400; font-size: 10px; text-transform: none; letter-spacing: 0; color: oklch(0.93 0.04 70 / 0.72); }
+body > .lab { position: fixed; z-index: 1; }
+
+.desk-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 16px 10px; border-block-start: 1px solid var(--line-soft); color: var(--fg-3); font-size: 11.5px; }
+.ramp { display: grid; grid-template-columns: 1fr 1fr 2.3fr 4fr; inline-size: 210px; font: 400 10px/1 var(--mono); row-gap: 5px; }
+.ramp i { grid-column: 1 / -1; block-size: 5px; border-radius: 3px; background: var(--ramp); }
+.ramp span:last-child { text-align: end; }
+.hint { margin: 0; white-space: nowrap; }
+kbd { display: inline-block; min-inline-size: 18px; margin-inline: 6px 3px; padding: 2px 4px 3px; border: 1px solid var(--line); border-block-end-width: 2px; border-radius: 5px; background: var(--raise); color: var(--fg-2); font: 500 10px/1 var(--mono); text-align: center; }
+kbd + kbd { margin-inline-start: 0; }
+
+@media (max-width: 1019px) {
+  :root { --row: 44px; }
+  .frame { grid-template-columns: 1fr; grid-template-rows: 40% 1fr; padding: 8px; gap: 8px; }
+  .slot-globe { grid-row: 1; } .slot-desk { grid-row: 2; }
+  :root { --cols: 62px 38px 74px minmax(0, 1fr); }
+  .cols, .row { padding-inline: 12px; column-gap: 10px; }
+  .c-net, .hint { display: none; }
+  .desk-head { padding: 10px 12px 9px; }
+  .row.is-out { max-inline-size: 214px; padding: 11px 12px 14px 26px; row-gap: 4px; column-gap: 9px; font-size: 12px; }
+  .row.is-out::before { inset: 4px 4px 7px 18px; } .row.is-out::after { inline-size: 18px; }
+  .row.is-out .c-place { max-inline-size: 176px; } .row.is-out .c-time::after { content: none; }
+  .row.is-out.flip { padding: 11px 26px 14px 12px; } .row.is-out.flip::before { inset: 4px 18px 7px 4px; }
+  .mark { font-size: 22px; }
+}
+
+/* Data credits: a quiet last line of the desk, always on screen. */
+.desk-foot { flex-wrap: wrap; row-gap: 7px; }
+.credit { flex: 1 0 100%; margin: 0; color: var(--fg-3); font: 400 10.5px/1.35 var(--sans); }
+
+/* The depth scale note: always states which scale is on screen, and switches it. */
+.scale-note { position: fixed; z-index: 3; inset-block-end: 14px; inset-inline-end: 18px; display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--fg-2); font: 400 12px/1 var(--sans); cursor: pointer; transition: background-color 120ms ease-out, transform 120ms ease-out; }
+.scale-note b { font-weight: 500; color: var(--fg); }
+.scale-note[aria-pressed="true"] b { color: var(--accent); }
+.scale-note:hover { background: var(--panel-solid); } .scale-note:active { transform: scale(0.97); }
+.scale-note:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* While the globe is being dragged nothing inside the canvas may be selected. */
+#stage.dragging, #stage.dragging * { user-select: none; }
+/* Phone: a small chip in the corner, clear of the globe, with a 44 px touch target around it. */
+@media (max-width: 1019px) { .scale-note { inset-block: 4px auto; inset-inline: auto 4px; min-block-size: 28px; font-size: 10.5px; padding: 0 8px; border-radius: 8px; } .scale-note::before { content: ""; position: absolute; inset: -8px -6px; } .scale-note span, .scale-note kbd { display: none; } }
+
+/* Canvas mode: the row highlight is carried by two small layers, so the table itself never repaints for it. */
+[data-mode="canvas"] #desk .row:not(.is-out):hover, [data-mode="canvas"] #desk .row:not(.is-out)[aria-selected="true"], [data-mode="canvas"] #desk .row:not(.is-out):focus-visible { background: none; box-shadow: none; }
+.bar { position: absolute; inset: 0 auto auto 0; inline-size: 400px; block-size: var(--row); pointer-events: none; }
+.bar-hover { background: oklch(0.80 0.04 265 / 0.07); }
+.bar-cursor { background: oklch(0.80 0.05 265 / 0.12); }
+.bar-cursor.is-focused { box-shadow: 0 0 0 1.5px var(--focus) inset; }
+[data-mode="canvas"] .scroller { scrollbar-width: none; }
+.thumb { position: absolute; inset: 0 auto auto 0; inline-size: 4px; block-size: 40px; border-radius: 2px; background: oklch(0.55 0.02 265 / 0.55); pointer-events: none; }
+/* Canvas mode: a row that is not drawable (beyond the margin around the list viewport) must not paint into the table's
+   own texture. It stays in the document, focusable and findable. */
+[data-mode="canvas"] #rows .row:not([drawable]) { opacity: 0; }
+
+/* Command palette. It appears at once: it is opened from the keyboard, and keyboard actions are not animated. */
+.pal-open { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 2px; min-block-size: 28px; padding: 0 4px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--fg-2); font: 400 12px/1 var(--sans); cursor: pointer; position: relative; }
+.pal-open::before { content: ""; position: absolute; inset: -9px -4px; } /* 44 px target */
+.pal-open:active { transform: scale(0.97); } .pal-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { .pal-open:hover { color: var(--fg); border-color: var(--fg-3); } }
+.pal-back { position: fixed; inset: 0; z-index: 20; display: grid; justify-items: center; align-content: start; padding: min(14vh, 120px) 12px 12px; background: oklch(0.10 0.02 265 / 0.6); }
+.pal-back[hidden] { display: none; }
+.pal { inline-size: min(560px, 100%); max-block-size: min(70vh, 520px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-solid); box-shadow: 0 1px 2px oklch(0 0 0 / 0.5), 0 24px 60px -12px oklch(0 0 0 / 0.7); overflow: hidden; }
+.pal-input { inline-size: 100%; min-block-size: 52px; padding: 0 18px; border: 0; border-block-end: 1px solid var(--line-soft); background: none; color: var(--fg); font: 400 16px/1.2 var(--sans); outline: none; caret-color: var(--accent); }
+.pal-input::placeholder { color: var(--fg-3); opacity: 1; }
+.pal-input:focus-visible { box-shadow: inset 0 -2px 0 var(--focus); }
+.pal-list { margin: 0; padding: 6px; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; position: relative; }
+.pal-group { padding: 8px 12px 4px; color: var(--fg-3); font: 500 10.5px/1.2 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.pal-item { display: flex; align-items: center; gap: 10px; min-block-size: 38px; padding: 0 12px; border-radius: 8px; color: var(--fg-2); font-size: 14px; cursor: pointer; }
+.pal-item[aria-selected="true"] { background: var(--raise); color: var(--fg); box-shadow: inset 2px 0 0 var(--accent); }
+.pal-title { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal-title mark { background: none; color: var(--accent); }
+.pal-hint { color: var(--fg-3); font: 400 12px/1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pal-none { margin: 0; padding: 0 18px; color: var(--fg-2); font-size: 13.5px; line-height: 1.45; text-wrap: balance; } .pal-none:not(:empty) { padding-block: 14px 18px; }
+@media (pointer: coarse) { .pal-item { min-block-size: 44px; } }
+@media (max-width: 1019px) { .pal-open { padding-inline: 9px; } .pal-open kbd { display: none; } .pal-back { padding-block-start: 10px; } }
+
+/* States of the list. The skeleton holds the table's shape from the first paint; it does not pulse. */
+.scroller[hidden], .skeleton-rows[hidden], .state[hidden] { display: none; }
+.skeleton-rows { overflow: hidden; min-block-size: 0; }
+.sk-row { display: grid; grid-template-columns: var(--cols); align-items: center; column-gap: 12px; block-size: var(--row); padding-inline: 16px; }
+.sk-row i { display: block; block-size: 9px; border-radius: 4px; background: var(--raise); }
+.sk-row i:nth-child(2), .sk-row i:nth-child(3) { justify-self: end; }
+.state { display: grid; align-content: center; justify-items: start; gap: 8px; padding: 24px 28px 40px; min-block-size: 0; }
+.state h2 { margin: 0; font: 400 italic 26px/1.15 var(--serif); letter-spacing: -0.01em; color: var(--fg); text-wrap: balance; }
+.state p { margin: 0; max-inline-size: 34ch; color: var(--fg-2); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
+.state small { color: var(--fg-3); font: 400 12px/1.4 var(--mono); } .state small:empty { display: none; }
+.btn { margin-block-start: 10px; min-block-size: 36px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 9px; background: oklch(0.82 0.15 75 / 0.12); color: var(--fg); font: 500 13.5px/1 var(--sans); cursor: pointer; position: relative; }
+.btn::before { content: ""; position: absolute; inset: -4px; }
+.btn:active { transform: scale(0.97); } .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { .btn:hover { background: oklch(0.82 0.15 75 / 0.2); } }
+/* Phone header: the name and Search share the first line, the feed line sits below at a fixed height, so the header is
+   the same size before and after the list arrives. */
+@media (max-width: 1019px) { .desk-head { flex-wrap: wrap; align-items: center; row-gap: 5px; } .desk-head .feed { order: 3; flex: 0 0 100%; min-block-size: 20px; display: flex; align-items: center; white-space: nowrap; } .desk-head .feed .tag { margin-inline-start: 8px; } }
+
+/* Reduced motion: the springs in the script arrive at once, and the few transitions here are switched off. */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+.lab.tick.on-light { color: oklch(0.26 0.07 55 / 0.92); }
+.lab.stack { padding: 1px 2px 1px 5px; font-size: 9.5px; line-height: 1.15; letter-spacing: 0.02em; } .lab.stack small { font-size: 9px; }
+/* In a card the time is data: it is never cut short. The place name may be. */
+.row.is-out .c-time { overflow: visible; text-overflow: clip; min-inline-size: max-content; }
+@media (max-width: 1019px) { .row.is-out { max-inline-size: 240px; } }
+.grid > .scroller, .grid > .skeleton-rows { align-self: start; }
+.row.is-out:focus-visible::before { outline: 2px solid var(--focus); outline-offset: 3px; }
+.state { padding-inline: 16px; }
+@media (max-width: 1019px) { .state { align-content: start; padding-block: 18px 16px; } }
+.pal-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 12px 8px; border-block-start: 1px solid var(--line-soft); color: var(--fg-3); font-size: 11.5px; }
+.pal-keys kbd:first-child { margin-inline-start: 0; }
+.pal-close { display: none; min-block-size: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--fg-2); font: 500 13px/1 var(--sans); position: relative; }
+.pal-close::before { content: ""; position: absolute; inset: -6px; } .pal-close:active { transform: scale(0.97); } .pal-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (pointer: coarse), (max-width: 1019px) { .pal-close { display: inline-block; } .pal-keys { visibility: hidden; } }
+.pal-back { background: oklch(0.08 0.02 265 / 0.74); }
+/* The list fades out at its foot, so a row cut by the edge reads as more below, and the last row can scroll clear of the fade. */
+.pal-list { padding-block-end: 26px; mask-image: linear-gradient(oklch(0 0 0) calc(100% - 30px), transparent); -webkit-mask-image: linear-gradient(oklch(0 0 0) calc(100% - 30px), transparent); }
+.pal-keys { display: flex; align-items: center; gap: 5px; } .pal-keys span { margin-inline-end: 9px; } .pal-keys kbd { margin: 0; }
+/* Narrow screens: a place name wraps to a second line instead of being cut short. */
+@media (max-width: 1019px) { .row:not(.is-out) .c-place { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; line-height: 1.2; text-overflow: clip; } }
+.gap b { font-weight: 500; color: var(--fg-2); } .gap span { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
+.gap i { flex: none; } .gap { white-space: nowrap; }
+@media (max-width: 1019px) { .gap { white-space: normal; line-height: 1.3; } .gap b { white-space: normal; text-overflow: clip; display: inline; } .gap span { min-inline-size: 0; } }
+/* One treatment for every label on the section: light type on a dark plate, readable on any layer. */
+.lab, .lab.on-light, .lab.tick, .lab.tick.on-light { color: oklch(0.95 0.025 85); background: oklch(0.15 0.025 40 / 0.78); border-radius: 5px; padding: 3px 7px; }
+.lab small, .lab.on-light small { opacity: 0.8; }
+.lab.tick { padding: 2px 6px; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.lab.stack { padding: 3px 6px; }
+/* A card has one border. Selection and hover styles of a table row do not apply to it. */
+#desk .row.is-out, #desk .row.is-out:hover, #desk .row.is-out[aria-selected="true"], body > .row.is-out, body > .row.is-out[aria-selected="true"] { background: none; box-shadow: none; }
+.row.is-out .c-time { color: var(--fg-2); }
+.lab.stack { padding: 2px 4px; background: oklch(0.15 0.025 40 / 0.7); }
+@media (max-width: 1019px) { .lab { font-size: 9.5px; padding: 2px 5px; letter-spacing: 0.03em; } .lab.tick { font-size: 9.5px; padding: 1px 4px; } .lab small { display: none; } }
+/* Depth legend: three named classes, with the figures set where the colour reaches them on the bar. */
+.ramp { display: block; position: relative; inline-size: 216px; block-size: 37px; font: 400 10px/1 var(--mono); flex: none; }
+.ramp b { position: absolute; inset-block-start: 0; inset-inline-start: calc(var(--a) * 1%); inline-size: calc((var(--b) - var(--a)) * 1%); text-align: center; font: 400 10px/1 var(--sans); color: var(--fg-3); }
+.ramp i { position: absolute; inset: 14px 0 auto 0; block-size: 5px; border-radius: 3px; background: linear-gradient(90deg, transparent calc(31.6% - 1px), var(--panel-solid) calc(31.6% - 1px), var(--panel-solid) calc(31.6% + 1px), transparent calc(31.6% + 1px), transparent calc(65.5% - 1px), var(--panel-solid) calc(65.5% - 1px), var(--panel-solid) calc(65.5% + 1px), transparent calc(65.5% + 1px)), var(--ramp); }
+.ramp span { position: absolute; inset-block-start: 26px; inset-inline-start: calc(var(--at) * 1%); translate: -50% 0; font-variant-numeric: tabular-nums; }
+.ramp span:first-of-type { translate: 0 0; } .ramp span:last-child { translate: -100% 0; text-align: end; white-space: nowrap; }
+.hint-touch { display: none; margin: 0; flex: 1 0 100%; color: var(--fg-2); font: 400 12px/1.35 var(--sans); }
+@media (max-width: 1019px) { .ramp { inline-size: 100%; } .hint-touch { display: block; } }
+/* Wave replay: a button at the foot of the globe area, clear of the sphere. While it runs the button gives way to a
+   caption in the same place, with the clock, what the two lines are, and a way to stop. */
+.wave-btn, .wave-note { position: fixed; z-index: 3; inset-block-end: 14px; inset-inline-start: calc(32px + max(480px, (100vw - 32px) * 0.42)); border: 1px solid var(--line); border-radius: 10px; color: var(--fg-2); font: 400 12px/1.4 var(--sans); }
+.wave-btn[hidden], .wave-note[hidden] { display: none; }
+.wave-btn { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 0 12px; background: var(--panel); line-height: 1; cursor: pointer; transition: background-color 120ms ease-out, transform 120ms ease-out; }
+.wave-btn b { font-weight: 500; color: var(--fg); }
+.wave-btn:active, .wave-stop:active { transform: scale(0.97); } .wave-btn:focus-visible, .wave-stop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) { .wave-btn:hover { background: var(--panel-solid); } .wave-stop:hover { background: oklch(0.82 0.15 75 / 0.14); } }
+.wave-note { inline-size: 300px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 12px; padding: 8px 10px 10px 12px; background: var(--panel-solid); }
+.wave-clock { font: 500 15px/1 var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wave-key { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; font: 500 11.5px/1 var(--mono); color: var(--fg-2); }
+.wave-key > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } .wave-key > span[hidden] { display: none; }
+.wave-key i { inline-size: 16px; block-size: 3px; border-radius: 2px; } .wave-key i.p { background: oklch(0.98 0.01 90); } .wave-key i.s { background: oklch(0.89 0.17 128); }
+.wave-key i.e { block-size: 2px; border-radius: 0; background: repeating-linear-gradient(90deg, oklch(0.82 0.1 295) 0 5px, transparent 5px 8px); }
+.wave-key i.h { block-size: 10px; border-radius: 2px; background: repeating-linear-gradient(135deg, oklch(0.2 0.02 300) 0 1.5px, oklch(0.76 0.16 65) 1.5px 4px); }
+div.wave-say .wave-key { margin-block-start: 6px; }
+.wave-say { grid-column: 1 / -1; min-block-size: 34px; font-size: 11.5px; line-height: 1.45; }
+.wave-stop { display: inline-flex; align-items: center; gap: 7px; min-block-size: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--fg); font: 500 12px/1 var(--sans); cursor: pointer; position: relative; transition: background-color 120ms ease-out, transform 120ms ease-out; }
+.wave-stop::before { content: ""; position: absolute; inset: -6px; }
+@media (max-width: 1019px) {
+  .wave-btn { inset-block: 4px auto; inset-inline: 4px auto; min-block-size: 28px; font-size: 10.5px; padding: 0 8px; border-radius: 8px; } .wave-btn::before { content: ""; position: absolute; inset: -8px -6px; } .wave-btn kbd, .wave-stop kbd { display: none; }
+  .wave-note { border: 0; border-radius: 0; padding: 0; gap: 5px 12px; align-content: start; } .wave-clock { font-size: 14px; } .wave-say { min-block-size: 0; font-size: 12px; line-height: 1.35; }
+}
+
+/* There is no network column: the place name has the room instead, so no name is cut short. */
+/* Between a phone and a wide desk the panel is too narrow for the longest names on one line: rows take two lines. */
+@media (min-width: 1020px) and (max-width: 1399px) {
+  :root { --row: 44px; }
+  .row:not(.is-out) .c-place, .gap .c-place, .stuck .c-place { white-space: normal; line-height: 1.25; text-overflow: clip; }
+}
+/* The place a row has left: the row's own figures in the row's own columns, stepped back, with a hollow dot and an
+   edge in its depth colour to say it is away at depth. */
+.gap, .stuck { display: grid; grid-template-columns: var(--cols); column-gap: 12px; align-items: center; padding-inline: 16px; white-space: nowrap; font: 400 13px/1.2 var(--sans); font-variant-numeric: tabular-nums; color: var(--fg-2); }
+.gap { background: none; border-block-end: 1px solid oklch(0.30 0.02 265 / 0.22); box-shadow: inset 2px 0 0 var(--d); }
+.gap.cur { background: oklch(0.27 0.03 265 / 0.9); }
+[data-mode="canvas"] .gap.cur { background: none; }
+.gap > span, .stuck > span { overflow: hidden; min-inline-size: 0; }
+.gap .c-time, .stuck .c-time { font: 400 12px/1 var(--mono); color: var(--fg-3); }
+.gap .c-mag, .stuck .c-mag { font: 500 12.5px/1 var(--mono); }
+.gap .c-depth, .stuck .c-depth { font: 400 12px/1 var(--mono); display: flex; align-items: center; justify-content: flex-end; gap: 7px; overflow: visible; }
+.gap .c-depth i, .stuck .c-depth i { inline-size: 7px; block-size: 7px; border-radius: 50%; flex: none; background: var(--d); }
+.gap .c-depth i { background: none; box-shadow: inset 0 0 0 1.5px var(--d); }
+.gap .c-place { color: var(--fg-2); } .stuck .c-place, .stuck .c-mag { color: var(--fg); }
+/* The selected event, held at the edge of the list its row was scrolled out by. */
+.stuck { position: absolute; inset: 0 auto auto 0; z-index: 2; inline-size: 400px; block-size: var(--row); grid-template-columns: var(--cols) 14px; background: oklch(0.25 0.03 265); box-shadow: inset 2px 0 0 var(--accent), 0 0 0 1px oklch(0.40 0.03 265 / 0.6); cursor: pointer; }
+.stuck[hidden] { display: none; }
+.stuck b { font: 400 12px/1 var(--mono); color: var(--fg-2); } .stuck[data-side="-1"] b::before { content: "\2191"; } .stuck[data-side="1"] b::before { content: "\2193"; }
+@media (max-width: 1019px) { .gap, .stuck { padding-inline: 12px; column-gap: 10px; } .gap .c-place, .stuck .c-place { white-space: normal; line-height: 1.2; } }
+/* One quiet label style on the section: light type with a soft dark edge and no plate. A depth figure hangs from its
+   boundary by a hairline. */
+.lab, .lab.on-light, .lab.tick, .lab.tick.on-light, .lab.stack { background: none; border-radius: 0; color: oklch(0.97 0.02 85); font-weight: 600; text-shadow: 0 0 1px oklch(0.10 0.03 40), 0 0 2px oklch(0.10 0.03 40), 0 0 3px oklch(0.10 0.03 40), 0 0 4px oklch(0.10 0.03 40), 0 0 7px oklch(0.10 0.03 40), 0 0 10px oklch(0.10 0.03 40 / 0.8); }
+.lab small, .lab.on-light small { opacity: 1; font-weight: 500; }
+.lab.stack { font-weight: 500; padding: 1px 3px; }
+.lab.tick { padding-inline-start: 15px; }
+.lab.tick::before { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: calc(50% - 0.5px); inline-size: 11px; block-size: 1px; background: oklch(0.97 0.02 85); box-shadow: 0 0 0 1px oklch(0.10 0.03 40 / 0.75); }
+.waving .scale-note span { display: none; }
+/* Between a phone and a wide desk the scale note keeps to its heading, so it and the wave control both fit under the globe. */
+@media (min-width: 1020px) and (max-width: 1399px) { .scale-note span, .wave-stop kbd { display: none; } }
+/* A dimmed card (its event behind rock, or off the section) carries no leader: there is no mark for it to point at. */
+.row.is-out.dim::after { display: none; }
+
+/* ---- The dock: the earthquake at depth and the depth scale, one band under the Earth. The row sent to depth is drawn
+   in the band's left part; the dock's own elements never cover that part. ---- */
+.slot-globe { margin-block-end: 182px; }
+.dock { position: fixed; z-index: 2; inset-block-end: 14px; inset-inline: calc(32px + max(480px, (100vw - 32px) * 0.42)) 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; pointer-events: none; }
+.dock-band { display: grid; grid-template-columns: 336px minmax(0, 1fr); block-size: 110px; border: 1px solid oklch(0.82 0.15 75 / 0.6); border-radius: 6px; }
+.dock-card { display: grid; grid-template-rows: 64px minmax(0, 1fr); min-inline-size: 0; }
+.slot-back { position: absolute; inset: 0 auto auto 0; background: var(--panel-solid); border-radius: 5px 0 0 0; pointer-events: none; } body > .slot-back { position: fixed; z-index: 1; }
+.dock-empty { grid-area: 1 / 1 / -1 / -1; margin: 0; padding: 0 16px; display: flex; align-items: center; background: var(--panel-solid); border-radius: 5px 0 0 5px; color: var(--fg-2); font-size: 13px; line-height: 1.45; }
+.dock-where { grid-area: 2 / 1; margin: 0; padding: 0 10px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 14px; background: var(--panel-solid); border-block-start: 1px solid var(--line-soft); border-radius: 0 0 0 5px; color: var(--fg-2); font-size: 12px; white-space: nowrap; }
+.dock-empty[hidden], .dock-where[hidden] { display: none; }
+.dock-scale { background: var(--panel-solid); border-inline-start: 1px solid var(--line-soft); border-radius: 0 5px 5px 0; pointer-events: auto; min-inline-size: 0; }
+.dock-scale svg { display: block; inline-size: 100%; block-size: 100px; margin-block-start: 4px; overflow: visible; }
+.dock-scale text { font: 500 11px/1 var(--sans); fill: var(--fg-2); }
+.dock-scale text.fig { font: 400 11px/1 var(--mono); fill: var(--fg); font-variant-numeric: tabular-nums; }
+.dock-scale text.ev { font: 600 11.5px/1 var(--mono); fill: var(--accent); }
+.dock-scale text .u { font: 400 10px/1 var(--sans); fill: var(--fg-2); }
+.dock-scale text.head { font: 500 10.5px/1 var(--mono); letter-spacing: 0.08em; fill: var(--fg-3); }
+.dock-scale text.note { font: 400 11px/1 var(--sans); fill: var(--fg-2); }
+.dock-scale line, .dock-scale path { stroke: var(--fg-3); stroke-width: 1; fill: none; }
+.dock-scale line.ev { stroke: var(--accent); stroke-width: 2; }
+.dock-ctl { display: flex; align-items: center; gap: 8px; min-block-size: 44px; }
+.dock-ctl > * { pointer-events: auto; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid); color: var(--fg); font: 500 12px/1 var(--sans); white-space: nowrap; cursor: pointer; position: relative; transition: background-color 120ms ease-out, transform 120ms ease-out; }
+.chip[hidden] { display: none; }
+.chip b { font-weight: 500; } .chip:active { transform: scale(0.97); }
+.chip:focus-visible, .wave-track:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { .chip:hover { background: var(--raise); } }
+.chip.small { min-block-size: 28px; padding: 0 9px; border-radius: 8px; pointer-events: auto; } .chip.small::before { content: ""; position: absolute; inset: -9px -6px; } .chip.small.icon::before { inset: -9px; }
+.chip.icon { padding: 0; inline-size: 28px; justify-content: center; } .chip.icon svg path { fill: none; stroke: var(--fg-2); stroke-width: 1.5; stroke-linecap: round; transform: none; }
+.dock-where span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
+.chip svg { flex: none; } .chip svg path { fill: var(--accent); transform-origin: 8px 8px; transform: rotate(var(--north, 0deg)); }
+.dock .wave-btn, .dock .scale-note, .dock .wave-note { position: static; inset: auto; }
+.dock .scale-note[aria-pressed="true"] b { color: var(--fg); }
+.dock .wave-note { flex: 1; min-inline-size: 0; inline-size: auto; display: flex; align-items: center; gap: 12px; min-block-size: 44px; padding: 0 0 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid); }
+.dock .wave-note[hidden] { display: none; }
+.dock .wave-note .chip { min-block-size: 42px; border-block: 0; border-inline-end: 0; border-radius: 0; } .dock .wave-note .chip:last-child { border-radius: 0 9px 9px 0; }
+.waving .dock-ctl > .chip { display: none; }
+.wave-track { flex: 1; min-inline-size: 60px; block-size: 42px; margin: 0; background: none; accent-color: var(--accent); cursor: pointer; }
+.marks { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 1; pointer-events: none; overflow: hidden; } /* no size until the script places it over the picture, so placing it shifts nothing */
+.marks line { stroke: var(--accent); stroke-width: 1.5; } .marks line.casing { stroke: oklch(0.10 0.03 40 / 0.75); stroke-width: 3; } .marks line.lead { stroke: oklch(0.97 0.02 85); stroke-width: 1; } .marks circle.lead { fill: oklch(0.97 0.02 85); stroke: oklch(0.10 0.03 40 / 0.75); stroke-width: 1; }
+.lab.tick.out { padding-inline-start: 5px; } .lab.tick.out::before { content: none; } .marks circle { fill: none; stroke: var(--accent); stroke-width: 2; }
+.marks #ground { fill: oklch(0.13 0.015 265); stroke-width: 1.5; }
+.marks [hidden] { display: none; }
+.lab.depth { position: fixed; z-index: 2; inset: 0 auto auto 0; padding: 2px 5px; color: var(--accent); font: 600 12px/1.25 var(--mono); letter-spacing: 0; text-transform: none; }
+.lab.depth[hidden] { display: none; }
+.lab.tick, .lab.depth { background: oklch(0.12 0.025 40 / 0.84); border-radius: 4px; text-shadow: none; }
+/* The row at depth is the card: a fixed size, so nothing in it moves when the Earth does. */
+.row.is-out, .row.is-out.flip, .row.is-out.above, .row.is-out.below { inline-size: 336px; max-inline-size: none; block-size: 64px; padding: 0 14px; align-content: center; row-gap: 7px; font-size: 13px; }
+.row.is-out::before, .row.is-out.flip::before { inset: 0; border: 0; border-radius: 5px 0 0 0; background: var(--panel-solid); }
+.row.is-out::after { display: none; }
+.row.is-out.flying::before { border: 1px solid color-mix(in oklch, var(--d) 55%, var(--line)); border-radius: 6px; background: oklch(0.17 0.02 265); }
+.row.is-out .c-place { max-inline-size: 268px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row.is-out .c-time::after { content: "\00a0UTC"; }
+.row.is-out:focus-visible::before { outline: 2px solid var(--focus); outline-offset: -2px; }
+.sheet-btn { display: none; }
+/* On a desk what the replay says is set like a subtitle: one or two centred lines beneath the Earth, with no box. */
+div.wave-say { position: fixed; z-index: 2; padding: 0; border: 0; background: none; color: var(--fg); font-size: 13px; line-height: 1.45; min-block-size: 0; text-align: center; text-wrap: balance; }
+div.wave-say .wave-text { display: block; max-inline-size: 86ch; margin-inline: auto; }
+div.wave-say[hidden] { display: none; }
+/* Phone: the Earth across the top, the band and its controls beneath, and the list as a sheet that comes up over them. */
+@media (max-width: 1019px) {
+  :root { --earth: clamp(200px, calc(100dvh - 554px), min(480px, 100vw - 100px)); }
+  .frame { display: block; padding: 0; }
+  .slot-globe { position: absolute; inset: 0 0 auto 0; block-size: var(--earth); margin: 0; }
+  .slot-desk { position: absolute; inset: calc(var(--earth) + 264px) 8px 8px 8px; margin: 0; }
+  .sheet-up .slot-desk { inset-block-start: 84px; }
+  .dock { inset: calc(var(--earth) + 4px) 8px auto 8px; gap: 6px; transition: opacity 120ms ease-out; }
+  .sheet-up .dock, .sheet-up .marks, .sheet-up .lab.depth { visibility: hidden; opacity: 0; }
+  .dock-band { grid-template-columns: minmax(0, 1fr); block-size: auto; } .dock-card { grid-template-rows: 52px 44px; }
+  .dock-scale { border-inline-start: 0; border-block-start: 1px solid var(--line-soft); border-radius: 0 0 5px 5px; block-size: 104px; } .dock-empty { border-radius: 5px 5px 0 0; } .dock-where { border-radius: 0; }
+  .dock-scale svg { block-size: 104px; margin: 0; }
+  .dock .wave-btn, .dock .scale-note { min-block-size: 44px; font-size: 12px; padding: 0 12px; border-radius: 10px; } .dock .wave-btn::before, .dock .scale-note::before { content: none; }
+  .chip kbd { display: none; }
+  .dock .wave-note { gap: 8px; padding-inline-start: 10px; }
+  .waving .dock-scale svg { display: none; }
+  .dock-scale div.wave-say { position: static; max-inline-size: none; block-size: 104px; border: 0; border-radius: 0 0 5px 5px; padding: 10px 14px; font-size: 12.5px; line-height: 1.4; }
+  .dock-scale div.wave-say .wave-clock { font-size: 13px; }
+  .dock-scale div.wave-say[hidden] { display: none; }
+  .row.is-out, .row.is-out.flip { inline-size: calc(100vw - 18px); block-size: 52px; row-gap: 5px; } .row.is-out .c-place { max-inline-size: calc(100vw - 50px); }
+  /* The sheet's top strip is its handle: the title on the left, what the handle does on the right. */
+  .desk { position: relative; }
+  .desk-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 44px 44px; align-items: center; row-gap: 0; padding: 0 12px; }
+  .desk-head .mark { grid-area: 1 / 1; pointer-events: none; } .desk-head .feed { grid-area: 2 / 1; } .desk-head .pal-open { grid-area: 2 / 2; min-block-size: 36px; margin: 0; }
+  .sheet-btn { display: flex; align-items: center; justify-content: flex-end; gap: 8px; position: absolute; z-index: 1; inset: 0 0 auto 0; block-size: 44px; padding: 0 14px; border: 0; border-radius: var(--r-panel) var(--r-panel) 0 0; background: none; color: var(--fg-2); font: 500 12px/1 var(--sans); cursor: pointer; touch-action: none; }
+  .sheet-btn i { position: absolute; inset: 7px auto auto calc(50% - 16px); inline-size: 32px; block-size: 4px; border-radius: 2px; background: var(--fg-3); }
+  .sheet-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+  html:not(.sheet-up) .desk-foot { display: none; }
+  .dock-scale div.wave-say { display: grid; grid-template-columns: auto 1fr; align-content: start; gap: 6px 12px; } .dock-scale div.wave-say .wave-text { grid-column: 1 / -1; } .dock-scale div.wave-say .wave-key { justify-self: end; }
+}
+/* A phone: the clock and the key share two short lines, the caption has three under them, and all of it is inside the band. */
+@media (max-width: 519px) {
+  .dock-scale div.wave-say { display: flex; flex-wrap: wrap; align-content: start; align-items: center; gap: 4px 10px; padding: 8px 12px; font-size: 12px; line-height: 1.35; text-align: start; text-wrap: wrap; }
+  .dock-scale div.wave-say .wave-key { display: contents; } .dock-scale div.wave-say .wave-key > span { font: 500 11.5px/1 var(--mono); color: var(--fg-2); }
+  .dock-scale div.wave-say .wave-text { flex: 0 0 100%; max-inline-size: none; margin: 1px 0 0; }
+  .dock-scale .wave-of, .dock-scale .wave-long { display: none; }
+}
+
+/* Between a phone and a wide desk the band has less room. Under 1400 px the card's column is narrower; under 1260 px
+   the card stands above the scale, as on a phone, and the Earth gives up the height. */
+@media (min-width: 1020px) and (max-width: 1399px) {
+  .dock-band { grid-template-columns: 320px minmax(0, 1fr); }
+  .row.is-out, .row.is-out.flip, .row.is-out.above, .row.is-out.below { inline-size: 320px; } .row.is-out .c-place { max-inline-size: 290px; }
+}
+@media (min-width: 1020px) and (max-width: 1259px) {
+  .slot-globe { margin-block-end: 286px; }
+  .dock-band { grid-template-columns: minmax(0, 1fr); block-size: auto; } .dock-card { grid-template-rows: 64px 46px; }
+  .dock-scale { border-inline-start: 0; border-block-start: 1px solid var(--line-soft); border-radius: 0 0 5px 5px; block-size: 104px; } .dock-scale svg { margin: 0; block-size: 104px; }
+  .dock .wave-note kbd, .dock-ctl > .chip kbd { display: none; } .dock .wave-note .wave-clock { font-size: 12px; line-height: 1.3; white-space: normal; max-inline-size: 14ch; } .dock .wave-note { gap: 10px; }
+  .dock-empty { border-radius: 5px 5px 0 0; } .dock-where { border-radius: 0; }
+  .row.is-out, .row.is-out.flip, .row.is-out.above, .row.is-out.below { inline-size: calc(100vw - 50px - max(480px, (100vw - 32px) * 0.42)); }
+  .row.is-out .c-place { max-inline-size: calc(100vw - 80px - max(480px, (100vw - 32px) * 0.42)); }
+  .row.is-out::before, .row.is-out.flip::before { border-radius: 5px 5px 0 0; }
+}
+
+/* The smallest phones: the three controls under the band still fit side by side, and a short screen gives the Earth
+   some of the list's height. */
+/* Below 345 px the header's second line has no room for the date badge beside Search: the badge goes under the count. */
+@media (max-width: 345px) { .desk-head .feed { white-space: normal; flex-wrap: wrap; row-gap: 2px; min-inline-size: 0; } .desk-head { grid-template-rows: 44px auto; padding-block-end: 6px; } }
+/* On the narrowest phones the view button keeps its arrow and its name for a screen reader, and gives up the printed words. */
+@media (max-width: 345px) { .view-btn b { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .view-btn { min-inline-size: 44px; justify-content: center; } }
+@media (max-width: 380px) { .dock-ctl { gap: 6px; } .dock .chip, .dock .wave-btn, .dock .scale-note { padding: 0 8px; font-size: 11.5px; } }
+@media (max-width: 1019px) and (max-height: 780px) { :root { --earth: clamp(200px, calc(100dvh - 500px), min(480px, 100vw - 100px)); } }
+
+/* While a card is on its way to the band, the band does not yet say where it is. */
+.dock-where > *, .dock-scale .ev { transition: opacity 180ms ease-out; }
+.dock.arriving .dock-scale .ev { opacity: 0; transition: none; }
+.dock.leaving .dock-where > *, .dock.leaving .dock-scale .ev { opacity: 0; transition: opacity 140ms ease-out; }
+/* Coming to an empty band, the band's words fade as the card nears; what the band then says comes up, it does not pop. */
+/* A send ends with the card and its line rolling up into the band's cell from its foot, while the words that were there roll out at the top: the cell always has words in it and no two lines ever cross. */
+.dock.wiping .dock-where { transform: translateY(var(--roll, 0px)); clip-path: inset(0 0 var(--roll, 0px) 0); } .dock.wiping .dock-where > * { animation: none; }
+/* The band's words never slide or get cut. On a send they are already the earthquake's own name, standing where the card's name will stand, and the card comes in over them; on a put back the prompt fades in where it stands. */
+.dock.wiping .dock-empty { opacity: var(--words, 1); }
+/* A send lands in reading order: the figure by the mark, the card through the band's words, the tick on the scale, then the band's line. */
+.dock.timed .dock-empty { opacity: var(--cover, 1); animation: none; } .dock.timed .dock-empty > * { opacity: var(--words, 1); }
+.dock.arriving.timed .dock-scale .ev { opacity: var(--tick, 0); transition: none; }
+.dock.arriving.timed .dock-scale line.tk { opacity: var(--tko, var(--tick, 0)); transform: translateX(var(--tkx, 0px)); }
+.dock-empty.going:not([hidden]) { position: relative; display: block; padding: 0; }
+.dock-empty.going i { font-style: normal; font-weight: 400; color: var(--fg-3); } .dock-empty.going .third { font: 400 11.5px/15.525px var(--sans, inherit); color: var(--fg-2); white-space: nowrap; }
+.row-mark { position: absolute; inset: 0 auto auto 0; pointer-events: none; box-shadow: 0 0 0 1.5px var(--focus) inset; }
+@media (min-width: 1020px) { #carry { box-shadow: 0 0 12px 2px color-mix(in srgb, var(--focus) 55%, transparent); } }
+#carry { position: fixed; inset: 0 auto auto 0; z-index: 40; pointer-events: none; border-radius: 2px; background: var(--focus); will-change: transform, opacity; }
+.gap.sending { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--focus) calc(var(--so, 1) * 100%), transparent) inset; }
+/* As the card leaves, the strip under its place lets it through: the card is drawn beneath the band and must not be cut by it. */
+.dock.leaving .dock-where { background: none; border-block-start-color: transparent; }
+.dock.used .dock-where > *, .dock.used .dock-empty { animation: come 200ms ease-out; } .dock.used.arriving .dock-empty, .dock.used.wiping .dock-empty { animation: none; }
+@keyframes come { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dock.used .dock-where > *, .dock.used .dock-empty { animation: none; } }
+/* The replay button keeps its place from the start; until a row is chosen it is there but not yet for use. */
+.wave-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* Phone: a message in place of the list has no columns to head, and must show its button inside the sheet. */
+@media (max-width: 1019px) {
+  .grid:has(.state:not([hidden])) .cols { display: none; }
+  .state { gap: 6px 12px; padding-block: 14px 12px; grid-template-columns: minmax(0, 1fr) auto; justify-items: stretch; } .state h2 { font-size: 22px; grid-column: 1; } .state p, .state small { max-inline-size: none; grid-column: 1 / -1; }
+  .state .btn { grid-column: 2; grid-row: 1; align-self: start; }
+  .slot-globe { inset-block-start: 6px; block-size: calc(var(--earth) - 6px); }
+}
+@media (min-width: 381px) and (max-width: 410px) { .dock-ctl { gap: 6px; } .dock .chip, .dock .wave-btn, .dock .scale-note { padding-inline: 10px; } }
+
+/* Before the page has placed its parts, none of them shows: the list waits to be put in its place, and the band and
+   its buttons wait for the first whole picture, so everything arrives together. */
+/* The first paint, before any script has run: the list's place as an empty panel and the band beside it, both where
+   they will stay. The list itself takes the panel's place in the frame that first draws it. */
+html:not([data-mode]) #desk { visibility: hidden; }
+html:not([data-painted]) .slot-desk { visibility: visible; background: var(--panel-solid); border: 1px solid var(--line); border-radius: var(--r-panel); }
+/* The figures on the Earth come up with it, not before it. */
+html:not([data-earth]) .lab, html:not([data-earth]) #marks { opacity: 0; }
+html[data-earth="in"] body > .lab, html[data-earth="in"] #marks { animation: earth-in 300ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both; }
+@keyframes earth-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* While waves are followed the figures' leader lines step back, so the fronts are read first. */
+.marks line.lead, .marks line.casing { transition: opacity 200ms ease-out; }
+.waving .marks line.lead, .waving .marks line.casing:has(+ line.lead) { opacity: 0.42; }
+
+/* No WebGL 2: the Earth's place holds a plain message; its figures, marks and the controls that only move the picture are put away. */
+.no-gl { position: fixed; z-index: 2; justify-items: center; text-align: center; pointer-events: none; }
+.no-gl[hidden] { display: none; }
+html[data-gl="0"] body > .lab, html[data-gl="0"] #marks, html[data-gl="0"] #waveBtn, html[data-gl="0"] #viewBtn, html[data-gl="0"] #stage { visibility: hidden; }
+/* On a put back the band's lower line keeps its ground until the card's words have gone: the place is never a dark box. */
+.dock.leaving.stay .dock-where { background: var(--panel-solid); border-block-start-color: var(--line-soft); opacity: var(--stay, 1); }

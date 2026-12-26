@@ -1,0 +1,2 @@
+phone, slow 4G, 4x CPU: FCP 1056 ms, LCP 1056 ms, CLS 0.0001, first load without the feed 463.6 KB (Brotli) / 486.1 KB (gzip) [code 54.9, fonts 72.9, map 335.8], feed 15.5 KB, console errors 0, off-site requests 0
+desktop, unthrottled: FCP 224 ms, LCP 224 ms, CLS 0.0001, first load without the feed 463.6 KB (Brotli) / 486.1 KB (gzip) [code 54.9, fonts 72.9, map 335.8], feed 15.5 KB, console errors 0, off-site requests 0

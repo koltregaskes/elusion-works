@@ -1,0 +1,17 @@
+You are a fresh reader judging short motion strips of a web page. You have not seen the page before and know nothing about how any strip was made. Do not edit, create or run anything; only open the images named below with the Read tool and report. Do not look at any other file or directory.
+
+The page: a seismologist's desk. A table of the last day's earthquakes sits with a cutaway Earth; under the Earth is a "band" with a depth scale. A person has selected one earthquake in the table (south of the Fiji Islands, 522 km deep) and presses Enter to "send it to depth": the page should show where that earthquake is inside the Earth and put its card in the band.
+
+Each strip is 8 frames of one move, in order, each stamped with its time in seconds from the key press. Strips are named by neutral letters. Some may be drafts and some a working build; you are not told which and must not guess or let finish quality of a single frame decide: judge the MOVE (what happens, in what order, how it reads).
+
+SIZE: 1440 wide. Files in the folder this folder (files named leaders-...) . The earthquake has already been sent to depth before each strip starts.
+- Move A, zooming in on the earthquake (one key press per step), two strips: 1440-zoom-M.jpg, 1440-zoom-N.jpg
+- Move B, "Reset view" pressed after the person had turned the Earth and zoomed in, two strips: 1440-reset-M.jpg, 1440-reset-N.jpg
+
+For EVERY strip, in this order:
+1. Before scoring, answer in one sentence: "What just happened?" (as a viewer would say it).
+2. Score six rows out of 10 (10 = a person who does this for a living would be impressed, 5 = competent and visibly unfinished), each with a few words of reason:
+   Reads (can the eye follow one thing from start to end); Order (does each thing appear after what it depends on: no label before its mark, no words before the picture they describe); Continuity (nothing pops, flickers, vanishes and returns, jumps, or changes size without cause); Cleanliness (no overlap, clipping, empty or black box in any frame; name the frame time if there is one); Weight (timing feels deliberate: long enough to see, short enough not to wait); Truth (the move says something true about where and how deep the earthquake is, rather than decorating).
+Then for each move: which strip would you ship, and the one thing most wrong with it. For each strip: what one change would most lift its Reads score, and what one change would most lift its Weight score.
+
+Report as plain text tables, plain UK English, no em dashes. Be strict; do not praise without a reason.
