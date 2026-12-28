@@ -3,6 +3,20 @@
 For a reviewer who has not seen the page. The first half says what is built, how it last scored, what readers
 still fault, and what nobody has checked. The second half is the protocol the scores came from.
 
+## Judge this first: what carries the earthquake
+
+The page's one move is "send a row to depth, and put it back". On put back, what travels from the band to the
+table is a small gold bar; the card fades where it stands and the row lights when the bar lands. In every round
+that asked, readers said the same thing: the earthquake should be one object that travels (7 of 8 in round 21,
+3 of 3 in round 22). Put back has never read above 7 with the bar.
+
+The alternative was mocked and read, not built: the card itself flies to its row and lands as the row
+(`evidence/2026-12-26/hypocentre/strips/round-20/mock3-putback-390-card-flies-to-its-row-landing.jpg`, and the
+1440 strip beside it). It raised Reads from 5 and 6 to 7 and 8 and dropped Cleanliness from 6 to 8 down to 3 and 4,
+because a flying card must cross the table's words. Two of four readers preferred it, both at 390. This is the
+known ceiling of the design as built, and the first thing an outside reviewer should weigh: is a clean bar that
+reads at 6 to 7 right, or a flying card that reads at 8 and is not clean?
+
 ## What is built
 
 A seismologist's desk. A dense, keyboard-first table of the past day's earthquakes sits beside a cutaway
@@ -38,9 +52,12 @@ and has never been scored from motion.
 
 Send and put back: round 21 (`evidence/2026-12-26/hypocentre/strips/round-21/tables.md`). Reset: round 9;
 zoom: round 8 (`evidence/2026-12-25/hypocentre/strips/`). The page has changed a little since each
-reading: the card dims slightly sooner on put back, the scale's tick at 390 leaves 0 km with the line, a
-reset is shorter (0.72 s, was 0.9 s) and its depth figure keeps one side of its mark. None of those four
-changes has been read.
+reading. Put back and send were read again as pushed in round 22 (three readers, the page preferred to the
+earlier preview each time, Reads 6, 7 and 7). The reset was read in round 23
+(`evidence/2026-12-28/hypocentre/strips/round-23/tables.md`): at 390 the changed reset won (Reads 7 and 6,
+Continuity 4 to 6, Weight 5 to 7); at 1440 it lost, so a wide screen keeps the old figure behaviour with the
+shorter turn, a combination that has not itself been read. On put back the band's words now wait until the
+card is fully out; that change is guarded by a check and has not been read.
 
 Nothing has scored above 8 on any row, and no move has a row of 8s. Over twenty-one rounds the scores
 moved from 4 to 6 into 6 to 8 and then stopped. Three larger changes of idea (a flying card, among others)
@@ -49,14 +66,17 @@ raised Reads to 7 and 8 and dropped Cleanliness to 3 and 4, and were not built.
 ## What readers still name
 
 - Put back: what travels is a small gold bar, not the card; the card fades where it stands (4 of 4).
-- Put back at 390: for one frame near 0.32 s the fading card words and the arriving band words overlap.
 - Put back: the bar waits from about 0.14 to 0.21 s and then covers most of the way quickly.
 - Put back: a faint ring or line stays on the Earth at rest.
 - Send: the figures land in three places within a quarter of a second after a slow end to the descent.
 - Send: the card says "going to its depth" before anything moves.
 - Send: "522 km" on the Earth sits at the ground end of the line, not at the earthquake.
 - Send: "410 km 522 km 660 km" is crowded on the scale; at 390 the scale's tick is a hairline.
-- At 390 the Earth's picture sharpens in one frame shortly after a move ends.
+- At 390 the Earth's picture was said to sharpen in one frame during a send. Measured on film after a reset
+  it comes into focus over about 0.2 s (six steps), and a check now fails if it is ever done in one; the send
+  has not been measured the same way.
+- Reset: nothing visibly moves for the first one or two frames; at 390 the depth figure is unreadable for about
+  two frames while it changes ends of its line (4 of 4).
 - Asked what a studio known for interface motion would do differently in kind, 7 of 8 readers said the card
   and the row should be one object that travels and reshapes.
 

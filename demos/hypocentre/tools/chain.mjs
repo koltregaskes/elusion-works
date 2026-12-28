@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), quick = process.argv[2] === 'quick', named = process.argv.slice(3);
 const still = ['lint-craft', 'test-rays'], timed = ['test-film', 'test-motion', 'test-interrupt', 'test-widths', 'test-waves', 'test-dock', 'test-signature'];
 const want = n => !named.length || named.some(a => n === a || n === 'test-' + a || n === 'lint-' + a);
-const run = n => new Promise(done => { const t0 = Date.now(), env = { ...process.env }; if (quick && !env.ONLY) env.ONLY = 'canvas1440,overlay390';
+const run = n => new Promise(done => { const t0 = Date.now(), env = { ...process.env }; if (quick && !env.ONLY && n !== 'test-widths') env.ONLY = n === 'test-signature' ? 'canvas 1440x900@1' : 'canvas1440,overlay390'; /* the signature suite takes one label; the widths suite is short and runs whole */
   const p = spawn(process.execPath, [join(here, n + '.mjs')], { env }); let out = ''; p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);
   p.on('close', code => { const bad = out.split('\n').filter(l => l && !l.startsWith('ok')); done({ n, code, s: Math.round((Date.now() - t0) / 1000), bad }); }); });
 const show = r => { console.log(`== ${r.n} (${r.s} s)${r.code ? ' FAILED' : ''}`); for (const l of r.bad) console.log('   ' + l.slice(0, 300)); return r; };
