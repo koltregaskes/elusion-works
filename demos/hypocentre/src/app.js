@@ -529,10 +529,10 @@ function drawScale(i) {
   if (mk < 1) { const gap0 = slim ? 6 : small ? 8 : 12; spread(scale.figs, pad, pad + W, gap0); for (const f of scale.figs) f.l0 = f.l; }
   // Where the row is too narrow for every figure, the earthquake's own figure keeps its place and the boundary figure
   // nearest to it steps out, rather than any figure being pushed off the end of the scale.
-  { const gap = slim ? 6 : small ? 8 : 12, need = () => figs.reduce((s, f) => s + f.w, 0) + gap * (figs.length - 1);
+  { const gap = slim ? 6 : small ? 8 : 12, more = on ? 12 - gap : 0 /* the earthquake's own figure stands 12 px clear on each side on any screen, so on a phone it is not read as one of a run of boundary figures */, need = () => figs.reduce((s, f) => s + f.w, 0) + gap * (figs.length - 1); if (more) ev.w += more * 2;
     for (const f of scale.figs) { f.text.style.display = ''; f.lead.style.display = ''; }
     while (on && figs.length > 2 && need() > W) { let k = -1; figs.forEach((f, j) => { if (f !== ev && (k < 0 || Math.abs(f.x - ev.x) < Math.abs(figs[k].x - ev.x))) k = j; }); figs[k].text.style.display = 'none'; figs[k].lead.style.display = 'none'; figs.splice(k, 1); }
-    spread(figs, pad, pad + W, gap); }
+    spread(figs, pad, pad + W, gap); if (more) { ev.w -= more * 2; ev.l += more; } }
   for (const f of figs) { const fl = mk < 1 && !f.ev && f.l0 !== undefined ? f.l0 + (f.l - f.l0) * (v => v * v * (3 - 2 * v))(Math.min(1, mk * 2.2)) /* aside before the new figure is firm, so the two never lie over each other */ : f.l; f.text.setAttribute('x', fl.toFixed(1)); const c = Math.min(fl + f.w - 3, Math.max(fl + 3, f.x));
     for (const [k, v] of [['x1', f.x], ['y1', f.ev ? 62 : 58], ['x2', c], ['y2', 65]]) f.lead.setAttribute(k, (+v).toFixed(1)); }
   if (on) { ev.tick.setAttribute('x1', ev.x.toFixed(1)); ev.tick.setAttribute('x2', ev.x.toFixed(1)); }
@@ -575,12 +575,13 @@ function drawMarks(i, settled) {
   const clear = r => !(a.x > r.x - R - 3 && a.x < r.x + r.w + R + 3 && a.y > r.y - R - 3 && a.y < r.y + r.h + R + 3), fits = r => inside(r) && clear(r);
   const sx = ux >= 0 ? -1 : 1, C = (line ? [put(b, ux, uy, 9), put(b, 0, -1, 8), put(b, 0, 1, 8)] : [null, null, null]).concat([put(a, sx, 0, R + 6), put(a, 0, uy > 0 ? -1 : 1, R + 5), put(a, -sx, 0, R + 6)]);
   const ids = ['b', 'bu', 'bd', sx < 0 ? 'aL' : 'aR', 'av', sx < 0 ? 'aR' : 'aL'], camMoving = !!view.qTarget || !!zoomMove || !view.zoom.settled, held0 = marks.pick && (camMoving || (marks.pickI === j && marks.labO > 0)) ? ids.indexOf(marks.pick) : -1; let held = held0, beside = false; /* a reset carries the mark across the face and the head of its line out of the picture: the figure goes to stand beside the mark once, out of sight, at the start, and rides there to rest; it does not hop over half way */
-  if (narrow.matches && resetMove && !reducedMotion.matches && held >= 0 && held < 3) { marks.swapO = Math.max(0, (marks.swapO ?? 1) - dtm / 190) /* over three frames or more on a slow machine: it goes, it does not blink out */; invalidate(); if (marks.swapO <= 0) { held = -1; beside = true; marks.labO = 0; marks.swapO = 1; } } else { if (narrow.matches && resetMove && held < 0) beside = true; marks.swapO = 1; } /* on a phone only: read blind, a wide screen was better left as it was, where the figure stays at the head of its line and swings round with it */
+  if (narrow.matches && resetMove && !reducedMotion.matches && held >= 0 && held < 3 && marks.rel) { marks.slide = { u: 0, x: marks.rel.x, y: marks.rel.y }; held = -1; beside = true; } else if (narrow.matches && resetMove && held < 0) beside = true; marks.swapO = 1; /* on a phone a reset carries the head of the mark's line out of the picture, so the figure goes to stand beside the mark at the start and rides there to rest. It slides there, in sight all the way: read blind, fading it out and in left it unreadable for two frames, and hopping was worse. A wide screen keeps the figure at the head of its line, where it swings round with it */
   let pick = held >= 0 && C[held] && fits(C[held]) ? held : beside && C.findIndex((c, k) => k >= 3 && c && fits(c)) >= 0 ? C.findIndex((c, k) => k >= 3 && c && fits(c)) : C.findIndex(c => c && fits(c)); if (pick < 0) pick = C.findIndex(c => c && inside(c));
   if (!camMoving && marks.pick && pick >= 0 && ids[pick] !== marks.pick && marks.pickI === j && !reducedMotion.matches) marks.labO = 0; /* at rest it may take a better side: it fades in there, it does not jump */ marks.pick = pick >= 0 ? ids[pick] : ''; marks.pickI = j; const r = pick >= 0 ? C[pick] : null;
   if (!r) { marks.lab.hidden = true; return; }
   marks.lab.style.opacity = (marks.o * away * marks.labO * (marks.swapO ?? 1)).toFixed(3);
-  marks.rect = r; marks.lab.style.transform = `translate(${r.x}px, ${r.y}px)`;
+  let lx = r.x, ly = r.y; if (marks.slide) { const sl = marks.slide; sl.u = Math.min(1, sl.u + dtm / 240); const e = 1 - (1 - sl.u) ** 3, k = 1 - e; lx += (a.x + sl.x - r.x) * k; ly += (a.y + sl.y - r.y) * k; if (sl.u >= 1) marks.slide = null; else invalidate(); } marks.rel = { x: lx - a.x, y: ly - a.y }; /* where the figure stands from its mark, kept so a slide can start from there */
+  marks.rect = r; marks.lab.style.transform = `translate(${lx.toFixed(1)}px, ${ly.toFixed(1)}px)`;
 }
 function syncDock(i) {
   drawScale(i);

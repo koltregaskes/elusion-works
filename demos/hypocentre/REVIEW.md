@@ -75,8 +75,18 @@ raised Reads to 7 and 8 and dropped Cleanliness to 3 and 4, and were not built.
 - At 390 the Earth's picture was said to sharpen in one frame during a send. Measured on film after a reset
   it comes into focus over about 0.2 s (six steps), and a check now fails if it is ever done in one; the send
   has not been measured the same way.
-- Reset: nothing visibly moves for the first one or two frames; at 390 the depth figure is unreadable for about
-  two frames while it changes ends of its line (4 of 4).
+- Reset: readers said nothing moves for the first one or two frames. On film the first frame shown after the
+  key (46 to 96 ms after it, by renderer) already holds 7 to 8% of the move, and a check holds it there; the
+  wait before that frame is the renderer's, not the page's.
+- Reset at 390: the depth figure was unreadable for about two frames while it changed ends of its line (4 of 4).
+  It now slides to its place beside the mark and can be read all the way; a check finds its shape on film in
+  every frame. The slide has not been read.
+- After put back a blue dot, a thin violet line and a faint ring stay on the Earth. They are not left over: the
+  Earth draws the earthquake of the row under the cursor that way, sent or not. Readers took it for a leftover
+  twice; it is unchanged.
+- Send: the line lands at about 1.3 s and the figure, the card's words and the tick follow within 0.2 s. Readers
+  called the ending bunched after a slow descent. Measured, not changed: a different ending would need to be
+  mocked and read first.
 - Asked what a studio known for interface motion would do differently in kind, 7 of 8 readers said the card
   and the row should be one object that travels and reshapes.
 

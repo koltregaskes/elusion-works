@@ -314,6 +314,7 @@ div.wave-say .wave-key { margin-block-start: 6px; }
 .dock-scale text.note { font: 400 11px/1 var(--sans); fill: var(--fg-2); }
 .dock-scale line, .dock-scale path { stroke: var(--fg-3); stroke-width: 1; fill: none; }
 .dock-scale line.ev { stroke: var(--accent); stroke-width: 2; }
+@media (min-width: 1020px) { .dock-scale line.ev.tk { stroke-width: 3; } } /* on a wide screen the scale is small in a large picture: the earthquake's tick is its heaviest line */
 .dock-ctl { display: flex; align-items: center; gap: 8px; min-block-size: 44px; }
 .dock-ctl > * { pointer-events: auto; }
 .chip { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid); color: var(--fg); font: 500 12px/1 var(--sans); white-space: nowrap; cursor: pointer; position: relative; transition: background-color 120ms ease-out, transform 120ms ease-out; }
