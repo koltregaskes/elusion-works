@@ -429,6 +429,7 @@ div.wave-say[hidden] { display: none; }
 .dock.wiping .dock-empty { opacity: var(--words, 1); }
 /* A send lands in reading order: the figure by the mark, the card through the band's words, the tick on the scale, then the band's line. */
 .dock.timed .dock-empty { opacity: var(--cover, 1); animation: none; } .dock.timed .dock-empty > * { opacity: var(--words, 1); }
+.dock.handed .dock-empty { color: transparent; } /* one card follows another: the band's empty words are not written between them */
 .dock.arriving.timed .dock-scale .ev { opacity: var(--tick, 0); transition: none; }
 .dock.arriving.timed .dock-scale line.tk { opacity: var(--tko, var(--tick, 0)); transform: translateX(var(--tkx, 0px)); }
 .dock-empty.going:not([hidden]) { position: relative; display: block; padding: 0; }
@@ -478,6 +479,7 @@ html[data-gl="0"] body > .lab, html[data-gl="0"] #marks, html[data-gl="0"] #wave
 /* Where a bar carries the put back, the lower line belongs to the card: its words dim and go with the card's, on a ground that stays whole. When the card is out the cell takes the panel's ground itself, so what the band says next never comes up over a gap. */
 .dock.leaving.keep.stay .dock-where { opacity: 1; }
 .dock.leaving.keep .dock-where > * { opacity: var(--stay, 1); transition: none; }
+.dock.leaving.keep .dock-where > button { opacity: calc(var(--stay, 1) * var(--shut, 1)); } /* the close control starts to go with the key */
 .dock.leaving.keep.out .dock-where > * { opacity: 0; }
 /* The earthquake's mark on the scale goes with the card and the words that describe it, never before them. */
 .dock.leaving.keep .dock-scale .ev { opacity: var(--stay, 1); transition: none; }
