@@ -91,7 +91,7 @@ main>div{min-width:0}
 <main>
  <div>
   <section class="floor">
-   <div class="h"><h2>Fermenting vessels</h2><span>6 × 20 hl unitanks · tap a valve handle to open or close glycol</span></div>
+   <div class="h"><h2>Fermenting vessels</h2><span>6 × 20 hl unitanks · scroll across to see all six · tap a valve to control glycol</span></div>
    <div class="tanks" id="tanks"></div>
   </section>
   <div class="detail">
@@ -185,6 +185,12 @@ function renderAll(){renderTanks();renderDetail();renderValves()}
 setInterval(()=>{T.forEach(t=>{if(!t.og)return;const target=t.set+(V[T.indexOf(t)].wall?0:.8);t.temp+=(target-t.temp)*.04+(Math.random()-.5)*.04});renderTanks();renderDetail();document.getElementById('clock').textContent=new Date().toTimeString().slice(0,5)},10000);
 document.getElementById('clock').textContent=new Date().toTimeString().slice(0,5);
 renderAll();renderLog();
+// Reveal the alarmed tank once. Periodic updates must leave manual scrolling alone.
+const vessels=document.getElementById('tanks');
+const chosen=vessels.children[sel];
+if(vessels.scrollWidth>vessels.clientWidth){
+ vessels.scrollLeft=chosen.getBoundingClientRect().left-vessels.getBoundingClientRect().left+(chosen.offsetWidth-vessels.clientWidth)/2;
+}
 </script>
 </body>
 </html>

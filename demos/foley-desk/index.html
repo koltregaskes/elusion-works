@@ -68,7 +68,8 @@ body{min-height:100vh;padding:26px;background:radial-gradient(1000px 500px at 20
 .meters i{flex:1;background:linear-gradient(to top,#9dff6a 0 60%,#ffd23f 60% 82%,#ff5a1f 82%);border-radius:2px;height:4%;transition:height .06s;opacity:.92}
 .note{font:400 11px/1.6 "Geist Mono",monospace;color:var(--mut);border-top:1px solid #c4c8c9;padding-top:14px}
 .note b{color:var(--ink);font-weight:500}
-@media (max-width:980px){.grid{grid-template-columns:1fr}.left{border-right:0;border-bottom:1px solid #c4c8c9}.right{display:grid;grid-template-columns:1fr 1fr}.note,.scope{grid-column:1/-1}}
+.jump-play{display:none}
+@media (max-width:980px){.jump-play{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:600;margin-top:8px}.grid{grid-template-columns:1fr}.left{border-right:0;border-bottom:1px solid #c4c8c9}.right{display:grid;grid-template-columns:1fr 1fr}.note,.scope{grid-column:1/-1}}
 @media (max-width:600px){
  body{padding:10px}.unit{border-radius:12px}
  .bar{padding:12px 14px}.bar .meta{display:none}
@@ -88,6 +89,7 @@ body{min-height:100vh;padding:26px;background:radial-gradient(1000px 500px at 20
    <div class="prompt"><div class="hl" id="hl"></div><textarea id="p" aria-label="Describe the scene" rows="3" spellcheck="false">Wet night on the harbour wall at Whitby. Light rain, waves slapping below, a loose halyard clanking on a mast, and gulls somewhere out in the dark.</textarea>
     <div class="prow"><div class="chips"><button class="chip" data-p="Bonfire night on Hampstead Heath. A crackling fire, wind in the trees and footsteps on gravel.">Bonfire night</button><button class="chip" data-p="Dawn in a Cotswold garden. Birdsong, a gentle breeze and a church clock ticking somewhere indoors.">Cotswold dawn</button><button class="chip" data-p="A stormy cliff path in Cornwall. Strong wind, heavy rain and big waves breaking on the rocks.">Cornish storm</button></div><button class="gen" id="gen">Generate layers ↵</button></div>
    </div>
+   <a class="jump-play" href="#play">Jump to playback ↓</a>
    <div class="tracks" id="tracks"></div>
    <div class="stagewrap"><div class="lab"><span>Place each layer around the listener</span><span>left/right = pan · up = further away</span></div><div class="stage" id="stage"><span class="ax" style="left:12px">L</span><span class="ax" style="right:12px">R</span><span class="you">▲ LISTENER</span></div></div>
   </div>
