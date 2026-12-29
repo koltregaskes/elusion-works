@@ -93,6 +93,11 @@ was preferred by 2 of 4 readers: cleaner and smoother for 3 of 4 and worse for n
 down, because the lower line's words now stay for about 0.15 s after the mark they describe has left the scale.
 Tables and strips are in `evidence/2026-12-29/hypocentre/strips/round-27/`.
 
+Round 28 read one more mock for that fault, three strips together: the scale's mark waits and goes with the card
+and its words. Both readers ranked it first, then d5850a8, then d3bb8e4 (Order 7 against 5 to 6 and 4 to 5;
+Cleanliness 6 to 7 against 6 and 4). It is built as 99144b2. `OUTSIDE-REVIEW.md` beside this file is the short
+way in for a reviewer from outside.
+
 ## What readers still name
 
 - Put back: what travels is a small gold bar, not the card; the card fades where it stands (4 of 4).
