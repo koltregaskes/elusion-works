@@ -691,7 +691,8 @@ export function createScene(canvas) {
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, t.over);
       // A sharp picture built over several frames is laid over the soft one a little at a time (about a fifth of a second),
       // so the Earth comes into focus and never changes in a single frame. A picture drawn whole in one frame needs none of this.
-      const sm = t.sharpAt && small && small.key === key ? Math.min(1, (performance.now() - t.sharpAt) / 220) : 1, mix = sm * sm * (3 - 2 * sm); if (sm >= 1) t.sharpAt = 0;
+      if (t.sharpAt && t.sharpFor !== t.sharpAt) { t.sharpFor = t.sharpAt; t.sharpV = 0; t.sharpL = t.sharpAt; } if (t.sharpAt) { const nw = performance.now(); t.sharpV += Math.min(55, Math.max(0, nw - t.sharpL)) / 220; t.sharpL = nw; } /* on its own clock, which a slow frame moves on by 55 ms at most, a quarter of the change: one late frame never brings half of it by itself, and a machine drawing 15 frames a second still ends it in four */
+      const sm = t.sharpAt && small && small.key === key ? Math.min(1, t.sharpV) : 1, mix = sm * sm * (3 - 2 * sm); if (sm >= 1) t.sharpAt = 0;
       if (done < t.h || mix < 1) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, small.t.fbo); gl.blitFramebuffer(0, 0, small.t.w, small.t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.LINEAR); }
       // The sharp picture replaces the soft one only once it is whole: a picture that is sharp below a line and soft
       // above it reads as broken, where a soft picture that then sharpens reads as arriving.
