@@ -71,7 +71,7 @@
     "kind": "HUB",
     "family": "Elusion Works",
     "status": "live",
-    "href": "https://stackscout.dev/",
+    "href": "https://koltregaskes.github.io/stackscout/",
     "blurb": "Curated scout desk for builder tools, APIs, MCPs, CLIs, and services.",
     "image": "assets/img/frontdoor/stackscout.svg",
     "span": { "columns": 3, "rows": 2 }
