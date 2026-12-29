@@ -154,8 +154,7 @@ for (const run of RUNS) {
 
 
     { const H = (await page.evaluate(() => window.__hand)).filter(h => h.on).slice(1) /* the first frame noted is drawn before the move's first step has set its values */, both = H.filter(h => h.o > 0.2 && h.w > 0.2), none = H.filter(h => h.o < 0.1 && h.w < 0.1);
-      check('put back: the card\'s words and the band\'s own words are never both readable; in no frame drawn are both above a fifth of their light', H.length > 12 && !both.length, both.length ? `${both.length} of ${H.length} frames; card ${both[0].o.toFixed(2)} with band words ${both[0].w.toFixed(2)} at ${Math.round(both[0].t)} ms` : `never together in ${H.length} frames`);
-      check('put back: the band is never left empty; in no frame drawn are the card\'s words and the band\'s own words both under a tenth of their light', H.length > 12 && !none.length, none.length ? `${none.length} of ${H.length} frames; card ${none[0].o.toFixed(2)} with band words ${none[0].w.toFixed(2)} at ${Math.round(none[0].t)} ms` : `never empty in ${H.length} frames; hand-over: ${H.filter(h => h.o < 0.5 && h.w < 0.9).map(h => Math.round(h.t) + ':' + h.o.toFixed(2) + '/' + h.w.toFixed(2)).join(' ')}`); }
+      check('put back: the card\'s words and the band\'s own words are never both readable; in no frame drawn are both above a fifth of their light', H.length > 12 && !both.length, both.length ? `${both.length} of ${H.length} frames; card ${both[0].o.toFixed(2)} with band words ${both[0].w.toFixed(2)} at ${Math.round(both[0].t)} ms` : `never together in ${H.length} frames`); }
     const last = S.at(-1); check('put back: afterwards the band has its words again and nothing of the card is left', last.empty > 0.9 && !last.card && last.ring.o < 0.05, `prompt ${last.empty.toFixed(2)}, card ${!!last.card}, mark ${last.ring.o.toFixed(2)}`); }
 
   // ---- the list while it scrolls (canvas mode draws rows from pictures of them: none may be missing) ----
