@@ -15,6 +15,7 @@ function isExternalHref(href) {
 
 function estateStatusLabel(item) {
   if (item.status === "live") return item.type === "game" ? "Playable" : "Live";
+  if (item.status === "not-yet-public") return "Not yet public";
   return item.status === "internal" ? "Studio workflow" : "In development";
 }
 

@@ -34,7 +34,9 @@ function escapeHtml(value) {
 }
 
 function statusLabel(value) {
-  return value === "in-progress" ? "In build" : value.replace(/-/g, " ");
+  if (value === "in-progress") return "In build";
+  if (value === "not-yet-public") return "Not yet public";
+  return value.replace(/-/g, " ");
 }
 
 function sortItems(a, b) {
