@@ -242,6 +242,8 @@ uniform highp int uMode;
 layout(location = 0) in vec2 aCorner; layout(location = 1) in vec3 aLLD; layout(location = 2) in float aMag; layout(location = 3) in float aState;
 out vec2 vUv; out float vKm; out float vState; out float vSize; out float vGhost; out float vNear; out float vWeight; out float vOff;
 void main() {
+  // The row under the cursor is marked on the ground only: no dot at depth and no stalk. Those are kept for a row that has been sent there.
+  float st = (uMode == 0 && aState > 0.5 && aState < 1.5) ? -1.0 : aState;
   vec3 e = vec3(cos(aLLD.y) * cos(aLLD.x), sin(aLLD.y), -cos(aLLD.y) * sin(aLLD.x));
   float r = uMode == 1 ? 1.0016 : warp(1.0 - aLLD.z / ${EARTH_KM}.0);
   vec3 w = uRot * (e * r);
@@ -249,28 +251,28 @@ void main() {
   vGhost = (uCut > 0.5 && w.x > 0.0 && w.z > 0.0) ? 1.0 : 0.0;
   // In the open quadrant, events within about 150 km of a cut face read as part of that section; the rest step back.
   vNear = vGhost > 0.5 ? max(1.0 - smoothstep(0.016, 0.034, w.z), 1.0 - smoothstep(0.016, 0.034, w.x)) : 1.0;
-  if (aState > 0.5) vNear = 1.0;
+  if (st > 0.5) vNear = 1.0;
   // A selected event that hangs in the removed quadrant, clear of both faces, is not on the section the eye sees behind
   // it. It is drawn hollow, with a dashed leader, so it cannot be read as a depth on that face.
   vOff = 0.0;
-  { vec3 hw = uRot * (e * warp(1.0 - aLLD.z / ${EARTH_KM}.0)); if (uCut > 0.5 && aState > 0.5 && hw.x > ${OFF_FACE} && hw.z > ${OFF_FACE}) vOff = 1.0; }
-  float size = (1.5 + pow(1.42, max(aMag, 0.0))) * uPxRatio * uDot * (aState > 0.5 ? 1.3 : 1.0);
+  { vec3 hw = uRot * (e * warp(1.0 - aLLD.z / ${EARTH_KM}.0)); if (uCut > 0.5 && st > 0.5 && hw.x > ${OFF_FACE} && hw.z > ${OFF_FACE}) vOff = 1.0; }
+  float size = (1.5 + pow(1.42, max(aMag, 0.0))) * uPxRatio * uDot * (st > 0.5 ? 1.3 : 1.0);
   // Away from both faces a dot would float in the removed quadrant, in front of whatever lies behind, and read as dust.
   if (uMode == 0) size *= mix(0.6, 1.0, vNear) * smoothstep(0.0, 0.25, vNear);
   if (uMode == 1) size += 1.0 * uPxRatio;
   size += 1.5;
-  if (aState < -0.5) size = 0.0;
+  if (st < -0.5) size = 0.0;
   // One rule for every mark of a selected event: it is drawn only where the event lies on a cut face. Hanging in the
   // removed quarter it would be read against whatever face is behind it, which is a false depth, so nothing is drawn.
   if (vOff > 0.5) size = 0.0;
   // A dot at depth inside solid rock cannot be seen. Leaving it to the depth test let slivers of shallow dots show
   // through the surface as dark specks, so it is not drawn at all unless it is the selected event.
-  if (uMode == 0 && vGhost < 0.5 && aState < 0.5) size = 0.0;
+  if (uMode == 0 && vGhost < 0.5 && st < 0.5) size = 0.0;
   c.xy += aCorner * size * 2.0 / uRes * c.w;
   // On the surface a swarm of small events should read as a haze and the few large ones should stand out of it.
-  vWeight = aState > 0.5 ? 1.0 : smoothstep(1.0, 4.5, aMag);
+  vWeight = st > 0.5 ? 1.0 : smoothstep(1.0, 4.5, aMag);
   // A selected mark on or beside a cut face is drawn whole: a small bias toward the eye keeps the face from halving it.
-  if (aState > 0.5) c.z -= 0.004 * c.w;
+  if (st > 0.5) c.z -= 0.004 * c.w;
   if (uMode == 1) {
     // A ring on the surface is flat to the screen while the surface under it curves toward the eye, so a depth test
     // against the sphere cut every ring in half. Whether it is in view is decided here instead: it faces the eye or it
@@ -279,7 +281,7 @@ void main() {
     c.xy = (uVP * vec4(w, 1.0)).xy + aCorner * size * smoothstep(0.03, 0.22, facing) * 2.0 / uRes * c.w;
     c.z = -0.999 * c.w;
   }
-  gl_Position = c; vUv = aCorner; vKm = aLLD.z; vState = aState; vSize = size;
+  gl_Position = c; vUv = aCorner; vKm = aLLD.z; vState = st; vSize = size;
 }`;
 const POINT_FS = `#version 300 es
 precision highp float;
@@ -317,7 +319,7 @@ void main() {
   vec2 sa = ca.xy / ca.w * uRes, sb = cb.xy / cb.w * uRes, dir = normalize(sb - sa + 1e-6), nrm = vec2(-dir.y, dir.x);
   float width = 1.0 * uPxRatio + 1.0;
   vec4 c = mix(ca, cb, aCorner.x); c.xy += nrm * aCorner.y * width / uRes * c.w;
-  if (aState < 0.5 || aLLD.z < 1.0) c = vec4(2.0, 2.0, 2.0, 1.0);
+  if (aState < 1.5 || aLLD.z < 1.0) c = vec4(2.0, 2.0, 2.0, 1.0); // a stalk only for a row sent to depth, never for the row under the cursor
   gl_Position = c; vKm = aLLD.z * aCorner.x; vAlong = aCorner.x; vAcross = aCorner.y * width;
   vec3 h = e * warp(1.0 - aLLD.z / ${EARTH_KM}.0); vLen = length(sb - sa) * aCorner.x;
   vOff = (uCut > 0.5 && h.x > ${OFF_FACE} && h.z > ${OFF_FACE}) ? 1.0 : 0.0;

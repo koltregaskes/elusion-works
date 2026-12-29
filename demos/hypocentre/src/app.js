@@ -577,7 +577,7 @@ function drawMarks(i, settled) {
   const ids = ['b', 'bu', 'bd', sx < 0 ? 'aL' : 'aR', 'av', sx < 0 ? 'aR' : 'aL'], camMoving = !!view.qTarget || !!zoomMove || !view.zoom.settled, held0 = marks.pick && (camMoving || (marks.pickI === j && marks.labO > 0)) ? ids.indexOf(marks.pick) : -1; let held = held0, beside = narrow.matches; /* on a phone the figure always stands beside the dot, in every view: dot and figure are one thing, and no move of the camera has to rearrange them */ if (beside && held >= 0 && held < 3 && !resetMove) held = -1; /* a reset carries the mark across the face and the head of its line out of the picture: the figure goes to stand beside the mark once, out of sight, at the start, and rides there to rest; it does not hop over half way */
   if (narrow.matches && resetMove && !reducedMotion.matches && held >= 0 && held < 3 && marks.rel) { marks.slide = { u: 0, x: marks.rel.x, y: marks.rel.y }; held = -1; beside = true; } else if (narrow.matches && resetMove && held < 0) beside = true; marks.swapO = 1; /* on a phone a reset carries the head of the mark's line out of the picture, so the figure goes to stand beside the mark at the start and rides there to rest. It slides there, in sight all the way: read blind, fading it out and in left it unreadable for two frames, and hopping was worse. A wide screen keeps the figure at the head of its line, where it swings round with it */
   let pick = held >= 0 && C[held] && fits(C[held]) ? held : beside && C.findIndex((c, k) => k >= 3 && c && fits(c)) >= 0 ? C.findIndex((c, k) => k >= 3 && c && fits(c)) : C.findIndex(c => c && fits(c)); if (pick < 0) pick = C.findIndex(c => c && inside(c));
-  if (!camMoving && marks.pick && pick >= 0 && ids[pick] !== marks.pick && marks.pickI === j && !reducedMotion.matches) marks.labO = 0; /* at rest it may take a better side: it fades in there, it does not jump */ marks.pick = pick >= 0 ? ids[pick] : ''; marks.pickI = j; const r = pick >= 0 ? C[pick] : null;
+  if (marks.pick && pick >= 0 && ids[pick] !== marks.pick && marks.pickI === j && marks.rel && !marks.slide && !reducedMotion.matches) marks.slide = { u: 0, x: marks.rel.x, y: marks.rel.y }; /* when it takes another side, at rest or on the way, it slides there in sight: it never jumps and never goes out for a frame */ marks.pick = pick >= 0 ? ids[pick] : ''; marks.pickI = j; const r = pick >= 0 ? C[pick] : null;
   if (!r) { marks.lab.hidden = true; return; }
   marks.lab.style.opacity = (marks.o * away * marks.labO * (marks.swapO ?? 1)).toFixed(3);
   let lx = r.x, ly = r.y; if (marks.slide) { const sl = marks.slide; sl.u = Math.min(1, sl.u + dtm / 240); const e = 1 - (1 - sl.u) ** 3, k = 1 - e; lx += (a.x + sl.x - r.x) * k; ly += (a.y + sl.y - r.y) * k; if (sl.u >= 1) marks.slide = null; else invalidate(); } marks.rel = { x: lx - a.x, y: ly - a.y }; /* where the figure stands from its mark, kept so a slide can start from there */
@@ -816,11 +816,23 @@ function paint(changed) {
       const a = deg * RAD, q = byDepth.map((l, k) => { const r0 = scene.radius(l.km), B = scene.project([Math.cos(a) * r0, Math.sin(a) * r0, 0]), y = snapPx(y0 + k * pitch); return { x: x0, y, w: ws[k], h, lead: [B.x, B.y, x0 - 3, y + h / 2] }; });
       if (q.every(r => clear(r) && off(r) && r.lead[2] - r.lead[0] > 8)) { column = q; break find; } }
   }
+  const nowL = performance.now(), gapL = nowL - (labels.at || nowL), dtL = gapL > 100 ? 16 : gapL /* after a pause in drawing the first step is one frame's worth, not the whole pause */; labels.at = nowL; const fallingL = calloutO < (labels.cWas ?? 1); labels.cWas = calloutO; /* while all the figures are going out together for a move of the camera, each keeps its place and goes with them: it does not also go out on its own, twice as fast */
   byDepth.forEach((l, k) => {
     let r = null, out = false;
     if (base !== undefined) { r = callout(l, base - k * fan); out = true; }
     else if (column) { r = column[k]; out = true; }
     else if (view.cut) { const fits = q => clear(q) && inBand(l, q); for (const deg of [l.at, ...TICK_AT, ...SWEEP]) { if (deg == null) continue; const q = labelRect(l, deg); if (fits(q)) { r = q; l.at = deg; break; } } }
+    // A figure changes its place only out of sight. When its new place is a different kind (fan, column, on the face), or further
+    // off than its own boundary moved, or it has no place at all, it first goes out where it stands over a few frames; then it comes up in the new place.
+    { const r0 = scene.radius(l.km), A = scene.project([Math.cos(SECTION_ANGLE) * r0, Math.sin(SECTION_ANGLE) * r0, 0]), ref = l.anc ? Math.hypot(A.x - l.anc.x, A.y - l.anc.y) : 0; l.anc = A;
+      const key = !r ? '' : out ? (base !== undefined ? 'fan' : 'col') : 'face', far = r && l.last && (key !== l.key || Math.hypot(r.x - l.last.x, r.y - l.last.y) > 16 + 2.5 * ref);
+      if (reducedMotion.matches || (!l.last && !l.ever)) l.o = 1; else if (!l.last && r && !(l.o < 1)) l.o = 0; /* one that had no place comes up over a few frames; only the very first picture has them all at once */ if (r) l.ever = true; if (reducedMotion.matches || (!l.last && !r)) { /* nothing to carry over */ }
+      else if ((far || !r) && l.o > 0.04 && calloutO > 0.04) { if (!fallingL) l.o = Math.max(0, l.o - dtL / 110); moving = true; if (r) placed.push(r); const q = l.last, a = calloutO * l.o;
+        l.drawn = { x: q.x, y: q.y, a }; for (const e of l.svg) e.style.opacity = a.toFixed(2);
+        if (HIC) { if (l.tex && a > 0) scene.drawHtml(l.tex, q, l.out ? { alpha: a } : { alpha: a, planeZ: 0.0005 }); } else l.el.style.opacity = a.toFixed(2);
+        return; }
+      else if (far || !r) l.o = 0; else if (l.o < 1) { l.o = Math.min(1, l.o + dtL / 140); moving = true; }
+      l.key = key; l.last = r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null; }
     const show = !!r;
     if (show) placed.push(r); l.rect = r; l.out = out; l.lead = show && out ? r.lead : null;
     if (out !== l.wasOut) { l.wasOut = out; l.el.classList.toggle('out', out); if (HIC) moving = true; }
@@ -828,10 +840,10 @@ function paint(changed) {
     const [casing, line, dot] = l.svg;
     if (l.lead) { for (const e of [casing, line]) { e.removeAttribute('hidden'); for (const [n, v] of [['x1', r.lead[0] - P.x], ['y1', r.lead[1] - P.y], ['x2', r.lead[2] - P.x], ['y2', r.lead[3] - P.y]]) e.setAttribute(n, v.toFixed(1)); } dot.removeAttribute('hidden'); dot.setAttribute('cx', (r.lead[0] - P.x).toFixed(1)); dot.setAttribute('cy', (r.lead[1] - P.y).toFixed(1)); }
     else for (const e of l.svg) e.setAttribute('hidden', '');
-    for (const e of l.svg) e.style.opacity = calloutO < 1 ? calloutO.toFixed(2) : '';
+    const lo = calloutO * (l.o ?? 1); l.drawn = show ? { x: r.x, y: r.y, a: lo } : null; /* what this picture shows of it, for the tests */ for (const e of l.svg) e.style.opacity = lo < 1 ? lo.toFixed(2) : '';
     if (!show) return;
-    if (HIC) { if (l.tex && calloutO > 0) scene.drawHtml(l.tex, r, out ? { alpha: calloutO } : { alpha: calloutO, planeZ: 0.0005 }); place(l.el, r.x, r.y); }
-    else { l.el.style.transform = `translate(${r.x}px, ${r.y}px)`; l.el.style.opacity = calloutO < 1 ? calloutO.toFixed(2) : ''; }
+    if (HIC) { if (l.tex && lo > 0) scene.drawHtml(l.tex, r, out ? { alpha: lo } : { alpha: lo, planeZ: 0.0005 }); place(l.el, r.x, r.y); }
+    else { l.el.style.transform = `translate(${r.x}px, ${r.y}px)`; l.el.style.opacity = lo < 1 ? lo.toFixed(2) : ''; }
   });
   // The Earth is never shown half made. Until its map is in and one whole picture is drawn, the page background stands
   // in its place; then it comes up once, over 450 ms, with its figures.
