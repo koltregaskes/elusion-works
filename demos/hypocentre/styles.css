@@ -482,7 +482,8 @@ html[data-gl="0"] body > .lab, html[data-gl="0"] #marks, html[data-gl="0"] #wave
 /* The earthquake's mark on the scale goes with the card and the words that describe it, never before them. */
 .dock.leaving.keep .dock-scale .ev { opacity: var(--stay, 1); transition: none; }
 .dock.leaving.keep.out .dock-scale .ev { opacity: 0; }
-/* The earthquake's tick on the scale goes home to 0 km while its dot comes up to the ground. */
+/* The earthquake's tick on the scale goes home to 0 km in step with the ring on the Earth; its figure goes before the tick moves. */
+.dock.leaving .dock-scale .ev:not(.tk), .dock.leaving.keep .dock-scale .ev:not(.tk), .dock.leaving.keep.out .dock-scale .ev:not(.tk) { opacity: var(--evf, 0); transition: none; }
 .dock.leaving .dock-scale line.ev.tk, .dock.leaving.keep.out .dock-scale line.ev.tk { opacity: var(--tko, 0); transform: translateX(var(--tkx, 0px)); transition: none; }
 .dock.leaving.keep.out .dock-card { background: var(--panel-solid); border-radius: 5px 0 0 5px; }
 @media (max-width: 1019px) { .dock.leaving.keep.out .dock-card { border-radius: 5px 5px 0 0; } }

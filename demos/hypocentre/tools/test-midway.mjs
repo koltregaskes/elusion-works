@@ -6,14 +6,15 @@
 //   B. Enter on the same row 200 ms into a put back.
 //   C. Enter on another row 160 ms into a put back.
 //   D. Escape 240 ms into a reset of the view.
-// In each: the band is never empty (more than 40 ms with nothing in it above 0.15; one set of words fading out as
-// another fades in in the same place is below that for about 25 ms at the crossing, which is the send's own form and is
-// not a fault); its words are never swapped for other words in one picture at full
+// In each: the band is never empty: no picture with nothing in it above 0.15. The one allowance is during a send,
+// where one set of words fades out as another fades in in the same place and is below that for about 25 ms at the
+// crossing (the send's own form): there, up to 40 ms. A put back gets no allowance; its words are never swapped for other words in one picture at full
 // strength; the depth figure never shows on the Earth while nothing is at depth; and the key is not lost.
 // During D the dot itself is read from the pixels of the picture: after the key it is whole or it is not there, never a
 // part of a dot cut by the wall of the section.
-//   E. A put back left alone: the earthquake's dot climbs its line to the ground (each picture nearer than the last),
-//      and its tick on the scale slides home to 0 km, both before the band says nothing is at depth.
+//   E. A put back left alone: the earthquake's own point stays at its depth; the gold ring that measured it leaves it and
+//      climbs the line to the ground (each picture nearer than the last); the scale's tick slides home to 0 km, and the
+//      scale's figure is gone before the tick has moved.
 import { serve, playwright, PAGE, settle } from './lib/browser.mjs';
 const { chromium } = playwright(), server = await serve(), browser = await chromium.launch();
 const results = [], check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail });
@@ -34,9 +35,9 @@ for (const [label, opt, q] of RUNS) {
   const open = async () => { const page = await (await browser.newContext(opt)).newPage(); page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && errs.push(m.text())); await page.goto(server.url + PAGE + q); await settle(page);
     const ids = await page.evaluate(() => { const h = window.hypocentre, S = h.store; let a = -1; for (let k = 0; k < S.n; k++) if (Math.round(S.depth[k]) === 522) a = k; h.setCursor(a); h.rows[a].scrollIntoView({ block: 'center' }); h.rows[a].focus(); return [a, a + 1]; }); await settle(page); return { page, ids }; };
   const read = async (page, name, lost) => { const S = await page.evaluate(() => window.__S), k = S.findIndex(o => o.ev), after = S.slice(k + 1), before = S[k - 1]; const empty = [], swap = [], ghost = []; let prev = before;
-    let run = -1; for (const o of after) { if (o.hint < 0.15 && o.where < 0.15 && o.card < 0.15) { if (run < 0) run = o.t; else if (o.t - run > 40) empty.push(o.t); } else run = -1; if (prev && prev.words !== o.words && prev.hint >= 0.6 && o.hint >= 0.6) swap.push(`${o.t} ms: "${prev.words}" to "${o.words}"`); if (!o.pins && o.fig > 0.1) ghost.push(`${o.t} ms at ${o.fig}`); prev = o; }
+    let run = -1; for (const o of after) { if (o.hint < 0.15 && o.where < 0.15 && o.card < 0.15) { if (!o.send) empty.push(o.t); /* outside a send, one picture of an empty band is a fault */ else if (run < 0) run = o.t; else if (o.t - run > 40) empty.push(o.t); } else run = -1; if (prev && prev.words !== o.words && prev.hint >= 0.6 && o.hint >= 0.6) swap.push(`${o.t} ms: "${prev.words}" to "${o.words}"`); if (!o.pins && o.fig > 0.1) ghost.push(`${o.t} ms at ${o.fig}`); prev = o; }
     check(`[${label}] ${name}: the pictures after the key were watched`, after.length > 12, `${after.length} pictures`);
-    check(`[${label}] ${name}: the band is never empty for longer than 40 ms`, !empty.length, `empty at ${empty.slice(0, 6).join(', ')} ms`);
+    check(`[${label}] ${name}: the band is never empty`, !empty.length, `empty at ${empty.slice(0, 6).join(', ')} ms`);
     check(`[${label}] ${name}: the band's words are never swapped for others in one picture at full strength`, !swap.length, swap.slice(0, 3).join(' | '));
     check(`[${label}] ${name}: the depth figure never shows on the Earth while nothing is at depth`, !ghost.length, ghost.slice(0, 4).join(' | '));
     return { S, after, lost }; };
@@ -59,13 +60,17 @@ for (const [label, opt, q] of RUNS) {
     await read(page, 'D, Escape during a reset'); const end = await page.evaluate(() => window.hypocentre.pinned.size); check(`[${label}] D, Escape during a reset: nothing is at depth at the end`, end === 0, `at depth: ${end}`); await page.context().close(); }
   { const { page, ids } = await open(); await page.keyboard.press('Enter'); await page.waitForTimeout(2800); await settle(page);
     await page.evaluate(i => { const h = window.hypocentre, S = h.store, $ = id => document.getElementById(id); window.__E = []; const f = () => { const b = h.scene.project(h.scene.worldOf(S.lon[i], S.lat[i], 0)), r = $('ring'), q = r.getBoundingClientRect(), tk = document.querySelector('.dock-scale line.ev.tk'), z = document.querySelector('.dock-scale rect').getBoundingClientRect(), t = tk.getBoundingClientRect(), de = $('dockEmpty');
-      window.__E.push({ back: !!(h.pinned.get(i) && h.pinned.get(i).back), pins: h.pinned.size, ring: r.hasAttribute('hidden') || +getComputedStyle(r).opacity < 0.05 ? -1 : Math.hypot(q.left + q.width / 2 - b.x, q.top + q.height / 2 - b.y), tick: getComputedStyle(tk).display === 'none' ? -1 : t.left + t.width / 2 - z.left, tko: +getComputedStyle(tk).opacity, said: !de.hidden && /^Nothing at depth/.test(de.textContent) && +getComputedStyle(de).opacity > 0.5 }); requestAnimationFrame(f); }; requestAnimationFrame(f); }, ids[0]);
+      window.__E.push({ back: !!(h.pinned.get(i) && h.pinned.get(i).back), pins: h.pinned.size, ring: r.hasAttribute('hidden') || +getComputedStyle(r).opacity < 0.05 ? -1 : Math.hypot(q.left + q.width / 2 - b.x, q.top + q.height / 2 - b.y), tick: getComputedStyle(tk).display === 'none' ? -1 : t.left + t.width / 2 - z.left, tko: +getComputedStyle(tk).opacity, fig: (() => { const e = document.querySelector('.dock-scale text.ev'); return e && getComputedStyle(e).display !== 'none' ? +getComputedStyle(e).opacity : 0; })(), stay: (() => { const e = $('stay'); if (!e || e.hasAttribute('hidden') || +getComputedStyle(e).opacity < 0.05) return -1; const q = e.getBoundingClientRect(), a = h.scene.project(h.scene.worldOf(S.lon[i], S.lat[i], S.depth[i])); return Math.hypot(q.left + q.width / 2 - a.x, q.top + q.height / 2 - a.y); })(), gold: getComputedStyle(r).fill === 'none', said: !de.hidden && /^Nothing at depth/.test(de.textContent) && +getComputedStyle(de).opacity > 0.5 }); requestAnimationFrame(f); }; requestAnimationFrame(f); }, ids[0]);
     await page.keyboard.press('Escape'); await page.waitForTimeout(1200); const E = (await page.evaluate(() => window.__E)).filter(o => o.back), R = E.filter(o => o.ring >= 0).map(o => o.ring), T = E.filter(o => o.tick >= 0 && o.tko > 0.05).map(o => o.tick);
     const falls = a => a.every((v, k) => !k || v <= a[k - 1] + 0.6);
     check(`[${label}] E, a put back: the pictures of it were watched`, E.length > 12, `${E.length} pictures`);
-    check(`[${label}] E, a put back: the dot climbs its line, each picture nearer the ground than the last`, R.length > 8 && falls(R) && R[0] - R[R.length - 1] > 12, `${R.length} pictures, from ${R[0]?.toFixed(1)} to ${R[R.length - 1]?.toFixed(1)} px from the ground`);
-    check(`[${label}] E, a put back: the dot comes to within its own width of the ground before it goes`, R.length && R[R.length - 1] < 14, `${R[R.length - 1]?.toFixed(1)} px`);
-    check(`[${label}] E, a put back: the tick on the scale slides towards 0 km, never back`, T.length > 8 && falls(T) && T[0] - T[T.length - 1] > 8, `${T.length} pictures, from ${T[0]?.toFixed(1)} to ${T[T.length - 1]?.toFixed(1)} px from 0 km`);
+    check(`[${label}] E, a put back: the ring climbs the line, each picture nearer the ground than the last`, R.length >= 5 && falls(R) && R[0] - R[R.length - 1] > 12, `${R.length} pictures, from ${R[0]?.toFixed(1)} to ${R[R.length - 1]?.toFixed(1)} px from the ground`);
+    check(`[${label}] E, a put back: the ring comes to within its own width of the ground before it goes`, R.length && R[R.length - 1] < 14, `${R[R.length - 1]?.toFixed(1)} px`);
+    check(`[${label}] E, a put back: the tick on the scale slides towards 0 km, never back`, T.length >= 5 && falls(T) && T[0] - T[T.length - 1] > 8, `${T.length} pictures, from ${T[0]?.toFixed(1)} to ${T[T.length - 1]?.toFixed(1)} px from 0 km`);
+    { const St = E.filter(o => o.stay >= 0).map(o => o.stay), filled = E.filter(o => o.ring >= 0 && !o.gold).length, early = E.filter(o => o.fig > 0.1 && o.tick >= 0 && T.length && T[0] - o.tick > 1.5);
+      check(`[${label}] E, a put back: the earthquake's own point stays at its depth while the ring leaves it`, St.length >= 5 && Math.max(...St) < 2, `${St.length} pictures, at most ${St.length ? Math.max(...St).toFixed(1) : '-'} px from its place`);
+      check(`[${label}] E, a put back: what travels is the gold ring, never a filled dot`, !filled, `${filled} pictures with the ring filled`);
+      check(`[${label}] E, a put back: the scale's figure is gone before its tick has moved`, !early.length, `${early.length} pictures with the figure showing and the tick already moved`); }
     await page.context().close(); }
   check(`[${label}] no error through any of it`, !errs.length, errs.slice(0, 2).join(' | '));
 }
