@@ -265,3 +265,40 @@ body.embed .ctl label.is-gate { display: grid !important; }
   body.embed .oplog { width: calc(100% - 16px); }
   body.embed .ctl { position: fixed; right: 8px; bottom: auto; top: 64px !important; width: min(200px, calc(100% - 16px)); }
 }
+
+/* the log is taller now that it carries the hill chart: keep the mode caption above it */
+body:not(.sequencing) .mode { bottom: 228px; }
+
+/* phones, last so the sequencing and pill rules above do not win: the mode reads under the
+   operator controls, clear of the card strip whatever height its cards are */
+@media (max-width: 760px) {
+  body .mode, body:not(.sequencing) .mode, body.sequencing .mode { top: 118px; bottom: auto; right: 12px; }
+  .ctl[open] ~ .mode { display: none; }
+  .col.right { align-items: flex-end; }
+  .ch b, .ctl summary, .chips button, .scn button, .ctl label, .sys li b { font-size: 10px; }
+  .mode span, .mode #modeS, .seq button, .sys li small, .sys .pill { font-size: 9.5px; }
+  .trk .ends { font-size: 8.5px; letter-spacing: .03em; gap: 6px; }
+  .trk .ends > *, .oplog .ch b, .seq button { white-space: nowrap; }
+  .trk .ends b { overflow: hidden; text-overflow: ellipsis; }
+  .slow button { font-size: 8.5px; }
+  .legend i { font-size: 9px; }
+  .legend { gap: 4px 8px; }
+  .opl { grid-template-columns: auto minmax(0, 1fr); }
+  #cSys { max-width: 270px; }
+}
+@media (max-width: 480px) {
+  .idblock { flex: 0 0 44px; }
+  .ttl { padding-left: 10px; padding-right: 6px; }
+  .ttl h1 { font-size: 20px; }
+  .styles { flex: 0 0 auto; padding: 0 8px 0 0; margin-left: auto; }
+  .styles a, .styles span, .styles button { padding: 5px 6px; letter-spacing: .04em; }
+}
+@media (max-width: 360px) {
+  .ttl h1 { font-size: 17px; padding-top: 2px; }
+  .ttl h1 i { display: none; }
+  .styles a, .styles span, .styles button { padding: 5px 4px; letter-spacing: 0; }
+  .oplog .ch b { letter-spacing: .02em; }
+  .trk .ends { gap: 3px; letter-spacing: 0; font-size: 8px; } .slow { gap: 2px; } .slow button { padding: 2px 3px; font-size: 8px; letter-spacing: 0; }
+  .legend { gap: 3px 5px; } .legend i { font-size: 8px; letter-spacing: 0; gap: 3px; }
+  body.sequencing .col.right { bottom: 264px; }
+}

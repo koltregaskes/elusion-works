@@ -363,17 +363,28 @@ function drawCallouts() {
   }
   const { LL, RL } = bands();
   pool.forEach((p, i) => {
-    const c = set[i];
-    if (!c) { p.div.style.display = 'none'; p.pl.style.display = p.dot.style.display = 'none'; p.sx = null; return; }
-    const { x, y, ty } = want[i];
-    let { side, tx } = want[i];
-    const ok = want[i].z < 1 && x > LL && x < RL && y > 100 && y < H - 150;
-    p.div.style.display = ok ? '' : 'none'; p.pl.style.display = p.dot.style.display = ok ? '' : 'none';
-    if (!ok) return;
-    if (p.label !== c[1]) { p.label = c[1]; p.div.querySelector('b').textContent = c[1]; p.div.querySelector('span').textContent = c[2]; p.w = p.div.offsetWidth || 150; }
+    const c = set[i], w = want[i]; if (!w) return;
+    const { x, y } = w; let { side, tx } = w;
+    w.ok = w.z < 1 && x > LL && x < RL && y > 100 && y < H - 150;
+    if (!w.ok) return;
+    if (p.label !== c[1]) { p.div.style.display = ''; p.label = c[1]; p.div.querySelector('b').textContent = c[1]; p.div.querySelector('span').textContent = c[2]; p.w = p.div.offsetWidth || 150; }
     // keep the label in the gap between the side columns: flip it, or slide it inward
     if (side > 0 && tx + 8 + p.w > RL) { if (x - 90 - 8 - p.w >= LL) { side = -1; tx = x - 90; } else tx = RL - 8 - p.w; }
     else if (side < 0 && tx - 8 - p.w < LL) { if (x + 90 + 8 + p.w <= RL) { side = 1; tx = x + 90; } else tx = LL + 8 + p.w; }
+    w.side = side; w.tx = tx; w.x0 = side > 0 ? tx + 8 : tx - 8 - p.w; w.x1 = w.x0 + p.w;
+  });
+  // a flip or a slide can land one label on another: separate the boxes where they finally sit
+  for (let pass = 0; pass < 8; pass++) for (let a = 0; a < want.length; a++) for (let b = a + 1; b < want.length; b++) {
+    const A = want[a], B = want[b]; if (!A?.ok || !B?.ok || A.x0 >= B.x1 || B.x0 >= A.x1) continue;
+    const gap = 28 - Math.abs(A.ty - B.ty);
+    if (gap > 0) { const s = A.ty <= B.ty ? -1 : 1; A.ty += s * gap / 2; B.ty -= s * gap / 2; }
+  }
+  pool.forEach((p, i) => {
+    const c = set[i];
+    if (!c) { p.div.style.display = 'none'; p.pl.style.display = p.dot.style.display = 'none'; p.sx = null; return; }
+    const { x, y, ty, side, tx, ok } = want[i];
+    p.div.style.display = ok ? '' : 'none'; p.pl.style.display = p.dot.style.display = ok ? '' : 'none';
+    if (!ok) return;
     p.sx = p.sx === null || p.side !== side ? tx : p.sx + (tx - p.sx) * 0.2; p.sy = p.sy === null ? ty : p.sy + (ty - p.sy) * 0.2; p.side = side;
     p.div.style.transform = `translate(${side > 0 ? p.sx + 8 : p.sx - 8}px, ${p.sy - 9}px) translateX(${side > 0 ? 0 : -100}%)`;
     p.div.style.textAlign = side > 0 ? 'left' : 'right';
