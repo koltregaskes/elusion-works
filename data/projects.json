@@ -81,7 +81,7 @@
     "name": "Repo Foundry",
     "kind": "HUB",
     "family": "Elusion Works",
-    "status": "live",
+    "status": "not-yet-public",
     "href": "https://koltregaskes.github.io/repo-foundry/",
     "blurb": "Curated foundry floor for high-signal open-source repositories and operator notes.",
     "image": "assets/img/frontdoor/repo-foundry.svg",

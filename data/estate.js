@@ -113,7 +113,7 @@ export const estateItems = [
     group: "hubs",
     type: "hub",
     family: "Elusion Works",
-    status: "live",
+    status: "not-yet-public",
     url: "https://koltregaskes.github.io/repo-foundry/",
     blurb: "Curated foundry floor for high-signal open-source repositories and operator notes.",
     sectionOrder: 9,
