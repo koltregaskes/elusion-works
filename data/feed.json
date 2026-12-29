@@ -1,7 +1,7 @@
 {
   "stats": {
     "sites": 8,
-    "tools": 4,
+    "tools": 3,
     "games": 2
   },
   "ticker": [
@@ -20,8 +20,8 @@
       "timestamp": "2026-05-15T18:00:00Z"
     },
     {
-      "kind": "SHIPPED",
-      "text": "News Pipeline - AI digest routing, automated end to end",
+      "kind": "BUILD LOG",
+      "text": "News Pipeline - a studio update on AI digest routing",
       "tag": "TOOL",
       "href": "https://github.com/koltregaskes",
       "timestamp": "2026-05-14T12:00:00Z"

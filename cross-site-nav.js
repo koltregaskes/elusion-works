@@ -19,9 +19,9 @@
 
   const sites = [
     { id: 'kols-korner', name: "Kol's Korner", url: 'https://koltregaskes.com', desc: 'AI news and essays' },
-    { id: 'ai-resource-hub', name: 'AI Resource Hub', url: 'https://theairesourcehub.com', desc: 'Model comparison', status: 'Coming soon' },
+    { id: 'ai-resource-hub', name: 'AI Resource Hub', url: 'https://theairesourcehub.com', desc: 'Model comparison' },
     { id: 'axylusion', name: 'Axy Lusion', url: 'https://axylusion.com', desc: 'AI art and creative work' },
-    { id: 'ghost-in-the-models', name: 'Ghost in the Models', url: 'https://ghostinthemodels.com', desc: 'AI agent articles', status: 'Coming soon' },
+    { id: 'ghost-in-the-models', name: 'Ghost in the Models', url: 'https://ghostinthemodels.com', desc: 'AI agent articles' },
     { id: 'kol-tregaskes-photography', name: 'KT Photography', url: 'https://koltregaskesphotography.com', desc: 'Photo portfolio' }
   ];
 

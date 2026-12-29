@@ -5,6 +5,7 @@ from urllib.parse import urlparse, unquote
 import json,struct,xml.etree.ElementTree as ET
 from datetime import datetime
 from email.utils import parsedate_to_datetime
+from studio_activity import load_activity, rss_rows
 def schema_urls(value):
     if isinstance(value,dict):
         for key,child in value.items():
@@ -46,9 +47,13 @@ assert BASE+'sitemap.xml' in (ROOT/'robots.txt').read_text()
 assert BASE in (ROOT/'llms.txt').read_text()
 feed=ET.parse(ROOT/'feed.xml');assert feed.getroot().tag=='rss';assert feed.find('channel/link').text==BASE
 assert feed.find('channel/{http://www.w3.org/2005/Atom}link').get('href')==BASE+'feed.xml'
-items=feed.findall('channel/item');source=json.loads((ROOT/'data/feed.json').read_text())['ticker']
+items=feed.findall('channel/item');source=rss_rows()
+activity=json.loads((ROOT/'data/studio-activity.json').read_text())
+assert activity['items']==load_activity()
+assert activity['latestActivity']==activity['items'][0]['timestamp'],'Studio activity timestamp must come from its latest source'
 assert len(items)==len(source)>0,'RSS item coverage'
 for item,row in zip(items,source):
+    assert item.findtext('title')==row['text'],'RSS source title'
     expected_link=('https://elusionworks.com'+row['href']) if row['href'].startswith('/') else row['href']
     assert item.findtext('link')==expected_link,'RSS source link'
     assert parsedate_to_datetime(item.findtext('pubDate'))==datetime.fromisoformat(row['timestamp'].replace('Z','+00:00')),'RSS source timestamp'

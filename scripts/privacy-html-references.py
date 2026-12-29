@@ -205,6 +205,8 @@ class References(HTMLParser):
                 self.emit("mention", value)
             elif name in {"srcset", "imagesrcset"}:
                 self.emit("srcset", value)
+            elif ns == "html" and tag == "script" and name == "data-goatcounter":
+                self.emit("url", value)
             elif name == "ping":
                 for item in re.split(r"[\t\n\f\r ]+", value.strip()):
                     if item:

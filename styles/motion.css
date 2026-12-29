@@ -125,7 +125,7 @@ html[data-theme="light"] .ew-spotlight { mix-blend-mode: multiply; opacity: 0.6;
 /* Studio stats strip */
 .ew-stats { position: relative; z-index: 1; max-width: var(--max-w); margin: 4px auto 30px; padding: 0 var(--gutter); }
 .ew-stats-inner {
-  display: grid; grid-template-columns: repeat(3, 1fr) 2fr; gap: 18px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;
   padding: 22px 26px;
   background: var(--panel);
   border: 1px solid var(--line-strong);
@@ -146,33 +146,6 @@ html[data-theme="light"] .ew-spotlight { mix-blend-mode: multiply; opacity: 0.6;
   font-family: "IBM Plex Mono", monospace; font-size: 10px;
   letter-spacing: 0.18em; text-transform: uppercase; color: var(--fg-3);
 }
-.ew-stat-marquee {
-  position: relative; min-width: 0; overflow: hidden; padding-left: 18px;
-  border-left: 1px solid var(--line-strong);
-  height: 64px; gap: 8px;
-}
-.ew-mini-marquee {
-  overflow: hidden; flex: 1 1 auto; min-width: 0; width: 100%;
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-.ew-mini-marquee-track {
-  display: inline-flex; gap: 28px; width: 100%; min-width: 0;
-  font-family: "Outfit", system-ui; font-size: 0.95rem;
-}
-.ew-mini-marquee-item { display: inline-flex; align-items: center; gap: 10px; min-width: 0; width: 100%; }
-.ew-mini-marquee-item span:not(.ew-live-dot):not(.ew-mono):not(.ew-marquee-sep) {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ew-mini-marquee-item .ew-mono { color: var(--copper); font-size: 10px; }
-.ew-mini-marquee-item .ew-marquee-sep { color: var(--copper); opacity: 0.5; }
-@media (max-width: 980px) {
-  .ew-stats-inner { grid-template-columns: repeat(3, 1fr); }
-  .ew-stat-marquee { grid-column: 1 / -1; border-left: 0; padding-left: 0; padding-top: 14px; border-top: 1px solid var(--line-strong); }
-}
-
 /* Per-plate scroll-driven entry */
 /* Override the calmer reveal in cabinet.css. Alternates sides + rotation. */
 .ew-plate {
@@ -241,5 +214,5 @@ body::after {
   .ew-plate { animation: none !important; }
   .ew-split-char { animation: none !important; opacity: 1; transform: none; }
   .ew-hero-inner { transform: none !important; }
-  .ew-mini-marquee-track, .ew-marquee-track, .ew-march { animation: none !important; }
+  .ew-march { animation: none !important; }
 }

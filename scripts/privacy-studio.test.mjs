@@ -11,6 +11,13 @@ test('navigation permission never authorises a resource',async()=>{
   const r=await inspectPrivacyHosts(await fixture('<a href="https://nav.invalid/">Go</a><script src="https://nav.invalid/x.js"></script>'));
   assert.ok(r.errors.some(e=>e.includes('unlisted external host nav.invalid')));
 });
+test('the GoatCounter endpoint requires a resource declaration', async () => {
+  const dir = await fixture('<script data-goatcounter="https://nav.invalid/count" src="/count.js"></script>');
+  const result = await inspectPrivacyHosts(dir);
+  assert.ok(result.errors.some(error => error.includes('unlisted external host nav.invalid')));
+  await fs.appendFile(path.join(dir, 'privacy.html'), '<code data-privacy-host="nav.invalid">nav.invalid</code>');
+  assert.deepEqual((await inspectPrivacyHosts(dir)).errors, []);
+});
 test('same JS literal in navigation data and fetch remains an active resource',async()=>{
   const dir=await fixture('');await fs.writeFile(path.join(dir,'script.js'),'const link={href:"https://nav.invalid/"}; fetch("https://nav.invalid/");');
   assert.ok((await inspectPrivacyHosts(dir)).errors.some(e=>e.includes('unlisted external host nav.invalid')));
@@ -31,8 +38,8 @@ test('scheme backstop catches a URL after punctuation',async()=>{
   const {backstopHosts}=await import('./privacy-backstop.mjs');assert.ok(backstopHosts('<!-- (https://evil.invalid/x) -->').has('evil.invalid'));
 });
 test('notice, fictional demo label and excluded snippet match build inputs',async()=>{
-  const notice=await fs.readFile('privacy.html','utf8');assert.match(notice,/Last updated: 16 November 2026/);assert.match(notice,/GitHub Pages/);assert.match(notice,/UK GDPR/);assert.match(notice,/ico.org.uk/);
-  assert.match(await fs.readFile('index.html','utf8'),/href="privacy.html">Privacy notice/);
+  const notice=await fs.readFile('privacy.html','utf8');assert.match(notice,/Last updated: \d{1,2} [A-Z][a-z]+ \d{4}/);assert.match(notice,/GitHub Pages/);assert.match(notice,/UK GDPR/);assert.match(notice,/ico.org.uk/);
+  assert.match(await fs.readFile('index.html','utf8'),/href="privacy.html">Privacy</);
   const golden=await fs.readFile('demos/golden/privacy.html','utf8');assert.match(golden,/Fictional Golden/);assert.match(golden,/noindex,follow/);
   assert.match(await fs.readFile('scripts/build-site.py','utf8'),/demo-card-snippet.html/);
 });

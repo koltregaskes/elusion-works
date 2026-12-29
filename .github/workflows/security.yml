@@ -22,6 +22,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=low
+      - run: node --test scripts/privacy-backstop.test.mjs
       - run: python scripts/build-site.py
       - name: Install checksum-pinned Gitleaks
         run: |
@@ -49,6 +50,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: python -m pip install tzdata==2026.6
       - run: python scripts/build-site.py
       - run: node scripts/test-demo-csp.mjs
       - run: python scripts/test-demo-csp.py
