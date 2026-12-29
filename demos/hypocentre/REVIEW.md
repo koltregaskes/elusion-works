@@ -84,6 +84,15 @@ blind readers of the same model family compared that page with the one before it
 over the picture loses Cleanliness. Three forms of the figure were mocked and read before building; the form with no
 box was ranked first by nobody, so nothing was built and the box fault stays open.
 
+Round 27 mocked three changes as strips and read each against d3bb8e4 before anything was built. Only one won
+its mock read (2 of 2): on a put back the card's lower line now dims and goes with the card on a ground that
+stays whole, in place of fading early and leaving an empty slot. Mocks that made room for the earthquake's figure
+on the phone's depth scale (four forms), moved the phone's depth figure below the dot, or spread the send's ending
+over three beats each won 1 of 2 or fewer and were not built. Read against d3bb8e4 after the build, the put back
+was preferred by 2 of 4 readers: cleaner and smoother for 3 of 4 and worse for none, but 2 of 4 mark its order
+down, because the lower line's words now stay for about 0.15 s after the mark they describe has left the scale.
+Tables and strips are in `evidence/2026-12-29/hypocentre/strips/round-27/`.
+
 ## What readers still name
 
 - Put back: what travels is a small gold bar, not the card; the card fades where it stands (4 of 4).
