@@ -76,6 +76,14 @@ hand-over on put back and its boxed depth figure over the Earth picture on a pho
 reader who saw them. The 1440 reset strips differ at the start by a sampling edge of 3 ms, measured and written
 up there. A still-point reset was read as a draft only and is not built.
 
+Round 26 (29 December, `evidence/2026-12-29/hypocentre/strips/round-26/tables.md`): the reset head start and the
+low put back hand-over were taken out again, since readers faulted both, and the two checks that had demanded them
+were removed. What was kept is one change at phone width: the depth figure stands beside the dot in every view. Six
+blind readers of the same model family compared that page with the one before it: preferred 4 of 6, clearly on reset
+(2 of 2) and one each way on send and put back, where the figure beside the earthquake gains Truth and its dark box
+over the picture loses Cleanliness. Three forms of the figure were mocked and read before building; the form with no
+box was ranked first by nobody, so nothing was built and the box fault stays open.
+
 ## What readers still name
 
 - Put back: what travels is a small gold bar, not the card; the card fades where it stands (4 of 4).
