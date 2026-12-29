@@ -63,6 +63,12 @@ Nothing has scored above 8 on any row, and no move has a row of 8s. Over twenty-
 moved from 4 to 6 into 6 to 8 and then stopped. Three larger changes of idea (a flying card, among others)
 raised Reads to 7 and 8 and dropped Cleanliness to 3 and 4, and were not built.
 
+Round 24 read the page at 7ab90bf against the page at 078d763 on put back, send and reset at both sizes
+(`evidence/2026-12-29/hypocentre/strips/round-24/tables.md`). The newer page was preferred by 10 of 12 readers;
+7 of 8 where the readers named the change that was made. Still open from it: one empty frame in the band on put
+back at 1440, the phone depth figure jumping to its dot on reset, and a first frame on reset at 1440 that the
+film rule passes and readers do not see.
+
 ## What readers still name
 
 - Put back: what travels is a small gold bar, not the card; the card fades where it stands (4 of 4).
