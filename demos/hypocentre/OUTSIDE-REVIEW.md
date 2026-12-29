@@ -92,3 +92,14 @@ Latest strips and score tables:
 A real graphics card; Microsoft Edge on Windows; an Android phone; a screen reader; any reader outside the
 maker's own model family; any person. All scores so far come from blind readers of the same family as the
 maker, which makes them blind but not independent.
+
+## Open ceiling on the put back
+
+On a put back the card's words fade out while its gold edge travels to the row, and the band's own words
+begin when the edge lands. The card cell is empty in between: 33 to 83 ms on film, measured in both modes at
+both sizes. The two sets of words are never on the cell together.
+
+Every blind reader so far has asked for more than this: the card itself should become the row. Four
+versions of that were mocked and all four failed, because whatever carries the card across has to cross
+live text in the list on its way. That form is not built. It is the known limit of this move, and a reviewer
+who sees a way to carry the card without crossing live text has found the improvement.

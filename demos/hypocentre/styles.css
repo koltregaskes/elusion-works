@@ -478,6 +478,8 @@ html[data-gl="0"] body > .lab, html[data-gl="0"] #marks, html[data-gl="0"] #wave
 .dock.leaving.stay .dock-where { background: var(--panel-solid); border-block-start-color: var(--line-soft); opacity: var(--stay, 1); }
 /* Where a bar carries the put back, the lower line belongs to the card: its words dim and go with the card's, on a ground that stays whole. When the card is out the cell takes the panel's ground itself, so what the band says next never comes up over a gap. */
 .dock.leaving.keep.stay .dock-where { opacity: 1; }
+.dock.leaving.keep.stay .dock-where { border-block-start-color: color-mix(in oklch, var(--line-soft) calc(var(--stay, 1) * 100%), transparent); } /* the line over it goes with the words under it */
+.row.is-out.letting:focus-visible::before, .row.is-out.letting::before { outline-color: color-mix(in oklch, var(--focus) calc(var(--lo, 1) * 100%), transparent); }
 .dock.leaving.keep .dock-where > * { opacity: var(--stay, 1); transition: none; }
 .dock.leaving.keep .dock-where > button { opacity: calc(var(--stay, 1) * var(--shut, 1)); } /* the close control starts to go with the key */
 .dock.leaving.keep.out .dock-where > * { opacity: 0; }
