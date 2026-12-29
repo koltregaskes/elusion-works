@@ -428,7 +428,7 @@ div.wave-say[hidden] { display: none; }
 /* The band's words never slide or get cut. On a send they are already the earthquake's own name, standing where the card's name will stand, and the card comes in over them; on a put back the prompt fades in where it stands. */
 .dock.wiping .dock-empty { opacity: var(--words, 1); }
 /* A send lands in reading order: the figure by the mark, the card through the band's words, the tick on the scale, then the band's line. */
-.dock.timed .dock-empty { opacity: var(--cover, 1); animation: none; } .dock.timed .dock-empty > * { opacity: var(--words, 1); }
+.dock.timed .dock-empty { opacity: var(--cover, 1); animation: none; } .dock.timed .dock-empty > * { opacity: var(--words, 1); } .dock.timed .dock-empty > .third { opacity: calc(var(--words, 1) * var(--th, 1)); }
 .dock.handed .dock-empty { color: transparent; } /* one card follows another: the band's empty words are not written between them */
 .dock.arriving.timed .dock-scale .ev { opacity: var(--tick, 0); transition: none; }
 .dock.arriving.timed .dock-scale line.tk { opacity: var(--tko, var(--tick, 0)); transform: translateX(var(--tkx, 0px)); }
