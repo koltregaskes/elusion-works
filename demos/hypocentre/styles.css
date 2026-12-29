@@ -479,5 +479,8 @@ html[data-gl="0"] body > .lab, html[data-gl="0"] #marks, html[data-gl="0"] #wave
 .dock.leaving.keep.stay .dock-where { opacity: 1; }
 .dock.leaving.keep .dock-where > * { opacity: var(--stay, 1); transition: none; }
 .dock.leaving.keep.out .dock-where > * { opacity: 0; }
+/* The earthquake's mark on the scale goes with the card and the words that describe it, never before them. */
+.dock.leaving.keep .dock-scale .ev { opacity: var(--stay, 1); transition: none; }
+.dock.leaving.keep.out .dock-scale .ev { opacity: 0; }
 .dock.leaving.keep.out .dock-card { background: var(--panel-solid); border-radius: 5px 0 0 5px; }
 @media (max-width: 1019px) { .dock.leaving.keep.out .dock-card { border-radius: 5px 5px 0 0; } }
