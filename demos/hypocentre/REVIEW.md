@@ -69,6 +69,13 @@ Round 24 read the page at 7ab90bf against the page at 078d763 on put back, send 
 back at 1440, the phone depth figure jumping to its dot on reset, and a first frame on reset at 1440 that the
 film rule passes and readers do not see.
 
+Round 25 (29 December, fourteen fresh blind readers) read the page at fb2d077 against the page at 078d763 and
+is recorded in `evidence/2026-12-29/hypocentre/strips/round-25/tables.md`. The newer page was preferred 4 of 10:
+it wins the phone reset and the phone send, and loses put back at both widths and the reset at 1440. Its band
+hand-over on put back and its boxed depth figure over the Earth picture on a phone are named as faults by every
+reader who saw them. The 1440 reset strips differ at the start by a sampling edge of 3 ms, measured and written
+up there. A still-point reset was read as a draft only and is not built.
+
 ## What readers still name
 
 - Put back: what travels is a small gold bar, not the card; the card fades where it stands (4 of 4).
