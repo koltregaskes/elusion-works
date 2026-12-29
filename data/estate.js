@@ -102,7 +102,7 @@ export const estateItems = [
     type: "hub",
     family: "Elusion Works",
     status: "live",
-    url: "https://stackscout.dev/",
+    url: "https://koltregaskes.github.io/stackscout/",
     blurb: "Curated scout desk for builder tools, APIs, MCPs, CLIs, and services.",
     sectionOrder: 8,
     media: { src: "assets/img/frontdoor/stackscout.svg", alt: "StackScout illustration." },
