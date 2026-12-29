@@ -475,3 +475,9 @@ html[data-earth="in"] body > .lab, html[data-earth="in"] #marks { animation: ear
 html[data-gl="0"] body > .lab, html[data-gl="0"] #marks, html[data-gl="0"] #waveBtn, html[data-gl="0"] #viewBtn, html[data-gl="0"] #stage { visibility: hidden; }
 /* On a put back the band's lower line keeps its ground until the card's words have gone: the place is never a dark box. */
 .dock.leaving.stay .dock-where { background: var(--panel-solid); border-block-start-color: var(--line-soft); opacity: var(--stay, 1); }
+/* Where a bar carries the put back, the lower line belongs to the card: its words dim and go with the card's, on a ground that stays whole. When the card is out the cell takes the panel's ground itself, so what the band says next never comes up over a gap. */
+.dock.leaving.keep.stay .dock-where { opacity: 1; }
+.dock.leaving.keep .dock-where > * { opacity: var(--stay, 1); transition: none; }
+.dock.leaving.keep.out .dock-where > * { opacity: 0; }
+.dock.leaving.keep.out .dock-card { background: var(--panel-solid); border-radius: 5px 0 0 5px; }
+@media (max-width: 1019px) { .dock.leaving.keep.out .dock-card { border-radius: 5px 5px 0 0; } }
