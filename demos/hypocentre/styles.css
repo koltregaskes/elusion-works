@@ -437,6 +437,7 @@ div.wave-say[hidden] { display: none; }
 .row-mark { position: absolute; inset: 0 auto auto 0; pointer-events: none; box-shadow: 0 0 0 1.5px var(--focus) inset; }
 @media (min-width: 1020px) { #carry { box-shadow: 0 0 12px 2px color-mix(in srgb, var(--focus) 55%, transparent); } }
 
+#cardEdge { position: fixed; inset: 0 auto auto 0; z-index: 60; inline-size: 3px; pointer-events: none; border-radius: 2px; background: var(--focus); } /* the card's left edge, gold from the frame the light lands in the ring until the card's own outline is there */
 #carry { position: fixed; inset: 0 auto auto 0; z-index: 40; pointer-events: none; border-radius: 2px; background: var(--focus); will-change: transform, opacity; }
 .gap.sending { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--focus) calc(var(--so, 1) * 100%), transparent) inset; }
 /* As the card leaves, the strip under its place lets it through: the card is drawn beneath the band and must not be cut by it. */

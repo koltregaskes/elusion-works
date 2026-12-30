@@ -47,6 +47,9 @@ for (const [label, opt, q] of RUNS) {
     return { S, after, lost }; };
   const key = async (page, k) => { await page.evaluate(k => window.__S.push({ ev: k }), k); await page.keyboard.press(k); };
 
+  // The same, on a machine that drops a frame just after the key. Put back, the send's clock runs backwards faster than it ran forwards, so one long frame can carry it from the name at strength past the point where the words change. Seen once in a full run of every suite; here the long frame is made, at five moments, so the fault does not wait for a busy machine.
+  for (const w of [640, 690, 740, 790, 840]) { const { page } = await open(); await page.evaluate(WATCH); await page.keyboard.press('Enter'); await page.waitForTimeout(w); await key(page, 'Escape'); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => { const t = performance.now(); while (performance.now() - t < 85); r(); }))); await page.waitForTimeout(900);
+    await read(page, `A, Escape ${w} ms into the send and then a frame of 85 ms`); await page.context().close(); }
   { const { page, ids } = await open(); await page.evaluate(WATCH); await page.keyboard.press('Enter'); await page.waitForTimeout(650); await key(page, 'Escape'); await page.waitForTimeout(1500);
     await read(page, 'A, Escape while the line goes down'); const end = await page.evaluate(() => window.hypocentre.pinned.size); check(`[${label}] A, Escape while the line goes down: nothing is at depth at the end`, end === 0, `at depth: ${end}`); await page.context().close(); void ids; }
   { const { page, ids } = await open(); await page.keyboard.press('Enter'); await page.waitForTimeout(2800); await settle(page); await page.evaluate(WATCH); await page.keyboard.press('Escape'); await page.waitForTimeout(200); await key(page, 'Enter'); await page.waitForTimeout(3600);
