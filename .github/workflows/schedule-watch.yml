@@ -1,0 +1,42 @@
+# Records a missed or stale scheduled workflow in rooms_os_alert_events.
+# A missed schedule produces no failed run, so workflow_run cannot see it.
+# Does not open a GitHub Issue. Issues stay disabled.
+name: Schedule watch
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: schedule-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout the schedule watcher
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Install the database client
+        working-directory: .github/scripts
+        run: npm install --no-save --no-package-lock pg@8.16.3
+
+      - name: Record a missed or stale schedule
+        env:
+          ROOMS_OS_DATABASE_URL: ${{ secrets.ROOMS_OS_DATABASE_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/check-missed-schedules.mjs

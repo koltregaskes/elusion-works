@@ -1,0 +1,31 @@
+name: Alert recorder tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Check recorder syntax and offline TLS policy
+        run: |
+          node --check .github/scripts/alert-connection-options.mjs
+          node --check .github/scripts/insert-alert-event.mjs
+          node --check .github/scripts/record-workflow-alert.mjs
+          node --check .github/scripts/check-missed-schedules.mjs
+          node --check .github/scripts/schedule-expectations.mjs
+          node --test .github/scripts/record-workflow-alert.test.mjs
+          node --test .github/scripts/check-missed-schedules.test.mjs
