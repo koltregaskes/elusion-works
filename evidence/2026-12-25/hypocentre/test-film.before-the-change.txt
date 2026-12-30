@@ -1,0 +1,29 @@
+FAIL [canvas 390x844] send to depth, on film: the band answers the key; within a third of a second its card place no longer looks as it did :: mean change of the card place by 320 ms: 0.0
+FAIL [canvas 390x844] send to depth, on film: the row keeps its outline in the list while the Earth answers; the eye is not left without the thing it chose :: outline pixels before 12; 31 of 31 frames from 150 to 700 ms with under half, first at 164 ms (0)
+FAIL [canvas 390x844] send to depth, on film: no words are cut by the top edge of the card place; the old words do not slide out through it :: 5 frames with words on the edge, first at 1064 ms (22 lit pixels, 0 at rest)
+ok   [canvas 390x844] send to depth, on film: the band's card place is never empty; words are on it in every frame :: 78 frames, never under 1210 of 1227
+ok   [canvas 390x844] send to depth, on film: the line from the ground to the earthquake is seen going down, part drawn in at least three frames 100 ms apart :: 3 part-drawn steps; 21 points on the line read; cover 0 0 0 0 0 67 100
+ok   [canvas 390x844] send to depth, on film: once the Earth is still the mark only grows; no frame shows less of it than the one before :: still from 629 ms
+ok   [canvas 390x844] send to depth, on film: nothing of the mark is drawn at its resting place while the Earth is still turning
+ok   [canvas 390x844] reset view, on film: the earthquake's dot is on the screen in every frame of the move (it was in sight before and is in sight after) :: in sight before true, after true; missing in 0 of 60 frames
+ok   [canvas 390x844] reset view: the whole Earth is back with north up, and the earthquake at depth is on the cut face and in sight :: north is 8.0 degrees from upright; zoom 0.00; mark in sight true
+ok   [canvas 390x844] reset view, on film: the move is spread over time; no single 100 ms step holds more than 45% of all the change :: change per 100 ms: 39.1 60.8 115.5 117.3 82.1 50.7 20.5 5.5 2.5 20.9 1.1 0
+FAIL [canvas 390x844] zoom, on film: one press is answered at once; at least 30% of the change in the picture has happened by 200 ms, and it does not wait and then lurch :: share by 200 ms 21%; change per 100 ms: 23.2 36 79 83.5 32.1 3.8 24
+ok   [canvas 390x844] zoom, on film: the move is spread over time; at least four 100 ms steps show the picture changing and none holds more than 45% of it :: change per 100 ms: 28.7 83.9 118.5 131.6 34.8 4.8 3.3 0.8 13.7 0
+ok   [canvas 390x844] zoom, on film: the earthquake's dot is on the screen in every frame :: missing in 0 of 37 frames
+ok   [canvas 390x844] zoom: the view closes on the earthquake; it ends within a third of the picture from the middle, with the ground above it still in the picture :: 7% of the picture from the middle; ground point in the picture: true
+FAIL [overlay 1440x900] send to depth, on film: the band answers the key; within a third of a second its card place no longer looks as it did :: mean change of the card place by 320 ms: 0.0
+FAIL [overlay 1440x900] send to depth, on film: the row keeps its outline in the list while the Earth answers; the eye is not left without the thing it chose :: outline pixels before 22; 14 of 14 frames from 150 to 700 ms with under half, first at 177 ms (0)
+FAIL [overlay 1440x900] send to depth, on film: no words are cut by the top edge of the card place; the old words do not slide out through it :: 1 frames with words on the edge, first at 1110 ms (165 lit pixels, 0 at rest)
+ok   [overlay 1440x900] send to depth, on film: the band's card place is never empty; words are on it in every frame :: 37 frames, never under 1188 of 1188
+ok   [overlay 1440x900] send to depth, on film: the line from the ground to the earthquake is seen going down, part drawn in at least three frames 100 ms apart :: 5 part-drawn steps; 21 points on the line read; cover 0 0 0 0 14 62 86 95 100
+ok   [overlay 1440x900] send to depth, on film: once the Earth is still the mark only grows; no frame shows less of it than the one before :: still from 667 ms
+ok   [overlay 1440x900] send to depth, on film: nothing of the mark is drawn at its resting place while the Earth is still turning
+ok   [overlay 1440x900] reset view, on film: the earthquake's dot is on the screen in every frame of the move (it was in sight before and is in sight after) :: in sight before true, after true; missing in 0 of 48 frames
+ok   [overlay 1440x900] reset view: the whole Earth is back with north up, and the earthquake at depth is on the cut face and in sight :: north is 8.0 degrees from upright; zoom 0.00; mark in sight true
+ok   [overlay 1440x900] reset view, on film: the move is spread over time; no single 100 ms step holds more than 45% of all the change :: change per 100 ms: 17.7 57.1 88.3 146.8 75.5 61.5 27.8 4.2 1.2 0.7 0.4 0.2
+FAIL [overlay 1440x900] zoom, on film: one press is answered at once; at least 30% of the change in the picture has happened by 200 ms, and it does not wait and then lurch :: share by 200 ms 15%; change per 100 ms: 13.3 24 85.5 74.6 46 4.2 1.6
+ok   [overlay 1440x900] zoom, on film: the move is spread over time; at least four 100 ms steps show the picture changing and none holds more than 45% of it :: change per 100 ms: 33.9 112.2 155 53.7 5.2 1.3 1.7 0.8 0.2 0.2
+ok   [overlay 1440x900] zoom, on film: the earthquake's dot is on the screen in every frame :: missing in 0 of 55 frames
+ok   [overlay 1440x900] zoom: the view closes on the earthquake; it ends within a third of the picture from the middle, with the ground above it still in the picture :: 2% of the picture from the middle; ground point in the picture: true
+20/28 checks passed

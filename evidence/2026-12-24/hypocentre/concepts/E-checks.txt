@@ -1,0 +1,100 @@
+w1-at-depth
+  pass  no label touches a boundary line
+  pass  no wave front through a figure
+  pass  no two labels overlap
+  pass  every label inside the picture
+  pass  one label style (class lb) for all 5 labels
+  pass  unit given once on the boundary figures
+  pass  event figure by the one rule  [head of the line]
+  pass  stretch flagged on the scale itself
+  pass  scale header  [DEPTH, KM]
+  pass  panel border  [1px solid #f3bf4b]
+  note  scale 490 px long, least gap between its figures 7.0 px
+
+w2-after-turn
+  pass  no label touches a boundary line
+  pass  no wave front through a figure
+  pass  no two labels overlap
+  pass  every label inside the picture
+  pass  one label style (class lb) for all 5 labels
+  pass  unit given once on the boundary figures
+  pass  event figure by the one rule  [pointer on the rim (off the section)]
+  pass  stretch flagged on the scale itself
+  pass  scale header  [DEPTH, KM]
+  pass  panel border  [1px solid #f3bf4b]
+  note  scale 490 px long, least gap between its figures 7.0 px
+
+w3-zoomed
+  pass  no label touches a boundary line
+  pass  no wave front through a figure
+  pass  no two labels overlap
+  pass  every label inside the picture
+  pass  one label style (class lb) for all 5 labels
+  pass  unit given once on the boundary figures
+  pass  event figure by the one rule  [beside the mark (head off the picture)]
+  pass  stretch flagged on the scale itself
+  pass  scale header  [DEPTH, KM]
+  pass  panel border  [1px solid #f3bf4b]
+  note  scale 490 px long, least gap between its figures 7.0 px
+
+w4-waves-mid
+  pass  no label touches a boundary line
+  pass  no wave front through a figure
+  pass  no two labels overlap
+  pass  every label inside the picture
+  pass  one label style (class lb) for all 5 labels
+  pass  unit given once on the boundary figures
+  pass  event figure by the one rule  [head of the line]
+  pass  stretch flagged on the scale itself  [true scale, labelled so]
+  pass  scale header  [DEPTH, KM]
+  pass  panel border  [1px solid #f3bf4b]
+  note  P badge on its front
+  note  S badge on its front
+  note  shadow line on the ground: 0 visible stretch(es)
+  note  scale 490 px long, least gap between its figures 7.0 px
+
+w5-waves-end
+  pass  no label touches a boundary line
+  pass  no wave front through a figure
+  pass  no two labels overlap
+  pass  every label inside the picture
+  pass  one label style (class lb) for all 6 labels
+  pass  unit given once on the boundary figures
+  pass  event figure by the one rule  [head of the line]
+  pass  stretch flagged on the scale itself  [true scale, labelled so]
+  pass  scale header  [DEPTH, KM]
+  pass  panel border  [1px solid #f3bf4b]
+  note  shadow line on the ground: 2 visible stretch(es)
+  note  scale 490 px long, least gap between its figures 7.0 px
+
+p1-at-depth
+  pass  no label touches a boundary line
+  pass  no wave front through a figure
+  pass  no two labels overlap
+  pass  every label inside the picture
+  pass  one label style (class lb) for all 1 labels
+  pass  unit given once on the boundary figures
+  pass  event figure by the one rule  [head of the line]
+  pass  stretch flagged on the scale itself
+  pass  scale header  [DEPTH, KM]
+  pass  panel border  [1px solid #f3bf4b]
+  note  scale 342 px long, least gap between its figures 7.0 px
+
+p2-waves-end
+  pass  no label touches a boundary line
+  pass  no wave front through a figure
+  pass  no two labels overlap
+  pass  every label inside the picture
+  pass  one label style (class lb) for all 2 labels
+  pass  unit given once on the boundary figures
+  pass  event figure by the one rule  [head of the line]
+  pass  stretch flagged on the scale itself  [true scale, labelled so]
+  pass  scale header  [DEPTH, KM]
+  pass  panel border  [1px solid #f3bf4b]
+  note  shadow line on the ground: 2 visible stretch(es)
+  note  scale 342 px long, least gap between its figures 7.0 px
+
+all frames
+  pass  identical panel border in every frame
+
+all checks pass

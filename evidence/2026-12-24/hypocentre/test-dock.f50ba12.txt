@@ -1,0 +1,362 @@
+ok   [canvas 1440x900] with nothing at depth the band says so and the Earth carries no mark
+ok   [canvas 1440x900] the search button is a full touch target :: 28px high
+ok   [canvas 1440x900] the card is the row itself, in the band, focusable and with its text :: {"x":624,"y":725,"w":336,"h":64,"t":1}
+ok   [canvas 1440x900] the card lies inside the band and outside the picture
+ok   [canvas 1440x900] the band says where the earthquake is :: Transition zone · 8% of the way to the centre
+ok   [canvas 1440x900] the mark, the plumb line and the depth are on the Earth :: 522 km
+ok   [canvas 1440x900] the mark is on the hypocentre and the line ends at the ground above it
+ok   [canvas 1440x900] the mark is no bigger than half the depth it marks :: ring 9px, depth 82.4px
+ok   [canvas 1440x900] the depth figure touches neither its own line nor the mark
+ok   [canvas 1440x900] stretched: at least 4 boundary figures are on show :: 660 km 2,891 km 5,150 km 410 km
+ok   [canvas 1440x900] stretched: every figure on the Earth carries its unit :: 660 km 2,891 km 5,150 km 410 km
+ok   [canvas 1440x900] stretched: the boundary figures share one style and one kind of place :: 10.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:true
+ok   [canvas 1440x900] stretched: each figure's line starts on its own boundary :: 660 km 0.0px, 2,891 km 0.0px, 5,150 km 0.0px, 410 km 0.0px
+ok   [canvas 1440x900] stretched: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 6px outside, 2,891 km 7px outside, 5,150 km 8px outside, 410 km 5px outside
+ok   [canvas 1440x900] stretched: no leader crosses another, and none runs under a figure that is not its own
+ok   [canvas 1440x900] stretched: no figure touches another, the caption or the edge of the picture
+ok   [canvas 1440x900] stretched: every figure on the Earth reads at 4.5 to 1 or better against the pixels under it :: 660 km 18.3 (worst tenth 4.9), 2,891 km 18.3 (worst tenth 3.6), 5,150 km 18.3 (worst tenth 4.0), 410 km 18.3 (worst tenth 6.9), 522 km 11.1 (worst tenth 7.1)
+ok   [canvas 1440x900] stretched: the scale names five layers and seven depths, the earthquake's among them, each with its unit :: 0 km 410 km 660 km 2,891 km 5,150 km 6,371 km 522 km
+ok   [canvas 1440x900] stretched: nothing on the scale is cut off or runs into its neighbour
+ok   [canvas 1440x900] stretched: the end of the 700 km bracket is named beside it :: Outer 700 km drawn 3× thicker
+ok   [canvas 1440x900] stretched: scale text is 10.5 px or larger :: 10.5
+ok   [canvas 1440x900] every control under the band is a full touch target :: waveBtn 158x44, scaleNote 164x44, viewBtn 147x44
+ok   [canvas 1440x900] the band and its controls fit the screen :: {"x":623.359375,"y":724,"w":800.640625,"h":162}
+ok   [canvas 1440x900] switching to the true scale moves the bracket on the scale through the places in between :: 157px to 62px through 8 places
+ok   [canvas 1440x900] the scale says which scale is on screen :: Outer 700 km at its true thickness
+ok   [canvas 1440x900] true scale: at least 4 boundary figures are on show :: 660 km 2,891 km 5,150 km 410 km
+ok   [canvas 1440x900] true scale: every figure on the Earth carries its unit :: 660 km 2,891 km 5,150 km 410 km
+ok   [canvas 1440x900] true scale: the boundary figures share one style and one kind of place :: 10.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:true
+ok   [canvas 1440x900] true scale: each figure's line starts on its own boundary :: 660 km 0.0px, 2,891 km 0.0px, 5,150 km 0.0px, 410 km 0.0px
+ok   [canvas 1440x900] true scale: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 6px outside, 2,891 km 7px outside, 5,150 km 8px outside, 410 km 5px outside
+ok   [canvas 1440x900] true scale: no leader crosses another, and none runs under a figure that is not its own
+ok   [canvas 1440x900] true scale: no figure touches another, the caption or the edge of the picture
+ok   [canvas 1440x900] true scale: the scale names five layers and seven depths, the earthquake's among them, each with its unit :: 0 km 410 km 660 km 2,891 km 5,150 km 6,371 km 522 km
+ok   [canvas 1440x900] true scale: nothing on the scale is cut off or runs into its neighbour
+ok   [canvas 1440x900] true scale: the end of the 700 km bracket is named beside it :: Outer 700 km at its true thickness
+ok   [canvas 1440x900] true scale: scale text is 10.5 px or larger :: 10.5
+ok   [canvas 1440x900] true scale: every figure on the Earth reads at 4.5 to 1 or better against the pixels under it :: 660 km 18.3 (worst tenth 4.9), 2,891 km 18.3 (worst tenth 3.6), 5,150 km 18.3 (worst tenth 4.0), 410 km 18.3 (worst tenth 6.9), 522 km 11.1 (worst tenth 7.1)
+ok   [canvas 1440x900] true scale: the mark is no bigger than half the depth it marks :: ring 9px, depth 27.9px
+ok   [canvas 1440x900] true scale: the card has not moved or changed size
+ok   [canvas 1440x900] turned away: the card has not moved or changed size :: {"x":624,"y":725,"w":336,"h":64,"t":1}
+ok   [canvas 1440x900] turned away: the band says so and offers the way back :: Inside the rock from this side
+ok   [canvas 1440x900] turned away: the layer line is whole and its buttons stay inside the card's column
+ok   [canvas 1440x900] turned away: the way back is a full touch target
+ok   [canvas 1440x900] T turns the Earth back to the earthquake
+ok   [canvas 1440x900] zoomed in: the card has not moved or changed size
+ok   [canvas 1440x900] zoomed in: the Earth shows nowhere outside its picture
+ok   [canvas 1440x900] zoomed in: at least 2 boundary figures are on show :: 660 km 2,891 km 410 km
+ok   [canvas 1440x900] zoomed in: every figure on the Earth carries its unit :: 660 km 2,891 km 410 km
+ok   [canvas 1440x900] zoomed in: the boundary figures share one style and one kind of place :: 10.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:false
+ok   [canvas 1440x900] zoomed in: each figure's line starts on its own boundary :: 660 km 1.1px, 2,891 km 0.6px, 410 km 0.5px
+ok   [canvas 1440x900] zoomed in: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 11/44/10/43 of 141px, 2,891 km 14/67/12/65 of 334px, 410 km 10/37/7/35 of 212px
+ok   [canvas 1440x900] zoomed in: no leader crosses another, and none runs under a figure that is not its own
+ok   [canvas 1440x900] zoomed in: no figure touches another, the caption or the edge of the picture
+ok   [canvas 1440x900] zoomed in: every figure on the Earth reads at 4.5 to 1 or better against the pixels under it :: 660 km 17.5 (worst tenth 4.6), 2,891 km 15.8 (worst tenth 3.5), 410 km 18.2 (worst tenth 6.5), 522 km 10.8 (worst tenth 6.4)
+ok   [canvas 1440x900] 0 shows the whole Earth again with north up, and the arrow on the control points north :: zoom 0, north -4 degrees
+ok   [canvas 1440x900] sent from the far side, the Earth takes at least 0.6 s to turn to it and starts gently :: turned 75 degrees in 848 ms; 1% done after 84 ms
+ok   [canvas 1440x900] the band does not say where the card is until the card is nearly there :: []
+ok   [canvas 1440x900] the row does not become a card in one frame: the card comes up over about 200 ms :: first frame 0.00 at 17 ms; full at 236 ms
+ok   [canvas 1440x900] Reset view pulls back from a close view over time: half way no sooner than 0.2 s :: from zoom 2.00, half way at 253 ms
+ok   [canvas 1440x900] a still that is not at the end offers Play
+ok   [canvas 1440x900] the replay clock gives minutes and seconds with their units :: 11 min 40 s of 23 min 40 s
+ok   [canvas 1440x900] the caption names the model and can be read :: 13px, 18.1 to 1
+ok   [canvas 1440x900] the caption is clear of the replay bar and inside the screen :: {"x":631,"y":647.21875,"w":793,"h":56.78125}
+ok   [canvas 1440x900] the replay bar fits and its buttons are full touch targets :: wavePause 49x42, waveStop 87x42
+ok   [canvas 1440x900] replay: the card has not moved or changed size
+ok   [canvas 1440x900] replay: at least 4 boundary figures are on show :: 660 km 2,891 km 5,150 km 410 km
+ok   [canvas 1440x900] replay: every figure on the Earth carries its unit :: 660 km 2,891 km 5,150 km 410 km
+ok   [canvas 1440x900] replay: the boundary figures share one style and one kind of place :: 10.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:true
+ok   [canvas 1440x900] replay: each figure's line starts on its own boundary :: 660 km 0.0px, 2,891 km 0.0px, 5,150 km 0.0px, 410 km 0.0px
+ok   [canvas 1440x900] replay: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 5px outside, 2,891 km 6px outside, 5,150 km 8px outside, 410 km 4px outside
+ok   [canvas 1440x900] replay: no leader crosses another, and none runs under a figure that is not its own
+ok   [canvas 1440x900] replay: no figure touches another, the caption or the edge of the picture
+ok   [canvas 1440x900] the shadow edge of this earthquake comes from the model, between 95 and 104 degrees
+ok   [canvas 1440x900] replay at 300 s: fronts, hatching and shadow edge are drawn, and none of it leaves the Earth :: 4431 changed pixels on the Earth, 1 off it
+ok   [canvas 1440x900] replay at 700 s: fronts, hatching and shadow edge are drawn, and none of it leaves the Earth :: 7977 changed pixels on the Earth, 0 off it
+ok   [canvas 1440x900] replay at the end: fronts, hatching and shadow edge are drawn, and none of it leaves the Earth :: 19021 changed pixels on the Earth, 0 off it
+ok   [canvas 1440x900] during a replay on a desk the Earth stands back and what the replay says is set beneath it, in at most two lines, inside the picture :: {"bottom":634.9838765616566,"top":29.720000000000027,"say":[656.890625,647.21875,1398.109375,684.90625],"lines":2,"pic":{"x":615,"y":0,"w":825,"h":710},"lead":"0.42"}
+ok   [canvas 1440x900] and the figures' leader lines step back while the fronts are followed :: 0.42
+ok   [canvas 1440x900] the P front is unbroken across the fold between the two faces :: left of the fold at y 159..160, right at 159..161
+ok   [canvas 1440x900] sent by Enter, the row is seen on its way to the band and arrives within 0.7 s :: 6 frames on the way, there after 424 ms
+ok   [canvas 1440x900] while the Earth turns to it the band never says it is out of sight :: Transition zone · 8% of the way to the centre
+ok   [canvas 1440x900] bringing the earthquake back empties the band and clears the marks
+ok   [canvas 1440x900] no console or page errors
+ok   [overlay 1440x900] with nothing at depth the band says so and the Earth carries no mark
+ok   [overlay 1440x900] the search button is a full touch target :: 28px high
+ok   [overlay 1440x900] the card is the row itself, in the band, focusable and with its text :: {"x":624,"y":725,"w":336,"h":64,"t":1}
+ok   [overlay 1440x900] the card lies inside the band and outside the picture
+ok   [overlay 1440x900] the band says where the earthquake is :: Transition zone · 8% of the way to the centre
+ok   [overlay 1440x900] the mark, the plumb line and the depth are on the Earth :: 522 km
+ok   [overlay 1440x900] the mark is on the hypocentre and the line ends at the ground above it
+ok   [overlay 1440x900] the mark is no bigger than half the depth it marks :: ring 9px, depth 82.4px
+ok   [overlay 1440x900] the depth figure touches neither its own line nor the mark
+ok   [overlay 1440x900] stretched: at least 4 boundary figures are on show :: 660 km 2,891 km 5,150 km 410 km
+ok   [overlay 1440x900] stretched: every figure on the Earth carries its unit :: 660 km 2,891 km 5,150 km 410 km
+ok   [overlay 1440x900] stretched: the boundary figures share one style and one kind of place :: 10.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:true
+ok   [overlay 1440x900] stretched: each figure's line starts on its own boundary :: 660 km 0.0px, 2,891 km 0.0px, 5,150 km 0.0px, 410 km 0.0px
+ok   [overlay 1440x900] stretched: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 6px outside, 2,891 km 7px outside, 5,150 km 8px outside, 410 km 5px outside
+ok   [overlay 1440x900] stretched: no leader crosses another, and none runs under a figure that is not its own
+ok   [overlay 1440x900] stretched: no figure touches another, the caption or the edge of the picture
+ok   [overlay 1440x900] stretched: every figure on the Earth reads at 4.5 to 1 or better against the pixels under it :: 660 km 18.4 (worst tenth 7.8), 2,891 km 18.5 (worst tenth 6.2), 5,150 km 18.5 (worst tenth 6.2), 410 km 18.4 (worst tenth 8.8), 522 km 11.1 (worst tenth 7.1)
+ok   [overlay 1440x900] stretched: the scale names five layers and seven depths, the earthquake's among them, each with its unit :: 0 km 410 km 660 km 2,891 km 5,150 km 6,371 km 522 km
+ok   [overlay 1440x900] stretched: nothing on the scale is cut off or runs into its neighbour
+ok   [overlay 1440x900] stretched: the end of the 700 km bracket is named beside it :: Outer 700 km drawn 3× thicker
+ok   [overlay 1440x900] stretched: scale text is 10.5 px or larger :: 10.5
+ok   [overlay 1440x900] every control under the band is a full touch target :: waveBtn 158x44, scaleNote 164x44, viewBtn 147x44
+ok   [overlay 1440x900] the band and its controls fit the screen :: {"x":623.359375,"y":724,"w":800.640625,"h":162}
+ok   [overlay 1440x900] switching to the true scale moves the bracket on the scale through the places in between :: 157px to 62px through 10 places
+ok   [overlay 1440x900] the scale says which scale is on screen :: Outer 700 km at its true thickness
+ok   [overlay 1440x900] true scale: at least 4 boundary figures are on show :: 660 km 2,891 km 5,150 km 410 km
+ok   [overlay 1440x900] true scale: every figure on the Earth carries its unit :: 660 km 2,891 km 5,150 km 410 km
+ok   [overlay 1440x900] true scale: the boundary figures share one style and one kind of place :: 10.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:true
+ok   [overlay 1440x900] true scale: each figure's line starts on its own boundary :: 660 km 0.0px, 2,891 km 0.0px, 5,150 km 0.0px, 410 km 0.0px
+ok   [overlay 1440x900] true scale: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 6px outside, 2,891 km 7px outside, 5,150 km 8px outside, 410 km 5px outside
+ok   [overlay 1440x900] true scale: no leader crosses another, and none runs under a figure that is not its own
+ok   [overlay 1440x900] true scale: no figure touches another, the caption or the edge of the picture
+ok   [overlay 1440x900] true scale: the scale names five layers and seven depths, the earthquake's among them, each with its unit :: 0 km 410 km 660 km 2,891 km 5,150 km 6,371 km 522 km
+ok   [overlay 1440x900] true scale: nothing on the scale is cut off or runs into its neighbour
+ok   [overlay 1440x900] true scale: the end of the 700 km bracket is named beside it :: Outer 700 km at its true thickness
+ok   [overlay 1440x900] true scale: scale text is 10.5 px or larger :: 10.5
+ok   [overlay 1440x900] true scale: every figure on the Earth reads at 4.5 to 1 or better against the pixels under it :: 660 km 18.4 (worst tenth 7.8), 2,891 km 18.5 (worst tenth 6.2), 5,150 km 18.5 (worst tenth 6.2), 410 km 18.4 (worst tenth 8.8), 522 km 11.1 (worst tenth 7.1)
+ok   [overlay 1440x900] true scale: the mark is no bigger than half the depth it marks :: ring 9px, depth 27.9px
+ok   [overlay 1440x900] true scale: the card has not moved or changed size
+ok   [overlay 1440x900] turned away: the card has not moved or changed size :: {"x":624,"y":725,"w":336,"h":64,"t":1}
+ok   [overlay 1440x900] turned away: the band says so and offers the way back :: Inside the rock from this side
+ok   [overlay 1440x900] turned away: the layer line is whole and its buttons stay inside the card's column
+ok   [overlay 1440x900] turned away: the way back is a full touch target
+ok   [overlay 1440x900] T turns the Earth back to the earthquake
+ok   [overlay 1440x900] zoomed in: the card has not moved or changed size
+ok   [overlay 1440x900] zoomed in: the Earth shows nowhere outside its picture
+ok   [overlay 1440x900] zoomed in: at least 2 boundary figures are on show :: 660 km 2,891 km 410 km
+ok   [overlay 1440x900] zoomed in: every figure on the Earth carries its unit :: 660 km 2,891 km 410 km
+ok   [overlay 1440x900] zoomed in: the boundary figures share one style and one kind of place :: 10.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:false
+ok   [overlay 1440x900] zoomed in: each figure's line starts on its own boundary :: 660 km 1.1px, 2,891 km 0.6px, 410 km 0.5px
+ok   [overlay 1440x900] zoomed in: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 11/44/10/43 of 141px, 2,891 km 14/67/12/65 of 334px, 410 km 10/37/7/35 of 212px
+ok   [overlay 1440x900] zoomed in: no leader crosses another, and none runs under a figure that is not its own
+ok   [overlay 1440x900] zoomed in: no figure touches another, the caption or the edge of the picture
+ok   [overlay 1440x900] zoomed in: every figure on the Earth reads at 4.5 to 1 or better against the pixels under it :: 660 km 17.5 (worst tenth 8.9), 2,891 km 16.2 (worst tenth 6.1), 410 km 18.2 (worst tenth 10.8), 522 km 10.8 (worst tenth 6.4)
+ok   [overlay 1440x900] 0 shows the whole Earth again with north up, and the arrow on the control points north :: zoom 0, north -4 degrees
+ok   [overlay 1440x900] sent from the far side, the Earth takes at least 0.6 s to turn to it and starts gently :: turned 75 degrees in 865 ms; 2% done after 102 ms
+ok   [overlay 1440x900] the band does not say where the card is until the card is nearly there :: []
+ok   [overlay 1440x900] the row does not become a card in one frame: the card comes up over about 200 ms :: first frame 0.01 at 14 ms; full at 228 ms
+ok   [overlay 1440x900] Reset view pulls back from a close view over time: half way no sooner than 0.2 s :: from zoom 2.00, half way at 292 ms
+ok   [overlay 1440x900] a still that is not at the end offers Play
+ok   [overlay 1440x900] the replay clock gives minutes and seconds with their units :: 11 min 40 s of 23 min 40 s
+ok   [overlay 1440x900] the caption names the model and can be read :: 13px, 18.1 to 1
+ok   [overlay 1440x900] the caption is clear of the replay bar and inside the screen :: {"x":631,"y":647.21875,"w":793,"h":56.78125}
+ok   [overlay 1440x900] the replay bar fits and its buttons are full touch targets :: wavePause 49x42, waveStop 87x42
+ok   [overlay 1440x900] replay: the card has not moved or changed size
+ok   [overlay 1440x900] replay: at least 4 boundary figures are on show :: 660 km 2,891 km 5,150 km 410 km
+ok   [overlay 1440x900] replay: every figure on the Earth carries its unit :: 660 km 2,891 km 5,150 km 410 km
+ok   [overlay 1440x900] replay: the boundary figures share one style and one kind of place :: 10.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:true
+ok   [overlay 1440x900] replay: each figure's line starts on its own boundary :: 660 km 0.0px, 2,891 km 0.0px, 5,150 km 0.0px, 410 km -0.0px
+ok   [overlay 1440x900] replay: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 5px outside, 2,891 km 6px outside, 5,150 km 8px outside, 410 km 4px outside
+ok   [overlay 1440x900] replay: no leader crosses another, and none runs under a figure that is not its own
+ok   [overlay 1440x900] replay: no figure touches another, the caption or the edge of the picture
+ok   [overlay 1440x900] the shadow edge of this earthquake comes from the model, between 95 and 104 degrees
+ok   [overlay 1440x900] replay at 300 s: fronts, hatching and shadow edge are drawn, and none of it leaves the Earth :: 4434 changed pixels on the Earth, 1 off it
+ok   [overlay 1440x900] replay at 700 s: fronts, hatching and shadow edge are drawn, and none of it leaves the Earth :: 7993 changed pixels on the Earth, 0 off it
+ok   [overlay 1440x900] replay at the end: fronts, hatching and shadow edge are drawn, and none of it leaves the Earth :: 19016 changed pixels on the Earth, 0 off it
+ok   [overlay 1440x900] during a replay on a desk the Earth stands back and what the replay says is set beneath it, in at most two lines, inside the picture :: {"bottom":635.0187810940101,"top":29.72000000000014,"say":[656.890625,647.21875,1398.109375,684.90625],"lines":2,"pic":{"x":615,"y":0,"w":825,"h":710},"lead":"0.42"}
+ok   [overlay 1440x900] and the figures' leader lines step back while the fronts are followed :: 0.42
+ok   [overlay 1440x900] the P front is unbroken across the fold between the two faces :: left of the fold at y 159..160, right at 159..161
+ok   [overlay 1440x900] sent by Enter, the row is seen on its way to the band and arrives within 0.7 s :: 9 frames on the way, there after 440 ms
+ok   [overlay 1440x900] while the Earth turns to it the band never says it is out of sight :: Transition zone · 8% of the way to the centre
+ok   [overlay 1440x900] bringing the earthquake back empties the band and clears the marks
+ok   [overlay 1440x900] no console or page errors
+ok   [canvas 390x844] with nothing at depth the band says so and the Earth carries no mark
+ok   [canvas 390x844] the search button is a full touch target :: 36px high
+ok   [canvas 390x844] phone: the list rests as a sheet with at least three whole rows on show :: 3 rows
+ok   [canvas 390x844] the card is the row itself, in the band, focusable and with its text :: {"x":9,"y":295,"w":372,"h":52,"t":1}
+ok   [canvas 390x844] the card lies inside the band and outside the picture
+ok   [canvas 390x844] the band says where the earthquake is :: Transition zone · 8% of the way to the centre
+ok   [canvas 390x844] the mark, the plumb line and the depth are on the Earth :: 522 km
+ok   [canvas 390x844] the mark is on the hypocentre and the line ends at the ground above it
+ok   [canvas 390x844] the mark is no bigger than half the depth it marks :: ring 7px, depth 31.5px
+ok   [canvas 390x844] the depth figure touches neither its own line nor the mark
+ok   [canvas 390x844] stretched: at least 4 boundary figures are on show :: 660 km 2,891 km 5,150 km 410 km
+ok   [canvas 390x844] stretched: every figure on the Earth carries its unit :: 660 km 2,891 km 5,150 km 410 km
+ok   [canvas 390x844] stretched: the boundary figures share one style and one kind of place :: 9.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:true
+ok   [canvas 390x844] stretched: each figure's line starts on its own boundary :: 660 km 0.0px, 2,891 km 0.0px, 5,150 km 0.0px, 410 km 0.0px
+ok   [canvas 390x844] stretched: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 21px outside, 2,891 km 12px outside, 5,150 km 6px outside, 410 km 31px outside
+ok   [canvas 390x844] stretched: no leader crosses another, and none runs under a figure that is not its own
+ok   [canvas 390x844] stretched: no figure touches another, the caption or the edge of the picture
+ok   [canvas 390x844] stretched: every figure on the Earth reads at 4.5 to 1 or better against the pixels under it :: 660 km 18.5 (worst tenth 3.2), 2,891 km 18.5 (worst tenth 4.8), 5,150 km 18.5 (worst tenth 5.7), 410 km 18.5 (worst tenth 3.7), 522 km 11.4 (worst tenth 7.1)
+ok   [canvas 390x844] stretched: the scale names five layers and seven depths, the earthquake's among them, each with its unit :: 0 km 410 km 660 km 2,891 km 5,150 km 6,371 km 522 km
+ok   [canvas 390x844] stretched: nothing on the scale is cut off or runs into its neighbour
+ok   [canvas 390x844] stretched: the end of the 700 km bracket is named beside it :: Outer 700 km drawn 3× thicker
+ok   [canvas 390x844] stretched: scale text is 10.5 px or larger :: 11
+ok   [canvas 390x844] every control under the band is a full touch target :: waveBtn 119x44, scaleNote 125x44, viewBtn 108x44
+ok   [canvas 390x844] the band and its controls fit the screen :: {"x":8,"y":294,"w":374,"h":252}
+ok   [canvas 390x844] switching to the true scale moves the bracket on the scale through the places in between :: 126px to 48px through 18 places
+ok   [canvas 390x844] the scale says which scale is on screen :: Outer 700 km at its true thickness
+ok   [canvas 390x844] true scale: at least 4 boundary figures are on show :: 660 km 2,891 km 5,150 km 410 km
+ok   [canvas 390x844] true scale: every figure on the Earth carries its unit :: 660 km 2,891 km 5,150 km 410 km
+ok   [canvas 390x844] true scale: the boundary figures share one style and one kind of place :: 9.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:true
+ok   [canvas 390x844] true scale: each figure's line starts on its own boundary :: 660 km 0.0px, 2,891 km -0.0px, 5,150 km -0.0px, 410 km 0.0px
+ok   [canvas 390x844] true scale: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 21px outside, 2,891 km 12px outside, 5,150 km 6px outside, 410 km 31px outside
+ok   [canvas 390x844] true scale: no leader crosses another, and none runs under a figure that is not its own
+ok   [canvas 390x844] true scale: no figure touches another, the caption or the edge of the picture
+ok   [canvas 390x844] true scale: the scale names five layers and seven depths, the earthquake's among them, each with its unit :: 0 km 410 km 660 km 2,891 km 5,150 km 6,371 km 522 km
+ok   [canvas 390x844] true scale: nothing on the scale is cut off or runs into its neighbour
+ok   [canvas 390x844] true scale: the end of the 700 km bracket is named beside it :: Outer 700 km at its true thickness
+ok   [canvas 390x844] true scale: scale text is 10.5 px or larger :: 11
+ok   [canvas 390x844] true scale: every figure on the Earth reads at 4.5 to 1 or better against the pixels under it :: 660 km 18.5 (worst tenth 3.2), 2,891 km 18.5 (worst tenth 4.8), 5,150 km 18.5 (worst tenth 5.7), 410 km 18.5 (worst tenth 3.7), 522 km 10.4 (worst tenth 6.0)
+ok   [canvas 390x844] true scale: the mark is no bigger than half the depth it marks :: ring 5.285975715358736px, depth 10.6px
+ok   [canvas 390x844] true scale: the card has not moved or changed size
+ok   [canvas 390x844] turned away: the card has not moved or changed size :: {"x":9,"y":295,"w":372,"h":52,"t":1}
+ok   [canvas 390x844] turned away: the band says so and offers the way back :: Inside the rock from this side
+ok   [canvas 390x844] turned away: the layer line is whole and its buttons stay inside the card's column
+ok   [canvas 390x844] turned away: the way back is a full touch target
+ok   [canvas 390x844] T turns the Earth back to the earthquake
+ok   [canvas 390x844] zoomed in: the card has not moved or changed size
+ok   [canvas 390x844] zoomed in: the Earth shows nowhere outside its picture
+ok   [canvas 390x844] zoomed in: at least 1 boundary figures are on show :: 660 km 2,891 km 410 km
+ok   [canvas 390x844] zoomed in: every figure on the Earth carries its unit :: 660 km 2,891 km 410 km
+ok   [canvas 390x844] zoomed in: the boundary figures share one style and one kind of place :: 9.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:false
+ok   [canvas 390x844] zoomed in: each figure's line starts on its own boundary :: 660 km 1.1px, 2,891 km 1.5px, 410 km 0.9px
+ok   [canvas 390x844] zoomed in: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 14/45/9/41 of 75px, 2,891 km 16/67/15/66 of 177px, 410 km 13/44/10/40 of 113px
+ok   [canvas 390x844] zoomed in: no leader crosses another, and none runs under a figure that is not its own
+ok   [canvas 390x844] zoomed in: no figure touches another, the caption or the edge of the picture
+ok   [canvas 390x844] zoomed in: every figure on the Earth reads at 4.5 to 1 or better against the pixels under it :: 660 km 17.5 (worst tenth 3.9), 2,891 km 16.7 (worst tenth 5.7), 410 km 18.2 (worst tenth 4.4), 522 km 10.8 (worst tenth 6.7)
+ok   [canvas 390x844] 0 shows the whole Earth again with north up, and the arrow on the control points north :: zoom 0, north -4 degrees
+ok   [canvas 390x844] sent from the far side, the Earth takes at least 0.6 s to turn to it and starts gently :: turned 75 degrees in 868 ms; 2% done after 119 ms
+ok   [canvas 390x844] the band does not say where the card is until the card is nearly there :: []
+ok   [canvas 390x844] the row does not become a card in one frame: the card comes up over about 200 ms :: first frame 0.00 at 19 ms; full at 224 ms
+ok   [canvas 390x844] Reset view pulls back from a close view over time: half way no sooner than 0.2 s :: from zoom 2.00, half way at 278 ms
+ok   [canvas 390x844] a still that is not at the end offers Play
+ok   [canvas 390x844] the replay clock gives minutes and seconds with their units :: 11 min 40 s of 23 min 40 s
+ok   [canvas 390x844] the caption names the model and can be read :: 12.5px, 18.1 to 1
+ok   [canvas 390x844] the caption is clear of the replay bar and inside the screen :: {"x":9,"y":392,"w":372,"h":104}
+ok   [canvas 390x844] the replay bar fits and its buttons are full touch targets :: wavePause 45x42, waveStop 48x42
+ok   [canvas 390x844] replay: the card has not moved or changed size
+ok   [canvas 390x844] replay: at least 4 boundary figures are on show :: 660 km 2,891 km 5,150 km 410 km
+ok   [canvas 390x844] replay: every figure on the Earth carries its unit :: 660 km 2,891 km 5,150 km 410 km
+ok   [canvas 390x844] replay: the boundary figures share one style and one kind of place :: 9.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:true
+ok   [canvas 390x844] replay: each figure's line starts on its own boundary :: 660 km 0.0px, 2,891 km -0.0px, 5,150 km -0.0px, 410 km 0.0px
+ok   [canvas 390x844] replay: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 21px outside, 2,891 km 12px outside, 5,150 km 6px outside, 410 km 31px outside
+ok   [canvas 390x844] replay: no leader crosses another, and none runs under a figure that is not its own
+ok   [canvas 390x844] replay: no figure touches another, the caption or the edge of the picture
+ok   [canvas 390x844] the shadow edge of this earthquake comes from the model, between 95 and 104 degrees
+ok   [canvas 390x844] replay at 300 s: fronts, hatching and shadow edge are drawn, and none of it leaves the Earth :: 1961 changed pixels on the Earth, 0 off it
+ok   [canvas 390x844] replay at 700 s: fronts, hatching and shadow edge are drawn, and none of it leaves the Earth :: 3396 changed pixels on the Earth, 1 off it
+ok   [canvas 390x844] replay at the end: fronts, hatching and shadow edge are drawn, and none of it leaves the Earth :: 7689 changed pixels on the Earth, 0 off it
+ok   [canvas 390x844] the P front is unbroken across the fold between the two faces :: left of the fold at y 70..72, right at 71..73
+ok   [canvas 390x844] sent by Enter, the row is seen on its way to the band and arrives within 0.7 s :: 15 frames on the way, there after 451 ms
+ok   [canvas 390x844] while the Earth turns to it the band never says it is out of sight :: Transition zone · 8% of the way to the centre
+ok   [canvas 390x844] phone: the handle brings the whole list up over the band, and the band and marks step aside :: 11 rows
+ok   [canvas 390x844] phone: the handle says what it will do and is a full touch target
+ok   [canvas 390x844] phone: the handle puts the list back and the card returns to the band
+ok   [canvas 390x844] phone: the list comes to rest with a whole row at its top :: 0.0 px and 0.0 px off a row edge
+ok   [canvas 390x844] bringing the earthquake back empties the band and clears the marks
+ok   [canvas 390x844] no console or page errors
+ok   [overlay 390x844] with nothing at depth the band says so and the Earth carries no mark
+ok   [overlay 390x844] the search button is a full touch target :: 36px high
+ok   [overlay 390x844] phone: the list rests as a sheet with at least three whole rows on show :: 3 rows
+ok   [overlay 390x844] the card is the row itself, in the band, focusable and with its text :: {"x":9,"y":295,"w":372,"h":52,"t":1}
+ok   [overlay 390x844] the card lies inside the band and outside the picture
+ok   [overlay 390x844] the band says where the earthquake is :: Transition zone · 8% of the way to the centre
+ok   [overlay 390x844] the mark, the plumb line and the depth are on the Earth :: 522 km
+ok   [overlay 390x844] the mark is on the hypocentre and the line ends at the ground above it
+ok   [overlay 390x844] the mark is no bigger than half the depth it marks :: ring 7px, depth 31.5px
+ok   [overlay 390x844] the depth figure touches neither its own line nor the mark
+ok   [overlay 390x844] stretched: at least 4 boundary figures are on show :: 660 km 2,891 km 5,150 km 410 km
+ok   [overlay 390x844] stretched: every figure on the Earth carries its unit :: 660 km 2,891 km 5,150 km 410 km
+ok   [overlay 390x844] stretched: the boundary figures share one style and one kind of place :: 9.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:true
+ok   [overlay 390x844] stretched: each figure's line starts on its own boundary :: 660 km 0.0px, 2,891 km 0.0px, 5,150 km 0.0px, 410 km 0.0px
+ok   [overlay 390x844] stretched: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 21px outside, 2,891 km 12px outside, 5,150 km 6px outside, 410 km 31px outside
+ok   [overlay 390x844] stretched: no leader crosses another, and none runs under a figure that is not its own
+ok   [overlay 390x844] stretched: no figure touches another, the caption or the edge of the picture
+ok   [overlay 390x844] stretched: every figure on the Earth reads at 4.5 to 1 or better against the pixels under it :: 660 km 18.5 (worst tenth 4.1), 2,891 km 18.5 (worst tenth 4.8), 5,150 km 18.5 (worst tenth 5.3), 410 km 18.5 (worst tenth 4.0), 522 km 11.4 (worst tenth 7.1)
+ok   [overlay 390x844] stretched: the scale names five layers and seven depths, the earthquake's among them, each with its unit :: 0 km 410 km 660 km 2,891 km 5,150 km 6,371 km 522 km
+ok   [overlay 390x844] stretched: nothing on the scale is cut off or runs into its neighbour
+ok   [overlay 390x844] stretched: the end of the 700 km bracket is named beside it :: Outer 700 km drawn 3× thicker
+ok   [overlay 390x844] stretched: scale text is 10.5 px or larger :: 11
+ok   [overlay 390x844] every control under the band is a full touch target :: waveBtn 119x44, scaleNote 125x44, viewBtn 108x44
+ok   [overlay 390x844] the band and its controls fit the screen :: {"x":8,"y":294,"w":374,"h":252}
+ok   [overlay 390x844] switching to the true scale moves the bracket on the scale through the places in between :: 126px to 48px through 18 places
+ok   [overlay 390x844] the scale says which scale is on screen :: Outer 700 km at its true thickness
+ok   [overlay 390x844] true scale: at least 4 boundary figures are on show :: 660 km 2,891 km 5,150 km 410 km
+ok   [overlay 390x844] true scale: every figure on the Earth carries its unit :: 660 km 2,891 km 5,150 km 410 km
+ok   [overlay 390x844] true scale: the boundary figures share one style and one kind of place :: 9.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:true
+ok   [overlay 390x844] true scale: each figure's line starts on its own boundary :: 660 km 0.0px, 2,891 km -0.0px, 5,150 km -0.0px, 410 km 0.0px
+ok   [overlay 390x844] true scale: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 21px outside, 2,891 km 12px outside, 5,150 km 6px outside, 410 km 31px outside
+ok   [overlay 390x844] true scale: no leader crosses another, and none runs under a figure that is not its own
+ok   [overlay 390x844] true scale: no figure touches another, the caption or the edge of the picture
+ok   [overlay 390x844] true scale: the scale names five layers and seven depths, the earthquake's among them, each with its unit :: 0 km 410 km 660 km 2,891 km 5,150 km 6,371 km 522 km
+ok   [overlay 390x844] true scale: nothing on the scale is cut off or runs into its neighbour
+ok   [overlay 390x844] true scale: the end of the 700 km bracket is named beside it :: Outer 700 km at its true thickness
+ok   [overlay 390x844] true scale: scale text is 10.5 px or larger :: 11
+ok   [overlay 390x844] true scale: every figure on the Earth reads at 4.5 to 1 or better against the pixels under it :: 660 km 18.5 (worst tenth 4.1), 2,891 km 18.5 (worst tenth 4.8), 5,150 km 18.5 (worst tenth 5.3), 410 km 18.5 (worst tenth 4.0), 522 km 10.4 (worst tenth 6.0)
+ok   [overlay 390x844] true scale: the mark is no bigger than half the depth it marks :: ring 5.285975715358736px, depth 10.6px
+ok   [overlay 390x844] true scale: the card has not moved or changed size
+ok   [overlay 390x844] turned away: the card has not moved or changed size :: {"x":9,"y":295,"w":372,"h":52,"t":1}
+ok   [overlay 390x844] turned away: the band says so and offers the way back :: Inside the rock from this side
+ok   [overlay 390x844] turned away: the layer line is whole and its buttons stay inside the card's column
+ok   [overlay 390x844] turned away: the way back is a full touch target
+ok   [overlay 390x844] T turns the Earth back to the earthquake
+ok   [overlay 390x844] zoomed in: the card has not moved or changed size
+ok   [overlay 390x844] zoomed in: the Earth shows nowhere outside its picture
+ok   [overlay 390x844] zoomed in: at least 1 boundary figures are on show :: 660 km 2,891 km 410 km
+ok   [overlay 390x844] zoomed in: every figure on the Earth carries its unit :: 660 km 2,891 km 410 km
+ok   [overlay 390x844] zoomed in: the boundary figures share one style and one kind of place :: 9.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:false
+ok   [overlay 390x844] zoomed in: each figure's line starts on its own boundary :: 660 km 1.1px, 2,891 km 1.5px, 410 km 0.9px
+ok   [overlay 390x844] zoomed in: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 14/45/9/41 of 75px, 2,891 km 16/67/15/66 of 177px, 410 km 13/43/9/39 of 113px
+ok   [overlay 390x844] zoomed in: no leader crosses another, and none runs under a figure that is not its own
+ok   [overlay 390x844] zoomed in: no figure touches another, the caption or the edge of the picture
+ok   [overlay 390x844] zoomed in: every figure on the Earth reads at 4.5 to 1 or better against the pixels under it :: 660 km 17.5 (worst tenth 6.3), 2,891 km 16.7 (worst tenth 5.7), 410 km 18.2 (worst tenth 8.5), 522 km 10.8 (worst tenth 6.7)
+ok   [overlay 390x844] 0 shows the whole Earth again with north up, and the arrow on the control points north :: zoom 0, north -4 degrees
+ok   [overlay 390x844] sent from the far side, the Earth takes at least 0.6 s to turn to it and starts gently :: turned 75 degrees in 880 ms; 1% done after 111 ms
+ok   [overlay 390x844] the band does not say where the card is until the card is nearly there :: []
+ok   [overlay 390x844] the row does not become a card in one frame: the card comes up over about 200 ms :: first frame 0.02 at 19 ms; full at 216 ms
+ok   [overlay 390x844] Reset view pulls back from a close view over time: half way no sooner than 0.2 s :: from zoom 2.00, half way at 279 ms
+ok   [overlay 390x844] a still that is not at the end offers Play
+ok   [overlay 390x844] the replay clock gives minutes and seconds with their units :: 11 min 40 s of 23 min 40 s
+ok   [overlay 390x844] the caption names the model and can be read :: 12.5px, 18.1 to 1
+ok   [overlay 390x844] the caption is clear of the replay bar and inside the screen :: {"x":9,"y":392,"w":372,"h":104}
+ok   [overlay 390x844] the replay bar fits and its buttons are full touch targets :: wavePause 45x42, waveStop 48x42
+ok   [overlay 390x844] replay: the card has not moved or changed size
+ok   [overlay 390x844] replay: at least 4 boundary figures are on show :: 660 km 2,891 km 5,150 km 410 km
+ok   [overlay 390x844] replay: every figure on the Earth carries its unit :: 660 km 2,891 km 5,150 km 410 km
+ok   [overlay 390x844] replay: the boundary figures share one style and one kind of place :: 9.5px|600|oklch(0.97 0.02 85)|"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace out:true
+ok   [overlay 390x844] replay: each figure's line starts on its own boundary :: 660 km 0.0px, 2,891 km -0.0px, 5,150 km -0.0px, 410 km 0.0px
+ok   [overlay 390x844] replay: no figure lies on a layer that is not its own: it stands outside the Earth, or wholly between its line and the next one out :: 660 km 21px outside, 2,891 km 12px outside, 5,150 km 6px outside, 410 km 31px outside
+ok   [overlay 390x844] replay: no leader crosses another, and none runs under a figure that is not its own
+ok   [overlay 390x844] replay: no figure touches another, the caption or the edge of the picture
+ok   [overlay 390x844] the shadow edge of this earthquake comes from the model, between 95 and 104 degrees
+ok   [overlay 390x844] replay at 300 s: fronts, hatching and shadow edge are drawn, and none of it leaves the Earth :: 1961 changed pixels on the Earth, 0 off it
+ok   [overlay 390x844] replay at 700 s: fronts, hatching and shadow edge are drawn, and none of it leaves the Earth :: 3395 changed pixels on the Earth, 1 off it
+ok   [overlay 390x844] replay at the end: fronts, hatching and shadow edge are drawn, and none of it leaves the Earth :: 7688 changed pixels on the Earth, 0 off it
+ok   [overlay 390x844] the P front is unbroken across the fold between the two faces :: left of the fold at y 70..72, right at 71..73
+ok   [overlay 390x844] sent by Enter, the row is seen on its way to the band and arrives within 0.7 s :: 22 frames on the way, there after 438 ms
+ok   [overlay 390x844] while the Earth turns to it the band never says it is out of sight :: Transition zone · 8% of the way to the centre
+ok   [overlay 390x844] phone: the handle brings the whole list up over the band, and the band and marks step aside :: 12 rows
+ok   [overlay 390x844] phone: the handle says what it will do and is a full touch target
+ok   [overlay 390x844] phone: the handle puts the list back and the card returns to the band
+ok   [overlay 390x844] phone: the list comes to rest with a whole row at its top :: 0.0 px and 0.0 px off a row edge
+ok   [overlay 390x844] bringing the earthquake back empties the band and clears the marks
+ok   [overlay 390x844] no console or page errors
+ok   [all] the same wording at every size and in both modes: names :: ["Upper mantle","Transition zone","Lower mantle","Outer core","Inner core"]
+ok   [all] the same wording at every size and in both modes: figs :: ["0 km","410 km","660 km","2,891 km","5,150 km","6,371 km","522 km"]
+ok   [all] the same wording at every size and in both modes: note :: "Outer 700 km drawn 3× thicker"
+ok   [all] the same wording at every size and in both modes: where :: "Transition zone · 8% of the way to the centre"
+ok   [all] the same wording at every size and in both modes: chips :: ["Follow the waves","Depth stretch: on","Reset view"]
+ok   [all] the same wording at every size and in both modes: depth :: "522 km"
+ok   [canvas 1440x900 loading] while the map of the Earth is still on its way, the Earth is not drawn at all: no bare blue ball, no figures on black :: 0 of 573534 pixels differ from the background; 0 figures showing
+ok   [canvas 1440x900 loading] once it is whole it comes up once, over about half a second, and never goes back :: 8 frames, first 0.01, 515 ms
+ok   [canvas 1440x900 loading] and then the figures stand on it
+ok   [canvas 1440x900 loading] with the list of earthquakes still on its way, the Earth itself is lit, and stays lit when the page repaints :: 76% then 76% of its place is lit
+ok   [canvas 1440x900 loading] with no WebGL 2: no error, the list is there and a row still goes to depth and fills the band :: 0 errors ; 239 rows; docked 2
+ok   [canvas 1440x900 loading] with no WebGL 2: the Earth's place says so in words, beside the list, with no figures or wave button left floating :: {"rows":239,"docked":2,"card":true,"msg":true,"msgClear":true,"labs":0,"wave":false,"mode":"overlay"}
+ok   [canvas 1440x900 loading] where the address may not be changed: no error, the list is there and a row still goes to depth and fills the band :: 0 errors ; 239 rows; docked 2
+ok   [canvas 1440x900 loading] where the address may not be changed: the Earth is drawn as usual :: {"rows":239,"docked":2,"card":true,"msg":false,"msgClear":false,"labs":5,"wave":true,"mode":"canvas"}
+ok   [overlay 1440x900 loading] while the map of the Earth is still on its way, the Earth is not drawn at all: no bare blue ball, no figures on black :: 0 of 573534 pixels differ from the background; 0 figures showing
+ok   [overlay 1440x900 loading] once it is whole it comes up once, over about half a second, and never goes back :: 7 frames, first 0.00, 343 ms
+ok   [overlay 1440x900 loading] and then the figures stand on it
+ok   [overlay 1440x900 loading] with the list of earthquakes still on its way, the Earth itself is lit, and stays lit when the page repaints :: 80% then 80% of its place is lit
+ok   [overlay 1440x900 loading] with no WebGL 2: no error, the list is there and a row still goes to depth and fills the band :: 0 errors ; 239 rows; docked 2
+ok   [overlay 1440x900 loading] with no WebGL 2: the Earth's place says so in words, beside the list, with no figures or wave button left floating :: {"rows":239,"docked":2,"card":true,"msg":true,"msgClear":true,"labs":0,"wave":false,"mode":"overlay"}
+ok   [overlay 1440x900 loading] where the address may not be changed: no error, the list is there and a row still goes to depth and fills the band :: 0 errors ; 239 rows; docked 2
+ok   [overlay 1440x900 loading] where the address may not be changed: the Earth is drawn as usual :: {"rows":239,"docked":2,"card":true,"msg":false,"msgClear":false,"labs":5,"wave":true,"mode":"overlay"}
+
+360/360 checks passed

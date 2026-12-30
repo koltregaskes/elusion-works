@@ -1,0 +1,49 @@
+name: Refresh Hypocentre data
+
+# Snapshots the public USGS earthquake feeds for the Hypocentre demo, which may not call other
+# hosts from the browser. Each feed that passes the gate in demos/hypocentre/tools/feed-check.mjs
+# is saved to the Actions cache as the "last good" file. A failed refresh turns this workflow red
+# and leaves the last good file in place.
+#
+# This file does nothing until it is on the default branch. Even then the site does not change:
+# the Pages workflow does not yet restore this cache, so the demo keeps loading the recorded
+# snapshot committed under demos/hypocentre/data/recorded/. Wiring the deploy to this cache is a
+# separate, deliberate change.
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hypocentre-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      # The recorder validates before it writes; a rejected feed writes nothing and fails the job.
+      - name: Record USGS feeds
+        timeout-minutes: 5
+        run: |
+          mkdir -p _site/demos/hypocentre/data/live
+          for feed in all_day all_week; do
+            node demos/hypocentre/tools/record-feed.mjs "$feed" "_site/demos/hypocentre/data/live/$feed.geojson"
+          done
+
+      - name: Save last good feeds
+        uses: actions/cache/save@v4
+        with:
+          path: _site/demos/hypocentre/data/live
+          key: hypocentre-feeds-v1-${{ github.run_id }}-${{ github.run_attempt }}

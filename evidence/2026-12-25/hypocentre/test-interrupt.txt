@@ -1,0 +1,45 @@
+ok   [canvas 1440x900] a second earthquake sent 150 ms into a send: both are at depth, the second is shown, nothing is left on its way
+ok   [canvas 1440x900] put back 150 ms into a send: nothing is at depth, the band's hint is back, no mark is left on the Earth
+ok   [canvas 1440x900] view reset 150 ms into a send: the earthquake is at depth and marked, nothing is left on its way
+ok   [canvas 1440x900] a second earthquake sent 450 ms into a send: both are at depth, the second is shown, nothing is left on its way
+ok   [canvas 1440x900] put back 450 ms into a send: nothing is at depth, the band's hint is back, no mark is left on the Earth
+ok   [canvas 1440x900] view reset 450 ms into a send: the earthquake is at depth and marked, nothing is left on its way
+ok   [canvas 1440x900] a second earthquake sent 700 ms into a send: both are at depth, the second is shown, nothing is left on its way
+ok   [canvas 1440x900] put back 700 ms into a send: nothing is at depth, the band's hint is back, no mark is left on the Earth
+ok   [canvas 1440x900] view reset 700 ms into a send: the earthquake is at depth and marked, nothing is left on its way
+ok   [canvas 1440x900] a second earthquake sent 1100 ms into a send: both are at depth, the second is shown, nothing is left on its way
+ok   [canvas 1440x900] put back 1100 ms into a send: nothing is at depth, the band's hint is back, no mark is left on the Earth
+ok   [canvas 1440x900] view reset 1100 ms into a send: the earthquake is at depth and marked, nothing is left on its way
+ok   [canvas 1440x900] no error through any of it
+ok   [overlay 1440x900] a second earthquake sent 150 ms into a send: both are at depth, the second is shown, nothing is left on its way
+ok   [overlay 1440x900] put back 150 ms into a send: nothing is at depth, the band's hint is back, no mark is left on the Earth
+ok   [overlay 1440x900] view reset 150 ms into a send: the earthquake is at depth and marked, nothing is left on its way
+ok   [overlay 1440x900] a second earthquake sent 450 ms into a send: both are at depth, the second is shown, nothing is left on its way
+ok   [overlay 1440x900] put back 450 ms into a send: nothing is at depth, the band's hint is back, no mark is left on the Earth
+ok   [overlay 1440x900] view reset 450 ms into a send: the earthquake is at depth and marked, nothing is left on its way
+ok   [overlay 1440x900] a second earthquake sent 700 ms into a send: both are at depth, the second is shown, nothing is left on its way
+ok   [overlay 1440x900] put back 700 ms into a send: nothing is at depth, the band's hint is back, no mark is left on the Earth
+ok   [overlay 1440x900] view reset 700 ms into a send: the earthquake is at depth and marked, nothing is left on its way
+ok   [overlay 1440x900] a second earthquake sent 1100 ms into a send: both are at depth, the second is shown, nothing is left on its way
+ok   [overlay 1440x900] put back 1100 ms into a send: nothing is at depth, the band's hint is back, no mark is left on the Earth
+ok   [overlay 1440x900] view reset 1100 ms into a send: the earthquake is at depth and marked, nothing is left on its way
+ok   [overlay 1440x900] no error through any of it
+ok   [canvas 390x844] a second earthquake sent 150 ms into a send: both are at depth, the second is shown, nothing is left on its way
+ok   [canvas 390x844] put back 150 ms into a send: nothing is at depth, the band's hint is back, no mark is left on the Earth
+ok   [canvas 390x844] view reset 150 ms into a send: the earthquake is at depth and marked, nothing is left on its way
+ok   [canvas 390x844] a second earthquake sent 450 ms into a send: both are at depth, the second is shown, nothing is left on its way
+ok   [canvas 390x844] put back 450 ms into a send: nothing is at depth, the band's hint is back, no mark is left on the Earth
+ok   [canvas 390x844] view reset 450 ms into a send: the earthquake is at depth and marked, nothing is left on its way
+ok   [canvas 390x844] a second earthquake sent 700 ms into a send: both are at depth, the second is shown, nothing is left on its way
+ok   [canvas 390x844] put back 700 ms into a send: nothing is at depth, the band's hint is back, no mark is left on the Earth
+ok   [canvas 390x844] view reset 700 ms into a send: the earthquake is at depth and marked, nothing is left on its way
+ok   [canvas 390x844] a second earthquake sent 1100 ms into a send: both are at depth, the second is shown, nothing is left on its way
+ok   [canvas 390x844] put back 1100 ms into a send: nothing is at depth, the band's hint is back, no mark is left on the Earth
+ok   [canvas 390x844] view reset 1100 ms into a send: the earthquake is at depth and marked, nothing is left on its way
+ok   [canvas 390x844] no error through any of it
+ok   [canvas 1440x900 reduced motion] a second earthquake sent at once: both are at depth, the second is shown, nothing is left on its way
+ok   [canvas 1440x900 reduced motion] put back at once: nothing is at depth, the band's hint is back, no mark is left on the Earth
+ok   [canvas 1440x900 reduced motion] view reset at once: the earthquake is at depth and marked, nothing is left on its way
+ok   [canvas 1440x900 reduced motion] no error through any of it
+
+43/43 checks passed

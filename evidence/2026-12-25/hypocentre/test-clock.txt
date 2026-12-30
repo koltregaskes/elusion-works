@@ -1,0 +1,177 @@
+ok   [canvas 1440x900] send: the move is seen to run and to come to rest :: rest at 1501 ms; frames 50 ms apart; first frame after the key at 35 ms
+ok   [canvas 1440x900] send, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 85 ms; the page's first frame at 35 ms
+ok   [canvas 1440x900] send, picture: (b) nothing changes after the move comes to rest :: last change of the move at 1452 ms; rest at 1501 ms (allowance 185 ms); the full-size picture came in at 1935 ms
+FAIL [canvas 1440x900] send, picture: (c) no step is more than twice the mean step :: 200 ms steps 18.14 18.37 20.66 11.79 0.61 0.17 0.25 (mean 10.00)
+ok   [canvas 1440x900] send, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 67 ms, from 335 ms; changing from 85 to 1452 ms
+ok   [canvas 1440x900] send, card: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 35 ms; the page's first frame at 35 ms
+FAIL [canvas 1440x900] send, card: (b) nothing changes after the move comes to rest :: last change of the move at 1668 ms; rest at 1501 ms (allowance 185 ms); changes after rest at 1735 ms
+FAIL [canvas 1440x900] send, card: (c) no step is more than twice the mean step :: 200 ms steps 31.13 0 0 0 0 0.05 0.07 48.01 (mean 9.91)
+FAIL [canvas 1440x900] send, card: (d) never idle for more than 100 ms between its first and last change :: longest idle 1033 ms, from 85 ms; changing from 35 to 1668 ms
+ok   [canvas 1440x900] send, scale: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 85 ms; the page's first frame at 35 ms
+ok   [canvas 1440x900] send, scale: (b) nothing changes after the move comes to rest :: last change of the move at 1618 ms; rest at 1501 ms (allowance 185 ms)
+FAIL [canvas 1440x900] send, scale: (c) no step is more than twice the mean step :: 200 ms steps 2.73 0 0 0 0 0 0 0.97 (mean 0.46)
+FAIL [canvas 1440x900] send, scale: (d) never idle for more than 100 ms between its first and last change :: longest idle 1317 ms, from 135 ms; changing from 85 to 1618 ms
+ok   [canvas 1440x900] send, row: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 85 ms; the page's first frame at 35 ms
+ok   [canvas 1440x900] send, row: (b) nothing changes after the move comes to rest :: last change of the move at 1118 ms; rest at 1501 ms (allowance 185 ms)
+FAIL [canvas 1440x900] send, row: (c) no step is more than twice the mean step :: 200 ms steps 85.95 0 0 0 0 (mean 17.19)
+FAIL [canvas 1440x900] send, row: (d) never idle for more than 100 ms between its first and last change :: longest idle 983 ms, from 135 ms; changing from 85 to 1118 ms
+ok   [canvas 1440x900] put back: the move is seen to run and to come to rest :: rest at 374 ms; frames 33 ms apart; first frame after the key at 29 ms
+ok   [canvas 1440x900] put back, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 79 ms; the page's first frame at 29 ms
+ok   [canvas 1440x900] put back, picture: (b) nothing changes after the move comes to rest :: last change of the move at 379 ms; rest at 374 ms (allowance 179 ms)
+ok   [canvas 1440x900] put back, picture: (c) no step is more than twice the mean step :: 133 ms steps 0.29 0.2 (mean 0.24)
+ok   [canvas 1440x900] put back, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 50 ms, from 279 ms; changing from 79 to 379 ms
+ok   [canvas 1440x900] put back, card: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 29 ms; the page's first frame at 29 ms
+ok   [canvas 1440x900] put back, card: (b) nothing changes after the move comes to rest :: last change of the move at 429 ms; rest at 374 ms (allowance 179 ms)
+ok   [canvas 1440x900] put back, card: (c) no step is more than twice the mean step :: 133 ms steps 55.5 76.46 35.52 (mean 55.83)
+ok   [canvas 1440x900] put back, card: (d) never idle for more than 100 ms between its first and last change :: longest idle 50 ms, from 279 ms; changing from 29 to 429 ms
+ok   [canvas 1440x900] put back, scale: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 46 ms; the page's first frame at 29 ms
+ok   [canvas 1440x900] put back, scale: (b) nothing changes after the move comes to rest :: last change of the move at 429 ms; rest at 374 ms (allowance 179 ms)
+FAIL [canvas 1440x900] put back, scale: (c) no step is more than twice the mean step :: 133 ms steps 1.54 0.21 0 (mean 0.58)
+ok   [canvas 1440x900] put back, scale: (d) never idle for more than 100 ms between its first and last change :: longest idle 50 ms, from 279 ms; changing from 46 to 429 ms
+FAIL [canvas 1440x900] put back, row: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 429 ms; the page's first frame at 29 ms
+ok   [canvas 1440x900] put back, row: (b) nothing changes after the move comes to rest :: last change of the move at 529 ms; rest at 374 ms (allowance 179 ms)
+FAIL [canvas 1440x900] put back, row: (c) no step is more than twice the mean step :: 133 ms steps  (mean 0.00)
+ok   [canvas 1440x900] put back, row: (d) never idle for more than 100 ms between its first and last change :: longest idle 0 ms, from 0 ms; changing from 429 to 529 ms
+ok   [canvas 1440x900] reset: the move is seen to run and to come to rest :: rest at 947 ms; frames 50 ms apart; first frame after the key at 96 ms
+ok   [canvas 1440x900] reset, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 96 ms; the page's first frame at 96 ms
+FAIL [canvas 1440x900] reset, picture: (b) nothing changes after the move comes to rest :: last change of the move at 1062 ms; rest at 947 ms (allowance 246 ms); changes after rest at 1346, 1462 ms; the full-size picture came in at 2179 ms
+ok   [canvas 1440x900] reset, picture: (c) no step is more than twice the mean step :: 200 ms steps 63.66 130.28 107.3 63.6 2.65 (mean 73.50)
+ok   [canvas 1440x900] reset, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 67 ms, from 96 ms; changing from 96 to 1062 ms
+ok   [canvas 1440x900] zoom: the move is seen to run and to come to rest :: rest at 559 ms; frames 50 ms apart; first frame after the key at 96 ms
+ok   [canvas 1440x900] zoom, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 96 ms; the page's first frame at 96 ms
+FAIL [canvas 1440x900] zoom, picture: (b) nothing changes after the move comes to rest :: last change of the move at 696 ms; rest at 559 ms (allowance 246 ms); changes after rest at 880, 1580 ms; the full-size picture came in at 1930 ms
+ok   [canvas 1440x900] zoom, picture: (c) no step is more than twice the mean step :: 200 ms steps 82.39 74.31 42.86 (mean 66.52)
+ok   [canvas 1440x900] zoom, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 67 ms, from 363 ms; changing from 96 to 696 ms
+ok   [canvas 390x844] send: the move is seen to run and to come to rest :: rest at 1475 ms; frames 17 ms apart; first frame after the key at 23 ms
+ok   [canvas 390x844] send, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 57 ms; the page's first frame at 23 ms
+ok   [canvas 390x844] send, picture: (b) nothing changes after the move comes to rest :: last change of the move at 1423 ms; rest at 1475 ms (allowance 173 ms)
+FAIL [canvas 390x844] send, picture: (c) no step is more than twice the mean step :: 100 ms steps 8.1 13.2 14.8 15.49 16.5 12.67 3.62 0.29 0.64 15.07 0.51 0.4 0.51 0.2 (mean 7.29)
+ok   [canvas 390x844] send, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 34 ms, from 123 ms; changing from 57 to 1423 ms
+ok   [canvas 390x844] send, card: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 23 ms; the page's first frame at 23 ms
+ok   [canvas 390x844] send, card: (b) nothing changes after the move comes to rest :: last change of the move at 1523 ms; rest at 1475 ms (allowance 173 ms)
+FAIL [canvas 390x844] send, card: (c) no step is more than twice the mean step :: 100 ms steps 35.55 0 0 0 0 0 0 0 0 0 0 0 0.08 60.85 33.02 (mean 8.63)
+FAIL [canvas 390x844] send, card: (d) never idle for more than 100 ms between its first and last change :: longest idle 1200 ms, from 57 ms; changing from 23 to 1523 ms
+ok   [canvas 390x844] send, scale: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 57 ms; the page's first frame at 23 ms
+ok   [canvas 390x844] send, scale: (b) nothing changes after the move comes to rest :: last change of the move at 1523 ms; rest at 1475 ms (allowance 173 ms)
+FAIL [canvas 390x844] send, scale: (c) no step is more than twice the mean step :: 100 ms steps 0 0 0 0 0 0 0 0 0 0 0 0 0 1.44 (mean 0.10)
+FAIL [canvas 390x844] send, scale: (d) never idle for more than 100 ms between its first and last change :: longest idle 1283 ms, from 107 ms; changing from 57 to 1523 ms
+ok   [canvas 390x844] send, row: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 57 ms; the page's first frame at 23 ms
+ok   [canvas 390x844] send, row: (b) nothing changes after the move comes to rest :: last change of the move at 1040 ms; rest at 1475 ms (allowance 173 ms)
+FAIL [canvas 390x844] send, row: (c) no step is more than twice the mean step :: 100 ms steps 0 0 0 0 0 0 0 0 0 33.23 (mean 3.32)
+FAIL [canvas 390x844] send, row: (d) never idle for more than 100 ms between its first and last change :: longest idle 933 ms, from 107 ms; changing from 57 to 1040 ms
+ok   [canvas 390x844] put back: the move is seen to run and to come to rest :: rest at 384 ms; frames 17 ms apart; first frame after the key at 31 ms
+ok   [canvas 390x844] put back, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 48 ms; the page's first frame at 31 ms
+ok   [canvas 390x844] put back, picture: (b) nothing changes after the move comes to rest :: last change of the move at 414 ms; rest at 384 ms (allowance 181 ms)
+ok   [canvas 390x844] put back, picture: (c) no step is more than twice the mean step :: 100 ms steps 0.9 0.86 0.2 0.01 (mean 0.49)
+ok   [canvas 390x844] put back, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 17 ms, from 64 ms; changing from 48 to 414 ms
+ok   [canvas 390x844] put back, card: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 31 ms; the page's first frame at 31 ms
+ok   [canvas 390x844] put back, card: (b) nothing changes after the move comes to rest :: last change of the move at 298 ms; rest at 384 ms (allowance 181 ms)
+ok   [canvas 390x844] put back, card: (c) no step is more than twice the mean step :: 100 ms steps 97.66 85.77 51.4 (mean 78.28)
+ok   [canvas 390x844] put back, card: (d) never idle for more than 100 ms between its first and last change :: longest idle 17 ms, from 31 ms; changing from 31 to 298 ms
+ok   [canvas 390x844] put back, scale: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 48 ms; the page's first frame at 31 ms
+ok   [canvas 390x844] put back, scale: (b) nothing changes after the move comes to rest :: last change of the move at 414 ms; rest at 384 ms (allowance 181 ms)
+FAIL [canvas 390x844] put back, scale: (c) no step is more than twice the mean step :: 100 ms steps 1.72 0 0 0 (mean 0.43)
+ok   [canvas 390x844] put back, scale: (d) never idle for more than 100 ms between its first and last change :: longest idle 100 ms, from 314 ms; changing from 48 to 414 ms
+FAIL [canvas 390x844] put back, row: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 414 ms; the page's first frame at 31 ms
+ok   [canvas 390x844] put back, row: (b) nothing changes after the move comes to rest :: last change of the move at 464 ms; rest at 384 ms (allowance 181 ms)
+FAIL [canvas 390x844] put back, row: (c) no step is more than twice the mean step :: 100 ms steps  (mean 0.00)
+ok   [canvas 390x844] put back, row: (d) never idle for more than 100 ms between its first and last change :: longest idle 0 ms, from 0 ms; changing from 414 to 464 ms
+ok   [canvas 390x844] reset: the move is seen to run and to come to rest :: rest at 911 ms; frames 17 ms apart; first frame after the key at 63 ms
+ok   [canvas 390x844] reset, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 63 ms; the page's first frame at 63 ms
+FAIL [canvas 390x844] reset, picture: (b) nothing changes after the move comes to rest :: last change of the move at 1096 ms; rest at 911 ms (allowance 213 ms); changes after rest at 1263 ms; the full-size picture came in at 1163 ms
+ok   [canvas 390x844] reset, picture: (c) no step is more than twice the mean step :: 100 ms steps 30.86 63.39 82.76 109.02 76.23 73.47 51.34 24.06 13.87 (mean 58.33)
+ok   [canvas 390x844] reset, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 34 ms, from 79 ms; changing from 63 to 1096 ms
+ok   [canvas 390x844] zoom: the move is seen to run and to come to rest :: rest at 502 ms; frames 17 ms apart; first frame after the key at 63 ms
+ok   [canvas 390x844] zoom, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 63 ms; the page's first frame at 63 ms
+ok   [canvas 390x844] zoom, picture: (b) nothing changes after the move comes to rest :: last change of the move at 713 ms; rest at 502 ms (allowance 213 ms); the full-size picture came in at 746, 830 ms
+ok   [canvas 390x844] zoom, picture: (c) no step is more than twice the mean step :: 100 ms steps 51.17 67.81 63.28 50.42 23.54 3.5 (mean 43.29)
+ok   [canvas 390x844] zoom, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 34 ms, from 396 ms; changing from 63 to 713 ms
+ok   [overlay 1440x900] send: the move is seen to run and to come to rest :: rest at 1515 ms; frames 50 ms apart; first frame after the key at 75 ms
+ok   [overlay 1440x900] send, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 75 ms; the page's first frame at 75 ms
+ok   [overlay 1440x900] send, picture: (b) nothing changes after the move comes to rest :: last change of the move at 1425 ms; rest at 1515 ms (allowance 225 ms); the full-size picture came in at 1942 ms
+ok   [overlay 1440x900] send, picture: (c) no step is more than twice the mean step :: 200 ms steps 16.46 16 17.79 12.61 0.61 0.18 0.28 (mean 9.13)
+ok   [overlay 1440x900] send, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 84 ms, from 1175 ms; changing from 75 to 1425 ms
+ok   [overlay 1440x900] send, card: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 75 ms; the page's first frame at 75 ms
+ok   [overlay 1440x900] send, card: (b) nothing changes after the move comes to rest :: last change of the move at 1709 ms; rest at 1515 ms (allowance 225 ms)
+FAIL [overlay 1440x900] send, card: (c) no step is more than twice the mean step :: 200 ms steps 31.13 0 0 0 0 0.06 13.27 40.05 (mean 10.56)
+FAIL [overlay 1440x900] send, card: (d) never idle for more than 100 ms between its first and last change :: longest idle 966 ms, from 109 ms; changing from 75 to 1709 ms
+ok   [overlay 1440x900] send, scale: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 75 ms; the page's first frame at 75 ms
+ok   [overlay 1440x900] send, scale: (b) nothing changes after the move comes to rest :: last change of the move at 1625 ms; rest at 1515 ms (allowance 225 ms)
+FAIL [overlay 1440x900] send, scale: (c) no step is more than twice the mean step :: 200 ms steps 2.73 0 0 0 0 0 0 1.69 (mean 0.55)
+FAIL [overlay 1440x900] send, scale: (d) never idle for more than 100 ms between its first and last change :: longest idle 1316 ms, from 109 ms; changing from 75 to 1625 ms
+ok   [overlay 1440x900] send, row: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 75 ms; the page's first frame at 75 ms
+ok   [overlay 1440x900] send, row: (b) nothing changes after the move comes to rest :: last change of the move at 1075 ms; rest at 1515 ms (allowance 225 ms)
+FAIL [overlay 1440x900] send, row: (c) no step is more than twice the mean step :: 200 ms steps 5.59 0 0 0 0 (mean 1.12)
+FAIL [overlay 1440x900] send, row: (d) never idle for more than 100 ms between its first and last change :: longest idle 966 ms, from 109 ms; changing from 75 to 1075 ms
+ok   [overlay 1440x900] put back: the move is seen to run and to come to rest :: rest at 395 ms; frames 17 ms apart; first frame after the key at 56 ms
+ok   [overlay 1440x900] put back, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 56 ms; the page's first frame at 56 ms
+ok   [overlay 1440x900] put back, picture: (b) nothing changes after the move comes to rest :: last change of the move at 339 ms; rest at 395 ms (allowance 206 ms)
+ok   [overlay 1440x900] put back, picture: (c) no step is more than twice the mean step :: 100 ms steps 0.17 0.26 0.16 (mean 0.20)
+ok   [overlay 1440x900] put back, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 34 ms, from 289 ms; changing from 56 to 339 ms
+ok   [overlay 1440x900] put back, card: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 56 ms; the page's first frame at 56 ms
+ok   [overlay 1440x900] put back, card: (b) nothing changes after the move comes to rest :: last change of the move at 406 ms; rest at 395 ms (allowance 206 ms)
+ok   [overlay 1440x900] put back, card: (c) no step is more than twice the mean step :: 100 ms steps 79.4 86.8 57.55 0.26 (mean 56.00)
+ok   [overlay 1440x900] put back, card: (d) never idle for more than 100 ms between its first and last change :: longest idle 34 ms, from 289 ms; changing from 56 to 406 ms
+ok   [overlay 1440x900] put back, scale: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 73 ms; the page's first frame at 56 ms
+ok   [overlay 1440x900] put back, scale: (b) nothing changes after the move comes to rest :: last change of the move at 406 ms; rest at 395 ms (allowance 206 ms)
+FAIL [overlay 1440x900] put back, scale: (c) no step is more than twice the mean step :: 100 ms steps 1.39 0.06 0 (mean 0.48)
+FAIL [overlay 1440x900] put back, scale: (d) never idle for more than 100 ms between its first and last change :: longest idle 117 ms, from 289 ms; changing from 73 to 406 ms
+FAIL [overlay 1440x900] put back, row: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 406 ms; the page's first frame at 56 ms
+ok   [overlay 1440x900] put back, row: (b) nothing changes after the move comes to rest :: last change of the move at 406 ms; rest at 395 ms (allowance 206 ms)
+FAIL [overlay 1440x900] put back, row: (c) no step is more than twice the mean step :: 100 ms steps  (mean 0.00)
+ok   [overlay 1440x900] put back, row: (d) never idle for more than 100 ms between its first and last change :: longest idle 17 ms, from 406 ms; changing from 406 to 406 ms
+ok   [overlay 1440x900] reset: the move is seen to run and to come to rest :: rest at 1022 ms; frames 50 ms apart; first frame after the key at 81 ms
+ok   [overlay 1440x900] reset, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 81 ms; the page's first frame at 81 ms
+FAIL [overlay 1440x900] reset, picture: (b) nothing changes after the move comes to rest :: last change of the move at 1147 ms; rest at 1022 ms (allowance 231 ms); changes after rest at 1331, 1547 ms; the full-size picture came in at 2231 ms
+ok   [overlay 1440x900] reset, picture: (c) no step is more than twice the mean step :: 200 ms steps 71.66 138.8 97.62 67.96 12.3 (mean 77.67)
+ok   [overlay 1440x900] reset, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 66 ms, from 131 ms; changing from 81 to 1147 ms
+ok   [overlay 1440x900] zoom: the move is seen to run and to come to rest :: rest at 573 ms; frames 17 ms apart; first frame after the key at 79 ms
+ok   [overlay 1440x900] zoom, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 79 ms; the page's first frame at 79 ms
+FAIL [overlay 1440x900] zoom, picture: (b) nothing changes after the move comes to rest :: last change of the move at 745 ms; rest at 573 ms (allowance 229 ms); changes after rest at 862, 1345 ms; the full-size picture came in at 1695 ms
+FAIL [overlay 1440x900] zoom, picture: (c) no step is more than twice the mean step :: 100 ms steps 44.41 76.3 52.07 40.9 8.74 0.65 (mean 37.18)
+ok   [overlay 1440x900] zoom, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 50 ms, from 345 ms; changing from 79 to 745 ms
+ok   [overlay 390x844] send: the move is seen to run and to come to rest :: rest at 1480 ms; frames 17 ms apart; first frame after the key at 63 ms
+ok   [overlay 390x844] send, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 63 ms; the page's first frame at 63 ms
+ok   [overlay 390x844] send, picture: (b) nothing changes after the move comes to rest :: last change of the move at 1429 ms; rest at 1480 ms (allowance 213 ms)
+FAIL [overlay 390x844] send, picture: (c) no step is more than twice the mean step :: 100 ms steps 12.61 12.2 14.86 15.64 15.4 13.17 4.4 0.3 15.16 0.56 0.49 0.4 0.5 0.21 (mean 7.56)
+ok   [overlay 390x844] send, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 34 ms, from 229 ms; changing from 63 to 1429 ms
+ok   [overlay 390x844] send, card: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 63 ms; the page's first frame at 63 ms
+FAIL [overlay 390x844] send, card: (b) nothing changes after the move comes to rest :: last change of the move at 1513 ms; rest at 1480 ms (allowance 213 ms); changes after rest at 1850 ms
+FAIL [overlay 390x844] send, card: (c) no step is more than twice the mean step :: 100 ms steps 0 0 0 0 0 0 0 0 0 0 0 0.08 51.89 36.4 2.42 (mean 6.05)
+FAIL [overlay 390x844] send, card: (d) never idle for more than 100 ms between its first and last change :: longest idle 1133 ms, from 96 ms; changing from 63 to 1513 ms
+ok   [overlay 390x844] send, scale: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 63 ms; the page's first frame at 63 ms
+ok   [overlay 390x844] send, scale: (b) nothing changes after the move comes to rest :: last change of the move at 1513 ms; rest at 1480 ms (allowance 213 ms)
+FAIL [overlay 390x844] send, scale: (c) no step is more than twice the mean step :: 100 ms steps 0 0 0 0 0 0 0 0 0 0 0 0 0.27 1.51 0.38 (mean 0.14)
+FAIL [overlay 390x844] send, scale: (d) never idle for more than 100 ms between its first and last change :: longest idle 1267 ms, from 96 ms; changing from 63 to 1513 ms
+ok   [overlay 390x844] send, row: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 63 ms; the page's first frame at 63 ms
+ok   [overlay 390x844] send, row: (b) nothing changes after the move comes to rest :: last change of the move at 996 ms; rest at 1480 ms (allowance 213 ms)
+ok   [overlay 390x844] send, row: (c) no step is more than twice the mean step :: 100 ms steps 0 0 0 0 0 0 0 0 0 (mean 0.00)
+FAIL [overlay 390x844] send, row: (d) never idle for more than 100 ms between its first and last change :: longest idle 900 ms, from 96 ms; changing from 63 to 996 ms
+ok   [overlay 390x844] put back: the move is seen to run and to come to rest :: rest at 381 ms; frames 17 ms apart; first frame after the key at 30 ms
+ok   [overlay 390x844] put back, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 30 ms; the page's first frame at 30 ms
+ok   [overlay 390x844] put back, picture: (b) nothing changes after the move comes to rest :: last change of the move at 364 ms; rest at 381 ms (allowance 180 ms)
+ok   [overlay 390x844] put back, picture: (c) no step is more than twice the mean step :: 100 ms steps 0.82 0.96 0.46 0.09 (mean 0.58)
+ok   [overlay 390x844] put back, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 17 ms, from 30 ms; changing from 30 to 364 ms
+ok   [overlay 390x844] put back, card: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 30 ms; the page's first frame at 30 ms
+ok   [overlay 390x844] put back, card: (b) nothing changes after the move comes to rest :: last change of the move at 297 ms; rest at 381 ms (allowance 180 ms)
+ok   [overlay 390x844] put back, card: (c) no step is more than twice the mean step :: 100 ms steps 100.59 87.68 51 (mean 79.76)
+ok   [overlay 390x844] put back, card: (d) never idle for more than 100 ms between its first and last change :: longest idle 17 ms, from 30 ms; changing from 30 to 297 ms
+ok   [overlay 390x844] put back, scale: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 47 ms; the page's first frame at 30 ms
+ok   [overlay 390x844] put back, scale: (b) nothing changes after the move comes to rest :: last change of the move at 397 ms; rest at 381 ms (allowance 180 ms)
+FAIL [overlay 390x844] put back, scale: (c) no step is more than twice the mean step :: 100 ms steps 1.97 0.2 0.01 0 (mean 0.54)
+ok   [overlay 390x844] put back, scale: (d) never idle for more than 100 ms between its first and last change :: longest idle 83 ms, from 314 ms; changing from 47 to 397 ms
+FAIL [overlay 390x844] put back, row: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 397 ms; the page's first frame at 30 ms
+ok   [overlay 390x844] put back, row: (b) nothing changes after the move comes to rest :: last change of the move at 397 ms; rest at 381 ms (allowance 180 ms)
+FAIL [overlay 390x844] put back, row: (c) no step is more than twice the mean step :: 100 ms steps  (mean 0.00)
+ok   [overlay 390x844] put back, row: (d) never idle for more than 100 ms between its first and last change :: longest idle 0 ms, from 0 ms; changing from 397 to 397 ms
+ok   [overlay 390x844] reset: the move is seen to run and to come to rest :: rest at 917 ms; frames 17 ms apart; first frame after the key at 45 ms
+ok   [overlay 390x844] reset, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 45 ms; the page's first frame at 45 ms
+FAIL [overlay 390x844] reset, picture: (b) nothing changes after the move comes to rest :: last change of the move at 1112 ms; rest at 917 ms (allowance 195 ms); changes after rest at 1245 ms
+ok   [overlay 390x844] reset, picture: (c) no step is more than twice the mean step :: 100 ms steps 28.85 56.83 86.61 101.35 87.49 68.41 55.14 29.3 5.96 (mean 57.77)
+ok   [overlay 390x844] reset, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 33 ms, from 112 ms; changing from 45 to 1112 ms
+ok   [overlay 390x844] zoom: the move is seen to run and to come to rest :: rest at 513 ms; frames 17 ms apart; first frame after the key at 46 ms
+ok   [overlay 390x844] zoom, picture: (a) changes within 50 ms of the key, or by the second frame after the page's first :: first change at 46 ms; the page's first frame at 46 ms
+ok   [overlay 390x844] zoom, picture: (b) nothing changes after the move comes to rest :: last change of the move at 679 ms; rest at 513 ms (allowance 196 ms); the full-size picture came in at 713, 813 ms
+ok   [overlay 390x844] zoom, picture: (c) no step is more than twice the mean step :: 100 ms steps 57.7 65.99 62.94 44.23 26.36 0.7 (mean 42.99)
+ok   [overlay 390x844] zoom, picture: (d) never idle for more than 100 ms between its first and last change :: longest idle 33 ms, from 163 ms; changing from 46 to 679 ms
+128/176 checks passed

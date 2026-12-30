@@ -1,0 +1,24 @@
+ok   P speed just above the core is 13.72 km/s :: 13.717
+ok   P speed just inside the core is 8.06 km/s :: 8.065
+ok   S speed just above the core is 7.26 km/s :: 7.265
+ok   S speed in the outer core is zero: it is liquid
+ok   P speed at the centre is 11.26 km/s :: 11.262
+ok   P at 30 degrees arrives within 1% of 370 s :: 368.4 s
+ok   P at 60 degrees arrives within 1% of 608 s :: 606.1 s
+ok   P at 90 degrees arrives within 1% of 782 s :: 778.7 s
+ok   S at 30 degrees arrives within 1% of 669 s :: 668.9 s
+ok   S at 60 degrees arrives within 1% of 1104 s :: 1100.3 s
+ok   S at 90 degrees arrives within 1% of 1434 s :: 1432.8 s
+ok   P through the core at 180 degrees arrives within 1% of 1212 s :: 1209.4 s
+ok   surface earthquake: the S shadow on the ground begins between 102 and 105 degrees :: 103.2 degrees
+ok   surface earthquake: no direct P arrives at 105 or 110 degrees (the P shadow)
+ok   surface earthquake: P arrives again by 150 degrees, through the core
+ok   522 km deep: no S arrival anywhere in the liquid outer core :: 0 grid points
+ok   522 km deep: P reaches every point of the core :: 0 grid points unreached
+ok   522 km deep: P times in the core never jump between neighbouring points :: 0 jumps, worst 1.02 of the trip between them
+ok   522 km deep: the S shadow begins a little nearer than for a surface earthquake :: 101.3 degrees
+ok   522 km deep: the S front meets the core before the last S wave reaches the ground :: core 354 s, end 1424 s
+ok   the edge of the shadow is a ray that grazes the core and comes up at that angle :: deepest 3481 km radius, comes up at 100.8 degrees
+ok   522 km deep: no gaps in the S arrivals through the mantle on the near side :: 0 grid points
+
+22/22 checks passed (surface trace: 3052 rays in 434 ms)

@@ -1,0 +1,238 @@
+ok   [canvas 1440x900@1] page runs in the requested mode
+ok   [canvas 1440x900@1] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
+ok   [canvas 1440x900@1] an address without state opens the default view (control)
+ok   [canvas 1440x900@1] the palette opens on Ctrl K with focus in its input, and arrows move the highlight without moving focus
+ok   [canvas 1440x900@1] Escape closes the palette and returns focus to the row that had it
+ok   [canvas 1440x900@1] typing a command and pressing Enter runs it: the cursor and focus land on the deepest earthquake
+ok   [canvas 1440x900@1] a search with no result says so and offers a way on
+ok   [canvas 1440x900@1] when the feed fails the table says so, gives the reason and offers a retry that can be hit
+ok   [canvas 1440x900@1] the retry loads the list
+ok   [canvas 1440x900@1] an empty feed is told apart from a failed one
+ok   [canvas 1440x900@1] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
+ok   [canvas 1440x900@1] offline is named as such, and the list loads by itself when the connection returns
+ok   [canvas 1440x900@1] every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels; no dimmed card under a bright one
+ok   [canvas 1440x900@1] a surface ring is whole: each quarter around its centre holds its share of the ring
+ok   [canvas 1440x900@1] Shift with an arrow key turns the Earth 15 degrees and leaves the table cursor where it was
+ok   [canvas 1440x900@1] with reduced motion asked for, zoom, the depth scale and the turn to an event arrive within two frames
+ok   [canvas 1440x900@1] each row is drawn once at five scroll positions (no second copy left in the table texture)
+ok   [canvas 1440x900@1] arrow keys move focus to the row and the row is visibly highlighted
+ok   [canvas 1440x900@1] moving the cursor does not re-rasterise the table
+ok   [canvas 1440x900@1] after wheel scrolling, the row under a point is the row the scroll offset says
+ok   [canvas 1440x900@1] scrolling the list does not re-rasterise the table
+ok   [canvas 1440x900@1] the card is the tagged row element itself, not a copy
+ok   [canvas 1440x900@1] the element lives inside the canvas and is drawn by it
+ok   [canvas 1440x900@1] hit testing at the card finds that element
+ok   [canvas 1440x900@1] the card's pointer ends at the projected hypocentre (within 1.5 px)
+ok   [canvas 1440x900@1] the card is whole on screen and does not cover the core
+ok   [canvas 1440x900@1] stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x
+ok   [canvas 1440x900@1] true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true
+ok   [canvas 1440x900@1] a real click on the card focuses the element
+ok   [canvas 1440x900@1] the element takes focus from script and matches :focus-visible styling hooks
+ok   [canvas 1440x900@1] browser find locates the text inside the element
+ok   [canvas 1440x900@1] each row is drawn once after a row has been sent to depth
+ok   [canvas 1440x900@1] with the Earth turned away the card is reported hidden by rock
+ok   [canvas 1440x900@1] table: no heading, cell or stand-in is cut short (every place name is whole)
+ok   [canvas 1440x900@1] table: the list holds only events; the place of a row at depth keeps that row's own figures in its own slot
+ok   [canvas 1440x900@1] no control or note lies over a label on the section or over a card
+ok   [canvas 1440x900@1] the selected event is held at the edge of the list when its row is scrolled away
+ok   [canvas 1440x900@1] a click on the held event brings its row back into the list
+ok   [canvas 1440x900@1] Escape returns the same element to its row, hit-testable in its place in the list
+ok   [canvas 1440x900@1] the card was really painted where it was hit-tested
+ok   [canvas 1440x900@1] legend: each depth figure stands where the colour scale reaches that depth
+ok   [canvas 1440x900@1] no console or page errors
+ok   [canvas 1440x900@2] page runs in the requested mode
+ok   [canvas 1440x900@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
+ok   [canvas 1440x900@2] an address without state opens the default view (control)
+ok   [canvas 1440x900@2] the palette opens on Ctrl K with focus in its input, and arrows move the highlight without moving focus
+ok   [canvas 1440x900@2] Escape closes the palette and returns focus to the row that had it
+ok   [canvas 1440x900@2] typing a command and pressing Enter runs it: the cursor and focus land on the deepest earthquake
+ok   [canvas 1440x900@2] a search with no result says so and offers a way on
+ok   [canvas 1440x900@2] when the feed fails the table says so, gives the reason and offers a retry that can be hit
+ok   [canvas 1440x900@2] the retry loads the list
+ok   [canvas 1440x900@2] an empty feed is told apart from a failed one
+ok   [canvas 1440x900@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
+ok   [canvas 1440x900@2] offline is named as such, and the list loads by itself when the connection returns
+ok   [canvas 1440x900@2] every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels; no dimmed card under a bright one
+ok   [canvas 1440x900@2] a surface ring is whole: each quarter around its centre holds its share of the ring
+ok   [canvas 1440x900@2] Shift with an arrow key turns the Earth 15 degrees and leaves the table cursor where it was
+ok   [canvas 1440x900@2] with reduced motion asked for, zoom, the depth scale and the turn to an event arrive within two frames
+ok   [canvas 1440x900@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
+ok   [canvas 1440x900@2] arrow keys move focus to the row and the row is visibly highlighted
+ok   [canvas 1440x900@2] moving the cursor does not re-rasterise the table
+ok   [canvas 1440x900@2] after wheel scrolling, the row under a point is the row the scroll offset says
+ok   [canvas 1440x900@2] scrolling the list does not re-rasterise the table
+ok   [canvas 1440x900@2] the card is the tagged row element itself, not a copy
+ok   [canvas 1440x900@2] the element lives inside the canvas and is drawn by it
+ok   [canvas 1440x900@2] hit testing at the card finds that element
+ok   [canvas 1440x900@2] the card's pointer ends at the projected hypocentre (within 1.5 px)
+ok   [canvas 1440x900@2] the card is whole on screen and does not cover the core
+ok   [canvas 1440x900@2] stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x
+ok   [canvas 1440x900@2] true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true
+ok   [canvas 1440x900@2] a real click on the card focuses the element
+ok   [canvas 1440x900@2] the element takes focus from script and matches :focus-visible styling hooks
+ok   [canvas 1440x900@2] browser find locates the text inside the element
+ok   [canvas 1440x900@2] each row is drawn once after a row has been sent to depth
+ok   [canvas 1440x900@2] with the Earth turned away the card is reported hidden by rock
+ok   [canvas 1440x900@2] table: no heading, cell or stand-in is cut short (every place name is whole)
+ok   [canvas 1440x900@2] table: the list holds only events; the place of a row at depth keeps that row's own figures in its own slot
+ok   [canvas 1440x900@2] no control or note lies over a label on the section or over a card
+ok   [canvas 1440x900@2] the selected event is held at the edge of the list when its row is scrolled away
+ok   [canvas 1440x900@2] a click on the held event brings its row back into the list
+ok   [canvas 1440x900@2] Escape returns the same element to its row, hit-testable in its place in the list
+ok   [canvas 1440x900@2] the card was really painted where it was hit-tested
+ok   [canvas 1440x900@2] legend: each depth figure stands where the colour scale reaches that depth
+ok   [canvas 1440x900@2] no console or page errors
+ok   [canvas 390x844@2] page runs in the requested mode
+ok   [canvas 390x844@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
+ok   [canvas 390x844@2] an address without state opens the default view (control)
+ok   [canvas 390x844@2] on touch the Search button opens the palette
+ok   [canvas 390x844@2] when the feed fails the table says so, gives the reason and offers a retry that can be hit
+ok   [canvas 390x844@2] the retry loads the list
+ok   [canvas 390x844@2] an empty feed is told apart from a failed one
+ok   [canvas 390x844@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
+ok   [canvas 390x844@2] offline is named as such, and the list loads by itself when the connection returns
+ok   [canvas 390x844@2] every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels; no dimmed card under a bright one
+ok   [canvas 390x844@2] a surface ring is whole: each quarter around its centre holds its share of the ring
+ok   [canvas 390x844@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
+ok   [canvas 390x844@2] the card is the tagged row element itself, not a copy
+ok   [canvas 390x844@2] the element lives inside the canvas and is drawn by it
+ok   [canvas 390x844@2] hit testing at the card finds that element
+ok   [canvas 390x844@2] the card's pointer ends at the projected hypocentre (within 1.5 px)
+ok   [canvas 390x844@2] the card is whole on screen and does not cover the core
+ok   [canvas 390x844@2] stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x
+ok   [canvas 390x844@2] true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true
+ok   [canvas 390x844@2] a real click on the card focuses the element
+ok   [canvas 390x844@2] the element takes focus from script and matches :focus-visible styling hooks
+ok   [canvas 390x844@2] browser find locates the text inside the element
+ok   [canvas 390x844@2] each row is drawn once after a row has been sent to depth
+ok   [canvas 390x844@2] with the Earth turned away the card is reported hidden by rock
+ok   [canvas 390x844@2] table: no heading, cell or stand-in is cut short (every place name is whole)
+ok   [canvas 390x844@2] table: the list holds only events; the place of a row at depth keeps that row's own figures in its own slot
+ok   [canvas 390x844@2] no control or note lies over a label on the section or over a card
+ok   [canvas 390x844@2] the selected event is held at the edge of the list when its row is scrolled away
+ok   [canvas 390x844@2] a click on the held event brings its row back into the list
+ok   [canvas 390x844@2] Escape returns the same element to its row, hit-testable in its place in the list
+ok   [canvas 390x844@2] the card was really painted where it was hit-tested
+ok   [canvas 390x844@2] touch: one tap selects, a second sends the row to its depth, a tap on its card brings it back
+ok   [canvas 390x844@2] touch: the footer says how
+ok   [canvas 390x844@2] narrow screen: the rows fill the list, no dead strip under them
+ok   [canvas 390x844@2] legend: each depth figure stands where the colour scale reaches that depth
+ok   [canvas 390x844@2] no console or page errors
+ok   [overlay 1440x900@1] page runs in the requested mode
+ok   [overlay 1440x900@1] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
+ok   [overlay 1440x900@1] an address without state opens the default view (control)
+ok   [overlay 1440x900@1] the palette opens on Ctrl K with focus in its input, and arrows move the highlight without moving focus
+ok   [overlay 1440x900@1] Escape closes the palette and returns focus to the row that had it
+ok   [overlay 1440x900@1] typing a command and pressing Enter runs it: the cursor and focus land on the deepest earthquake
+ok   [overlay 1440x900@1] a search with no result says so and offers a way on
+ok   [overlay 1440x900@1] when the feed fails the table says so, gives the reason and offers a retry that can be hit
+ok   [overlay 1440x900@1] the retry loads the list
+ok   [overlay 1440x900@1] an empty feed is told apart from a failed one
+ok   [overlay 1440x900@1] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
+ok   [overlay 1440x900@1] offline is named as such, and the list loads by itself when the connection returns
+ok   [overlay 1440x900@1] every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels; no dimmed card under a bright one
+ok   [overlay 1440x900@1] a surface ring is whole: each quarter around its centre holds its share of the ring
+ok   [overlay 1440x900@1] Shift with an arrow key turns the Earth 15 degrees and leaves the table cursor where it was
+ok   [overlay 1440x900@1] with reduced motion asked for, zoom, the depth scale and the turn to an event arrive within two frames
+ok   [overlay 1440x900@1] each row is drawn once at five scroll positions (no second copy left in the table texture)
+ok   [overlay 1440x900@1] arrow keys move focus to the row and the row is visibly highlighted
+ok   [overlay 1440x900@1] after wheel scrolling, the row under a point is the row the scroll offset says
+ok   [overlay 1440x900@1] the card is the tagged row element itself, not a copy
+ok   [overlay 1440x900@1] the element is an ordinary element outside any canvas
+ok   [overlay 1440x900@1] hit testing at the card finds that element
+ok   [overlay 1440x900@1] the card's pointer ends at the projected hypocentre (within 1.5 px)
+ok   [overlay 1440x900@1] the card is whole on screen and does not cover the core
+ok   [overlay 1440x900@1] stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x
+ok   [overlay 1440x900@1] true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true
+ok   [overlay 1440x900@1] a real click on the card focuses the element
+ok   [overlay 1440x900@1] the element takes focus from script and matches :focus-visible styling hooks
+ok   [overlay 1440x900@1] browser find locates the text inside the element
+ok   [overlay 1440x900@1] each row is drawn once after a row has been sent to depth
+ok   [overlay 1440x900@1] with the Earth turned away the card is reported hidden by rock
+ok   [overlay 1440x900@1] table: no heading, cell or stand-in is cut short (every place name is whole)
+ok   [overlay 1440x900@1] table: the list holds only events; the place of a row at depth keeps that row's own figures in its own slot
+ok   [overlay 1440x900@1] no control or note lies over a label on the section or over a card
+ok   [overlay 1440x900@1] the selected event is held at the edge of the list when its row is scrolled away
+ok   [overlay 1440x900@1] a click on the held event brings its row back into the list
+ok   [overlay 1440x900@1] Escape returns the same element to its row, hit-testable in its place in the list
+ok   [overlay 1440x900@1] the card was really painted where it was hit-tested
+ok   [overlay 1440x900@1] legend: each depth figure stands where the colour scale reaches that depth
+ok   [overlay 1440x900@1] no console or page errors
+ok   [overlay 1440x900@2] page runs in the requested mode
+ok   [overlay 1440x900@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
+ok   [overlay 1440x900@2] an address without state opens the default view (control)
+ok   [overlay 1440x900@2] the palette opens on Ctrl K with focus in its input, and arrows move the highlight without moving focus
+ok   [overlay 1440x900@2] Escape closes the palette and returns focus to the row that had it
+ok   [overlay 1440x900@2] typing a command and pressing Enter runs it: the cursor and focus land on the deepest earthquake
+ok   [overlay 1440x900@2] a search with no result says so and offers a way on
+ok   [overlay 1440x900@2] when the feed fails the table says so, gives the reason and offers a retry that can be hit
+ok   [overlay 1440x900@2] the retry loads the list
+ok   [overlay 1440x900@2] an empty feed is told apart from a failed one
+ok   [overlay 1440x900@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
+ok   [overlay 1440x900@2] offline is named as such, and the list loads by itself when the connection returns
+ok   [overlay 1440x900@2] every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels; no dimmed card under a bright one
+ok   [overlay 1440x900@2] a surface ring is whole: each quarter around its centre holds its share of the ring
+ok   [overlay 1440x900@2] Shift with an arrow key turns the Earth 15 degrees and leaves the table cursor where it was
+ok   [overlay 1440x900@2] with reduced motion asked for, zoom, the depth scale and the turn to an event arrive within two frames
+ok   [overlay 1440x900@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
+ok   [overlay 1440x900@2] arrow keys move focus to the row and the row is visibly highlighted
+ok   [overlay 1440x900@2] after wheel scrolling, the row under a point is the row the scroll offset says
+ok   [overlay 1440x900@2] the card is the tagged row element itself, not a copy
+ok   [overlay 1440x900@2] the element is an ordinary element outside any canvas
+ok   [overlay 1440x900@2] hit testing at the card finds that element
+ok   [overlay 1440x900@2] the card's pointer ends at the projected hypocentre (within 1.5 px)
+ok   [overlay 1440x900@2] the card is whole on screen and does not cover the core
+ok   [overlay 1440x900@2] stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x
+ok   [overlay 1440x900@2] true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true
+ok   [overlay 1440x900@2] a real click on the card focuses the element
+ok   [overlay 1440x900@2] the element takes focus from script and matches :focus-visible styling hooks
+ok   [overlay 1440x900@2] browser find locates the text inside the element
+ok   [overlay 1440x900@2] each row is drawn once after a row has been sent to depth
+ok   [overlay 1440x900@2] with the Earth turned away the card is reported hidden by rock
+ok   [overlay 1440x900@2] table: no heading, cell or stand-in is cut short (every place name is whole)
+ok   [overlay 1440x900@2] table: the list holds only events; the place of a row at depth keeps that row's own figures in its own slot
+ok   [overlay 1440x900@2] no control or note lies over a label on the section or over a card
+ok   [overlay 1440x900@2] the selected event is held at the edge of the list when its row is scrolled away
+ok   [overlay 1440x900@2] a click on the held event brings its row back into the list
+ok   [overlay 1440x900@2] Escape returns the same element to its row, hit-testable in its place in the list
+ok   [overlay 1440x900@2] the card was really painted where it was hit-tested
+ok   [overlay 1440x900@2] legend: each depth figure stands where the colour scale reaches that depth
+ok   [overlay 1440x900@2] no console or page errors
+ok   [overlay 390x844@2] page runs in the requested mode
+ok   [overlay 390x844@2] opening the written address restores the cursor, the row at depth, the zoom and the turn of the Earth
+ok   [overlay 390x844@2] an address without state opens the default view (control)
+ok   [overlay 390x844@2] on touch the Search button opens the palette
+ok   [overlay 390x844@2] when the feed fails the table says so, gives the reason and offers a retry that can be hit
+ok   [overlay 390x844@2] the retry loads the list
+ok   [overlay 390x844@2] an empty feed is told apart from a failed one
+ok   [overlay 390x844@2] while loading a skeleton holds the table’s place, and nothing moves when the rows arrive
+ok   [overlay 390x844@2] offline is named as such, and the list loads by itself when the connection returns
+ok   [overlay 390x844@2] every section label shown is inside its own layer, on the lit face, and clear of the table, cards and other labels; no dimmed card under a bright one
+ok   [overlay 390x844@2] a surface ring is whole: each quarter around its centre holds its share of the ring
+ok   [overlay 390x844@2] each row is drawn once at five scroll positions (no second copy left in the table texture)
+ok   [overlay 390x844@2] the card is the tagged row element itself, not a copy
+ok   [overlay 390x844@2] the element is an ordinary element outside any canvas
+ok   [overlay 390x844@2] hit testing at the card finds that element
+ok   [overlay 390x844@2] the card's pointer ends at the projected hypocentre (within 1.5 px)
+ok   [overlay 390x844@2] the card is whole on screen and does not cover the core
+ok   [overlay 390x844@2] stretched scale: the hypocentre is at the stated stretched depth and the page says the scale is stretched 3x
+ok   [overlay 390x844@2] true scale: the hypocentre is at radius 1 - depth / 6371 and the page says the scale is true
+ok   [overlay 390x844@2] a real click on the card focuses the element
+ok   [overlay 390x844@2] the element takes focus from script and matches :focus-visible styling hooks
+ok   [overlay 390x844@2] browser find locates the text inside the element
+ok   [overlay 390x844@2] each row is drawn once after a row has been sent to depth
+ok   [overlay 390x844@2] with the Earth turned away the card is reported hidden by rock
+ok   [overlay 390x844@2] table: no heading, cell or stand-in is cut short (every place name is whole)
+ok   [overlay 390x844@2] table: the list holds only events; the place of a row at depth keeps that row's own figures in its own slot
+ok   [overlay 390x844@2] no control or note lies over a label on the section or over a card
+ok   [overlay 390x844@2] the selected event is held at the edge of the list when its row is scrolled away
+ok   [overlay 390x844@2] a click on the held event brings its row back into the list
+ok   [overlay 390x844@2] Escape returns the same element to its row, hit-testable in its place in the list
+ok   [overlay 390x844@2] the card was really painted where it was hit-tested
+ok   [overlay 390x844@2] touch: one tap selects, a second sends the row to its depth, a tap on its card brings it back
+ok   [overlay 390x844@2] touch: the footer says how
+ok   [overlay 390x844@2] narrow screen: the rows fill the list, no dead strip under them
+ok   [overlay 390x844@2] legend: each depth figure stands where the colour scale reaches that depth
+ok   [overlay 390x844@2] no console or page errors
+
+236/236 checks passed

@@ -1,0 +1,115 @@
+ok   [canvas 1440x900@1] before a row is selected there is no wave button and no caption
+ok   [canvas 1440x900@1] selecting a row offers the wave button
+ok   [canvas 1440x900@1] the Earth stays at full size while the waves run
+ok   [canvas 1440x900@1] W starts the replay
+ok   [canvas 1440x900@1] the clock runs, about 120 times faster than the waves
+ok   [canvas 1440x900@1] starting the replay sends the earthquake to its depth
+ok   [canvas 1440x900@1] the caption names the model the paths come from
+ok   [canvas 1440x900@1] the same key or the Stop button ends it
+ok   [canvas 1440x900@1] with no replay there is nothing wave-coloured on the section
+ok   [canvas 1440x900@1] 420 s after the earthquake: no S front inside the liquid core
+ok   [canvas 1440x900@1] 420 s: the caption says S waves stop at the liquid outer core
+ok   [canvas 1440x900@1] 600 s after the earthquake: no S front inside the liquid core
+ok   [canvas 1440x900@1] 600 s: the caption says S waves stop at the liquid outer core
+ok   [canvas 1440x900@1] 900 s after the earthquake: no S front inside the liquid core
+ok   [canvas 1440x900@1] 900 s: the caption says S waves stop at the liquid outer core
+ok   [canvas 1440x900@1] 1200 s after the earthquake: no S front inside the liquid core
+ok   [canvas 1440x900@1] 1200 s: the caption says S waves stop at the liquid outer core
+ok   [canvas 1440x900@1] across those moments the S front is seen in the mantle
+ok   [canvas 1440x900@1] across those moments the P front is seen inside the core
+ok   [canvas 1440x900@1] the caption is on screen and covers no figure, card, row or control; on a narrow screen it sits in the band under the Earth, off the globe
+ok   [canvas 1440x900@1] while the waves are followed the Earth is at its true depth scale, so a round front is drawn round
+ok   [canvas 1440x900@1] before the S front meets the core nothing but the two fronts is drawn: no shadow line, no hatching
+ok   [canvas 1440x900@1] the line past which no direct S wave arrives is dashed everywhere, in dashes of one size
+ok   [canvas 1440x900@1] on the cut faces only the core is hatched
+ok   [canvas 1440x900@1] at the end the ground no direct S wave reaches is hatched, at full strength, and nothing between the core and the ground is
+ok   [canvas 1440x900@1] the last caption says it is direct S waves that do not arrive, and points at the hatching
+ok   [canvas 1440x900@1] putting the replay away brings the depth scale back to how it was
+ok   [canvas 1440x900@1] bringing the earthquake back ends its waves
+ok   [canvas 1440x900@1] no console or page errors
+ok   [overlay 1440x900@1] before a row is selected there is no wave button and no caption
+ok   [overlay 1440x900@1] selecting a row offers the wave button
+ok   [overlay 1440x900@1] the Earth stays at full size while the waves run
+ok   [overlay 1440x900@1] W starts the replay
+ok   [overlay 1440x900@1] the clock runs, about 120 times faster than the waves
+ok   [overlay 1440x900@1] starting the replay sends the earthquake to its depth
+ok   [overlay 1440x900@1] the caption names the model the paths come from
+ok   [overlay 1440x900@1] the same key or the Stop button ends it
+ok   [overlay 1440x900@1] with no replay there is nothing wave-coloured on the section
+ok   [overlay 1440x900@1] 420 s after the earthquake: no S front inside the liquid core
+ok   [overlay 1440x900@1] 420 s: the caption says S waves stop at the liquid outer core
+ok   [overlay 1440x900@1] 600 s after the earthquake: no S front inside the liquid core
+ok   [overlay 1440x900@1] 600 s: the caption says S waves stop at the liquid outer core
+ok   [overlay 1440x900@1] 900 s after the earthquake: no S front inside the liquid core
+ok   [overlay 1440x900@1] 900 s: the caption says S waves stop at the liquid outer core
+ok   [overlay 1440x900@1] 1200 s after the earthquake: no S front inside the liquid core
+ok   [overlay 1440x900@1] 1200 s: the caption says S waves stop at the liquid outer core
+ok   [overlay 1440x900@1] across those moments the S front is seen in the mantle
+ok   [overlay 1440x900@1] across those moments the P front is seen inside the core
+ok   [overlay 1440x900@1] the caption is on screen and covers no figure, card, row or control; on a narrow screen it sits in the band under the Earth, off the globe
+ok   [overlay 1440x900@1] while the waves are followed the Earth is at its true depth scale, so a round front is drawn round
+ok   [overlay 1440x900@1] before the S front meets the core nothing but the two fronts is drawn: no shadow line, no hatching
+ok   [overlay 1440x900@1] the line past which no direct S wave arrives is dashed everywhere, in dashes of one size
+ok   [overlay 1440x900@1] on the cut faces only the core is hatched
+ok   [overlay 1440x900@1] at the end the ground no direct S wave reaches is hatched, at full strength, and nothing between the core and the ground is
+ok   [overlay 1440x900@1] the last caption says it is direct S waves that do not arrive, and points at the hatching
+ok   [overlay 1440x900@1] putting the replay away brings the depth scale back to how it was
+ok   [overlay 1440x900@1] bringing the earthquake back ends its waves
+ok   [overlay 1440x900@1] no console or page errors
+ok   [canvas 390x844@2] before a row is selected there is no wave button and no caption
+ok   [canvas 390x844@2] selecting a row offers the wave button
+ok   [canvas 390x844@2] the Earth stays at full size while the waves run
+ok   [canvas 390x844@2] a tap on the button starts the replay
+ok   [canvas 390x844@2] the clock runs, about 120 times faster than the waves
+ok   [canvas 390x844@2] starting the replay sends the earthquake to its depth
+ok   [canvas 390x844@2] the caption names the model the paths come from
+ok   [canvas 390x844@2] the stop button is a full touch target
+ok   [canvas 390x844@2] the same key or the Stop button ends it
+ok   [canvas 390x844@2] with no replay there is nothing wave-coloured on the section
+ok   [canvas 390x844@2] 420 s after the earthquake: no S front inside the liquid core
+ok   [canvas 390x844@2] 420 s: the caption says S waves stop at the liquid outer core
+ok   [canvas 390x844@2] 600 s after the earthquake: no S front inside the liquid core
+ok   [canvas 390x844@2] 600 s: the caption says S waves stop at the liquid outer core
+ok   [canvas 390x844@2] 900 s after the earthquake: no S front inside the liquid core
+ok   [canvas 390x844@2] 900 s: the caption says S waves stop at the liquid outer core
+ok   [canvas 390x844@2] 1200 s after the earthquake: no S front inside the liquid core
+ok   [canvas 390x844@2] 1200 s: the caption says S waves stop at the liquid outer core
+ok   [canvas 390x844@2] across those moments the S front is seen in the mantle
+ok   [canvas 390x844@2] across those moments the P front is seen inside the core
+ok   [canvas 390x844@2] the caption is on screen and covers no figure, card, row or control; on a narrow screen it sits in the band under the Earth, off the globe
+ok   [canvas 390x844@2] while the waves are followed the Earth is at its true depth scale, so a round front is drawn round
+ok   [canvas 390x844@2] before the S front meets the core nothing but the two fronts is drawn: no shadow line, no hatching
+ok   [canvas 390x844@2] the line past which no direct S wave arrives is dashed everywhere, in dashes of one size
+ok   [canvas 390x844@2] on the cut faces only the core is hatched
+ok   [canvas 390x844@2] at the end the ground no direct S wave reaches is hatched, at full strength, and nothing between the core and the ground is
+ok   [canvas 390x844@2] the last caption says it is direct S waves that do not arrive, and points at the hatching
+ok   [canvas 390x844@2] putting the replay away brings the depth scale back to how it was
+ok   [canvas 390x844@2] bringing the earthquake back ends its waves
+ok   [canvas 390x844@2] no console or page errors
+ok   [canvas 1440x900@1 reduced motion] before a row is selected there is no wave button and no caption
+ok   [canvas 1440x900@1 reduced motion] selecting a row offers the wave button
+ok   [canvas 1440x900@1 reduced motion] reduced motion: W shows a still four minutes on, and nothing runs
+ok   [canvas 1440x900@1 reduced motion] reduced motion: the still does not move by itself
+ok   [canvas 1440x900@1 reduced motion] reduced motion: stepping past the end clears the waves
+ok   [canvas 1440x900@1 reduced motion] with no replay there is nothing wave-coloured on the section
+ok   [canvas 1440x900@1 reduced motion] 420 s after the earthquake: no S front inside the liquid core
+ok   [canvas 1440x900@1 reduced motion] 420 s: the caption says S waves stop at the liquid outer core
+ok   [canvas 1440x900@1 reduced motion] 600 s after the earthquake: no S front inside the liquid core
+ok   [canvas 1440x900@1 reduced motion] 600 s: the caption says S waves stop at the liquid outer core
+ok   [canvas 1440x900@1 reduced motion] 900 s after the earthquake: no S front inside the liquid core
+ok   [canvas 1440x900@1 reduced motion] 900 s: the caption says S waves stop at the liquid outer core
+ok   [canvas 1440x900@1 reduced motion] 1200 s after the earthquake: no S front inside the liquid core
+ok   [canvas 1440x900@1 reduced motion] 1200 s: the caption says S waves stop at the liquid outer core
+ok   [canvas 1440x900@1 reduced motion] across those moments the S front is seen in the mantle
+ok   [canvas 1440x900@1 reduced motion] across those moments the P front is seen inside the core
+ok   [canvas 1440x900@1 reduced motion] the caption is on screen and covers no figure, card, row or control; on a narrow screen it sits in the band under the Earth, off the globe
+ok   [canvas 1440x900@1 reduced motion] while the waves are followed the Earth is at its true depth scale, so a round front is drawn round
+ok   [canvas 1440x900@1 reduced motion] before the S front meets the core nothing but the two fronts is drawn: no shadow line, no hatching
+ok   [canvas 1440x900@1 reduced motion] the line past which no direct S wave arrives is dashed everywhere, in dashes of one size
+ok   [canvas 1440x900@1 reduced motion] on the cut faces only the core is hatched
+ok   [canvas 1440x900@1 reduced motion] at the end the ground no direct S wave reaches is hatched, at full strength, and nothing between the core and the ground is
+ok   [canvas 1440x900@1 reduced motion] the last caption says it is direct S waves that do not arrive, and points at the hatching
+ok   [canvas 1440x900@1 reduced motion] putting the replay away brings the depth scale back to how it was
+ok   [canvas 1440x900@1 reduced motion] bringing the earthquake back ends its waves
+ok   [canvas 1440x900@1 reduced motion] no console or page errors
+114/114 checks passed
