@@ -42,7 +42,7 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles/cabinet.css?v=20261216e" />
+    <link rel="stylesheet" href="styles/cabinet.css?v=20261229a" />
     <link rel="stylesheet" href="styles/motion.css?v=20260725b" />
     <script type="application/ld+json">
       {
@@ -85,11 +85,12 @@
               { "@type": "ListItem", "position": 6, "item": { "@id": "https://elusionworks.com/#gametrackdaily" } },
               { "@type": "ListItem", "position": 7, "item": { "@id": "https://elusionworks.com/#stackscout" } },
               { "@type": "ListItem", "position": 8, "item": { "@id": "https://elusionworks.com/#repo-foundry" } },
-              { "@type": "ListItem", "position": 9, "item": { "@id": "https://elusionworks.com/#games-in-development" } },
-              { "@type": "ListItem", "position": 10, "item": { "@id": "https://elusionworks.com/#interactive-experiments" } },
-              { "@type": "ListItem", "position": 11, "item": { "@id": "https://elusionworks.com/#website-news-pipeline" } },
-              { "@type": "ListItem", "position": 12, "item": { "@id": "https://elusionworks.com/#gallery-pipeline" } },
-              { "@type": "ListItem", "position": 13, "item": { "@id": "https://elusionworks.com/#shared-website-tools" } }
+              { "@type": "ListItem", "position": 9, "item": { "@id": "https://elusionworks.com/#cyberpunk-messenger" } },
+              { "@type": "ListItem", "position": 10, "item": { "@id": "https://elusionworks.com/#games-in-development" } },
+              { "@type": "ListItem", "position": 11, "item": { "@id": "https://elusionworks.com/#interactive-experiments" } },
+              { "@type": "ListItem", "position": 12, "item": { "@id": "https://elusionworks.com/#website-news-pipeline" } },
+              { "@type": "ListItem", "position": 13, "item": { "@id": "https://elusionworks.com/#gallery-pipeline" } },
+              { "@type": "ListItem", "position": 14, "item": { "@id": "https://elusionworks.com/#shared-website-tools" } }
             ]
           },
           {
@@ -100,7 +101,7 @@
             "url": "https://theairesourcehub.com/",
             "image": "https://elusionworks.com/assets/img/frontdoor/ai-resource-hub-site.jpg",
             "description": "Reference hub for models, benchmarks, pricing, and dated AI updates.",
-            "creativeWorkStatus": "Live",
+            "creativeWorkStatus": "Not yet public",
             "isPartOf": { "@id": "https://elusionworks.com/#website" }
           },
           {
@@ -110,6 +111,7 @@
             "url": "https://koltregaskes.com/",
             "image": "https://elusionworks.com/assets/img/frontdoor/kols-korner-site.jpg",
             "description": "Essays, AI digest archives, and commentary by Kol Tregaskes.",
+            "creativeWorkStatus": "Live",
             "isPartOf": { "@id": "https://elusionworks.com/#website" }
           },
           {
@@ -119,7 +121,7 @@
             "url": "https://ghostinthemodels.com/",
             "image": "https://elusionworks.com/assets/img/frontdoor/ghost-in-the-model-site.jpg",
             "description": "A magazine-style publishing experiment about agents, autonomy, and machine culture.",
-            "creativeWorkStatus": "Live",
+            "creativeWorkStatus": "Not yet public",
             "isPartOf": { "@id": "https://elusionworks.com/#website" }
           },
           {
@@ -129,7 +131,7 @@
             "url": "https://axylusion.com/",
             "image": "https://elusionworks.com/assets/img/frontdoor/axylusion-site.jpg",
             "description": "AI art, music, and video portfolio with a cinematic visual direction.",
-            "creativeWorkStatus": "InProgress",
+            "creativeWorkStatus": "Not yet public",
             "isPartOf": { "@id": "https://elusionworks.com/#website" }
           },
           {
@@ -173,6 +175,17 @@
             "image": "https://elusionworks.com/assets/img/frontdoor/repo-foundry.svg",
             "description": "Curated foundry floor for high-signal open-source repositories and operator notes.",
             "creativeWorkStatus": "Live",
+            "isPartOf": { "@id": "https://elusionworks.com/#website" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://elusionworks.com/#cyberpunk-messenger",
+            "name": "Cyberpunk Messenger",
+            "applicationCategory": "GameApplication",
+            "url": "https://elusionworks.com/demos/cyberpunk-messenger/",
+            "image": "https://elusionworks.com/demos/cyberpunk-messenger/thumbnail.webp",
+            "description": "Carry three signals across a curved neon city in a compact browser-first delivery game.",
+            "creativeWorkStatus": "Playable",
             "isPartOf": { "@id": "https://elusionworks.com/#website" }
           },
           {
@@ -287,7 +300,7 @@
         </div>
 
         <div class="ew-cabinet-grid ew-project-grid">
-          <article class="ew-plate" id="sites" data-status="live" data-kind="website" style="grid-column: span 4; grid-row: span 2;">
+          <article class="ew-plate" id="sites" data-status="not-yet-public" data-kind="website" style="grid-column: span 4; grid-row: span 2;">
             <span class="ew-plate-halo" aria-hidden="true"></span>
             <a class="ew-plate-link" href="https://theairesourcehub.com/" target="_blank" rel="noopener noreferrer" aria-label="Open AI Resource Hub"></a>
             <div class="ew-plate-media">
@@ -300,7 +313,7 @@
             <div class="ew-plate-meta">
               <div class="ew-plate-meta-row">
                 <span class="ew-mono ew-plate-kind">Website</span>
-                <span class="ew-status ew-status-live">Status: Live</span>
+                <span class="ew-status ew-status-not-yet-public">Status: Not yet public</span>
               </div>
               <h3 class="ew-plate-name">AI Resource Hub</h3>
               <p class="ew-plate-blurb">Reference hub for models, benchmarks, pricing, and dated AI updates.</p>
@@ -335,7 +348,7 @@
             </div>
           </article>
 
-          <article class="ew-plate" data-status="live" data-kind="website" style="grid-column: span 2; grid-row: span 2;">
+          <article class="ew-plate" data-status="not-yet-public" data-kind="website" style="grid-column: span 2; grid-row: span 2;">
             <span class="ew-plate-halo" aria-hidden="true"></span>
             <a class="ew-plate-link" href="https://ghostinthemodels.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Ghost in the Models"></a>
             <div class="ew-plate-media">
@@ -348,7 +361,7 @@
             <div class="ew-plate-meta">
               <div class="ew-plate-meta-row">
                 <span class="ew-mono ew-plate-kind">Website</span>
-                <span class="ew-status ew-status-live">Status: Live</span>
+                <span class="ew-status ew-status-not-yet-public">Status: Not yet public</span>
               </div>
               <h3 class="ew-plate-name">Ghost in the Models</h3>
               <p class="ew-plate-blurb">Editorial publishing experiments around agents, autonomy, and machine culture.</p>
@@ -359,7 +372,7 @@
             </div>
           </article>
 
-          <article class="ew-plate" data-status="live" data-kind="website" style="grid-column: span 4; grid-row: span 2;">
+          <article class="ew-plate" data-status="not-yet-public" data-kind="website" style="grid-column: span 4; grid-row: span 2;">
             <span class="ew-plate-halo" aria-hidden="true"></span>
             <a class="ew-plate-link" href="https://axylusion.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Axy Lusion"></a>
             <div class="ew-plate-media">
@@ -372,7 +385,7 @@
             <div class="ew-plate-meta">
               <div class="ew-plate-meta-row">
                 <span class="ew-mono ew-plate-kind">Website</span>
-                <span class="ew-status ew-status-live">Status: Live</span>
+                <span class="ew-status ew-status-not-yet-public">Status: Not yet public</span>
               </div>
               <h3 class="ew-plate-name">Axy Lusion</h3>
               <p class="ew-plate-blurb">AI art, music, and video portfolio with a cinematic visual direction.</p>
