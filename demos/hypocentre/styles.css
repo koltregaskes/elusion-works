@@ -336,7 +336,7 @@ div.wave-say .wave-key { margin-block-start: 6px; }
 .marks { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 1; pointer-events: none; overflow: hidden; } /* no size until the script places it over the picture, so placing it shifts nothing */
 .marks line { stroke: var(--accent); stroke-width: 1.5; } .marks line.casing { stroke: oklch(0.10 0.03 40 / 0.75); stroke-width: 3; } .marks line.lead { stroke: oklch(0.97 0.02 85); stroke-width: 1; } .marks circle.lead { fill: oklch(0.97 0.02 85); stroke: oklch(0.10 0.03 40 / 0.75); stroke-width: 1; }
 .lab.tick.out { padding-inline-start: 5px; } .lab.tick.out::before { content: none; } .marks circle { fill: none; stroke: var(--accent); stroke-width: 2; }
-.marks #ground { fill: oklch(0.13 0.015 265); stroke-width: 1.5; }
+.marks #ground { fill: oklch(0.13 0.015 265); stroke: var(--focus); stroke-width: 2; } @media (min-width: 1020px) { .marks #ground { stroke-width: 2.5; } }
 .marks [hidden] { display: none; }
 .lab.depth { position: fixed; z-index: 2; inset: 0 auto auto 0; padding: 2px 5px; color: var(--accent); font: 600 12px/1.25 var(--mono); letter-spacing: 0; text-transform: none; }
 .lab.depth[hidden] { display: none; }
@@ -436,7 +436,7 @@ div.wave-say[hidden] { display: none; }
 .dock-empty.going i { font-style: normal; font-weight: 400; color: var(--fg-3); } .dock-empty.going .third { font: 400 11.5px/15.525px var(--sans, inherit); color: var(--fg-2); white-space: nowrap; }
 .row-mark { position: absolute; inset: 0 auto auto 0; pointer-events: none; box-shadow: 0 0 0 1.5px var(--focus) inset; }
 @media (min-width: 1020px) { #carry { box-shadow: 0 0 12px 2px color-mix(in srgb, var(--focus) 55%, transparent); } }
-.rimlight { position: fixed; inset: 0; inline-size: 100vw; block-size: 100vh; z-index: 40; pointer-events: none; overflow: visible; } .rimlight path { fill: none; stroke: var(--focus); stroke-width: 3; stroke-linecap: round; } @media (min-width: 1020px) { .rimlight path { stroke-width: 4; } }
+
 #carry { position: fixed; inset: 0 auto auto 0; z-index: 40; pointer-events: none; border-radius: 2px; background: var(--focus); will-change: transform, opacity; }
 .gap.sending { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--focus) calc(var(--so, 1) * 100%), transparent) inset; }
 /* As the card leaves, the strip under its place lets it through: the card is drawn beneath the band and must not be cut by it. */

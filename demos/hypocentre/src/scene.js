@@ -285,7 +285,7 @@ void main() {
 }`;
 const POINT_FS = `#version 300 es
 precision highp float;
-uniform highp int uMode; uniform float uPxRatio;
+uniform highp int uMode; uniform float uPxRatio; uniform float uDim;
 in vec2 vUv; in float vKm; in float vState; in float vSize; in float vGhost; in float vNear; in float vWeight; in float vOff; out vec4 o;
 ${RAMP_GLSL}
 void main() {
@@ -297,7 +297,7 @@ void main() {
     vec3 c = mix(col * (0.82 + 0.30 * (1.0 - d / vSize)), vec3(0.03, 0.02, 0.04), ink * 0.9);
     if (vState > 0.5) { float halo = smoothstep(edge - inkW - aa, edge - inkW, d); c = mix(c, vec3(1.0, 0.98, 0.92), halo); }
     if (vOff > 0.5) { float hole = 1.0 - smoothstep(edge - 2.6 * uPxRatio - aa, edge - 2.6 * uPxRatio, d); body *= 1.0 - hole * 0.86; c = mix(c, col, 0.5); }
-    alpha = body * mix(0.34, 0.96, vNear);
+    alpha = body * mix(0.34, 0.96, vNear) * (vState > 0.5 ? 1.0 : uDim);
     o = vec4(c * alpha, alpha);
   } else {
     float w = (vState > 0.5 ? 1.6 : 1.0) * uPxRatio;
@@ -305,7 +305,7 @@ void main() {
     float fillA = (1.0 - smoothstep(edge - aa, edge, d)) * 0.22;
     // Over the removed wedge only the epicentre of a selected or pinned event is drawn (its stalk explains it).
     if (vGhost > 0.5 && vState < 0.5) discard;
-    alpha = max(ringA * mix(0.30, 1.0, vWeight), fillA * mix(0.5, 1.0, vWeight)) * mix(0.95, 0.55, vGhost);
+    alpha = max(ringA * mix(0.30, 1.0, vWeight), fillA * mix(0.5, 1.0, vWeight)) * mix(0.95, 0.55, vGhost) * (vState > 0.5 ? 1.0 : uDim);
     o = vec4(mix(col, vec3(1.0), vState > 0.5 ? 0.5 : 0.1) * alpha, alpha);
   }
 }`;
@@ -460,7 +460,7 @@ export function createScene(canvas) {
   // Drawn radius for a depth in km; the same mapping as warp() in the shaders.
   let veilTex = null;
   let lastWave = null; // the wave lines last built: seven numbers a segment (two points and its kind), for the tests
-  let waveState = null; // { lon, lat, km, t, field }: the earthquake whose wave fronts are drawn, seconds since it, and its arrival times
+  let dimOthers = 1; let waveState = null; // { lon, lat, km, t, field }: the earthquake whose wave fronts are drawn, seconds since it, and its arrival times
   // Where the fronts are, t seconds after the earthquake. `field` holds the first arrival time of each kind of wave at
   // every point of the Earth (rays.js: bent rays in a standard model). A front is the line on a cut face, or on the
   // ground, where that time equals t. Everything is measured in the true Earth and then placed on whatever depth scale
@@ -585,6 +585,7 @@ export function createScene(canvas) {
     gl.uniformMatrix3fv(pr.u.uRot, false, cam.rot); gl.uniform3fv(pr.u.uEye, cam.eye);
     gl.uniform2f(pr.u.uRes, rw, rh); gl.uniform1f(pr.u.uCut, cam.cut); if (pr.u.uStretch) gl.uniform1f(pr.u.uStretch, cam.stretch); gl.uniform1f(pr.u.uPx, cam.px / rs);
     if (pr.u.uPxRatio) gl.uniform1f(pr.u.uPxRatio, cam.dpr * rs);
+    if (pr.u.uDim) gl.uniform1f(pr.u.uDim, dimOthers);
     if (pr.u.uDot) gl.uniform1f(pr.u.uDot, Math.min(1, Math.max(0.62, cam.radius / 400)) * (1 + 0.18 * cam.zoom));
   }
 
@@ -634,6 +635,7 @@ export function createScene(canvas) {
     // On a slow renderer a new full-size base is drawn in `strips` horizontal bands, one per frame, over the last
     // small-scale picture, so no single frame has to wait for the whole Earth. Returns true while bands remain.
     setWave(w) { waveState = w; },
+    setDim(v) { dimOthers = v; },
     drawWorld(scale = 1, key = NaN, strips = 1) {
       key = key * 4 + epoch % 4; // NaN (no key given) never matches, so the base is redrawn
       const full = scale >= 0.999, t = full ? base() : target(scale);
