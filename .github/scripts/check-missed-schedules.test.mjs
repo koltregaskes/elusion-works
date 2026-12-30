@@ -6,6 +6,7 @@ import {
   SCHEDULED_WORKFLOWS,
   classifySchedule,
   scheduleEventId,
+  scheduleOccurredAt,
 } from "./schedule-expectations.mjs";
 
 const checker = new URL("./check-missed-schedules.mjs", import.meta.url);
@@ -41,6 +42,28 @@ test("an old schedule run is stale, a recent one is fresh", () => {
   });
   assert.equal(stale.kind, "stale_schedule");
   assert.equal(fresh.kind, "fresh");
+});
+
+test("stale alerts are timestamped when the schedule becomes stale", () => {
+  const now = Date.parse("2026-12-30T10:00:00Z");
+  assert.equal(
+    scheduleOccurredAt({
+      lastScheduleRun: { id: 1, run_started_at: "2026-12-28T10:00:00Z" },
+      now,
+      staleAfterHours: 24,
+      kind: "stale_schedule",
+    }),
+    "2026-12-29T10:00:00.000Z",
+  );
+  assert.equal(
+    scheduleOccurredAt({
+      lastScheduleRun: null,
+      now,
+      staleAfterHours: 24,
+      kind: "missed_schedule",
+    }),
+    "2026-12-30T10:00:00.000Z",
+  );
 });
 
 test("schedule event ids stay stable for the same last run", () => {

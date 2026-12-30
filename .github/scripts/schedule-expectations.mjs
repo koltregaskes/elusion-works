@@ -38,3 +38,13 @@ export function scheduleEventId(workflowFile, lastScheduleRun, kind) {
   const runId = lastScheduleRun?.id ? String(lastScheduleRun.id) : "none";
   return `${kind}:${workflowFile}:${runId}`;
 }
+
+export function scheduleOccurredAt({ lastScheduleRun, now, staleAfterHours, kind }) {
+  if (kind === "stale_schedule" && lastScheduleRun) {
+    const started = Date.parse(lastScheduleRun.run_started_at || lastScheduleRun.created_at);
+    if (Number.isFinite(started)) {
+      return new Date(started + staleAfterHours * 36e5).toISOString();
+    }
+  }
+  return new Date(now).toISOString();
+}

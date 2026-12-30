@@ -4,6 +4,7 @@ import {
   SCHEDULED_WORKFLOWS,
   classifySchedule,
   scheduleEventId,
+  scheduleOccurredAt,
 } from "./schedule-expectations.mjs";
 
 function writeSummary(title, lines) {
@@ -80,9 +81,12 @@ try {
     const sourceEventId = scheduleEventId(workflow.file, lastScheduleRun, classification.kind);
     const htmlUrl = lastScheduleRun?.html_url
       || `https://github.com/${repository}/actions/workflows/${workflow.file}`;
-    const occurredAt = lastScheduleRun?.run_started_at
-      || lastScheduleRun?.created_at
-      || new Date(now).toISOString();
+    const occurredAt = scheduleOccurredAt({
+      lastScheduleRun,
+      now,
+      staleAfterHours: workflow.staleAfterHours,
+      kind: classification.kind,
+    });
     const title = classification.kind === "missed_schedule"
       ? `${workflow.name} schedule missed`
       : `${workflow.name} schedule stale`;
