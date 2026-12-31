@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;800;900&family=Literata:opsz,wght@7..72,400;7..72,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{--chart:#e4eae6;--ink:#0f2233;--sea:#5f7c8a;--orange:#e8541e;--rule:#b7c4c0}
+:root{--chart:#e4eae6;--ink:#0f2233;--sea:#5f7c8a;--orange:#e8541e;--orange-hi:#ec5f28;--orange-deep:#c74515;--rule:#b7c4c0}
 *{box-sizing:border-box;margin:0}
 html,body{background:var(--chart);color:var(--ink);font-family:Literata,Georgia,serif}
 body{background-image:radial-gradient(rgba(15,34,51,.07) 1px,transparent 1px);background-size:22px 22px}
@@ -17,7 +17,7 @@ body{background-image:radial-gradient(rgba(15,34,51,.07) 1px,transparent 1px);ba
 .page{max-width:1440px;margin:0 auto;padding:0 48px}
 .head{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding:36px 0 26px;border-bottom:1px solid var(--ink);align-items:end}
 .kick{font:500 11px "IBM Plex Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--orange)}
-h1{font:900 clamp(78px,11vw,178px)/.8 "Big Shoulders Display";letter-spacing:-.01em;text-transform:uppercase;margin-top:14px}
+h1{font:900 clamp(44px,11vw,178px)/.8 "Big Shoulders Display";letter-spacing:-.01em;text-transform:uppercase;margin-top:14px;min-width:0}
 h1 .o{color:var(--orange)}
 .stand{font-size:clamp(20px,1.8vw,26px);line-height:1.32;font-weight:400;max-width:30ch}
 .by{font:500 11px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;margin-top:18px;color:var(--sea)}
@@ -37,14 +37,14 @@ h1 .o{color:var(--orange)}
 .area.on:after{content:"";position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px;border:1.5px solid var(--orange);border-radius:50%;animation:ping 1.6s ease-out infinite}
 @keyframes ping{from{opacity:.9;transform:scale(.3)}to{opacity:0;transform:scale(1.4)}}
 .lat{position:absolute;font:400 9px "IBM Plex Mono",monospace;color:rgba(15,34,51,.5)}
-.legend{display:flex;justify-content:space-between;font:400 10px "IBM Plex Mono",monospace;color:var(--sea);padding:8px 0;letter-spacing:.06em}
+.legend{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;font:400 10px "IBM Plex Mono",monospace;color:var(--sea);padding:8px 0;letter-spacing:.06em}
 .tty{background:var(--ink);color:#e4eae6;font:400 14px/1.6 "IBM Plex Mono",monospace;padding:18px 20px;min-height:138px;margin-top:12px}
-.tty .h{color:var(--orange);font-weight:500;letter-spacing:.08em;text-transform:uppercase;font-size:11px;display:flex;justify-content:space-between}
+.tty .h{color:var(--orange-hi);font-weight:500;letter-spacing:.08em;text-transform:uppercase;font-size:11px;display:flex;justify-content:space-between}
 .tty .caret{display:inline-block;width:8px;height:15px;background:var(--orange);vertical-align:-2px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 .ctrl{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
 .ctrl button{font:500 11px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:11px 14px;cursor:pointer}
-.ctrl button.go{background:var(--orange);border-color:var(--orange);color:#fff}
+.ctrl button.go{background:var(--orange-deep);border-color:var(--orange-deep);color:#fff}
 .ctrl button:hover{background:var(--ink);border-color:var(--ink);color:#fff}
 .small{font:400 10px/1.5 "IBM Plex Mono",monospace;color:var(--sea);margin-top:10px}
 footer{border-top:3px solid var(--ink);padding:16px 48px;display:flex;justify-content:space-between;font:400 11px "IBM Plex Mono",monospace;flex-wrap:wrap;gap:8px}
