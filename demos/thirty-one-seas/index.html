@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <title>Thirty-One Seas · Longwave, Winter 2026</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;800;900&family=Literata:opsz,wght@7..72,400;7..72,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -11,6 +12,8 @@
 *{box-sizing:border-box;margin:0}
 html,body{background:var(--chart);color:var(--ink);font-family:Literata,Georgia,serif}
 body{background-image:radial-gradient(rgba(15,34,51,.07) 1px,transparent 1px);background-size:22px 22px}
+.skip-link{position:fixed;z-index:100;top:10px;left:10px;padding:10px 14px;background:var(--ink);color:var(--chart);font:500 11px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;transform:translateY(-250%)}
+.skip-link:focus{transform:none}
 .mast{display:flex;justify-content:space-between;align-items:center;padding:16px 48px;border-bottom:3px solid var(--ink);font:500 11px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase}
 .mast .logo{font:900 30px "Big Shoulders Display";letter-spacing:.06em}
 .mast .logo span{color:var(--orange)}
@@ -48,6 +51,7 @@ h1 .o{color:var(--orange)}
 .ctrl button:hover{background:var(--ink);border-color:var(--ink);color:#fff}
 .small{font:400 10px/1.5 "IBM Plex Mono",monospace;color:var(--sea);margin-top:10px}
 footer{border-top:3px solid var(--ink);padding:16px 48px;display:flex;justify-content:space-between;font:400 11px "IBM Plex Mono",monospace;flex-wrap:wrap;gap:8px}
+.back-link{color:var(--ink);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 @media (max-width:980px){
  .mast{padding:14px 18px}.mast .hide{display:none}
  .page{padding:0 18px}
@@ -60,8 +64,9 @@ footer{border-top:3px solid var(--ink);padding:16px 48px;display:flex;justify-co
 </style>
 </head>
 <body>
-<div class="mast"><span class="hide">Winter 2026 · Issue 12</span><span class="logo">LONG<span>WAVE</span></span><span class="hide">Radio, weather and the sea</span></div>
-<div class="page">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="mast"><span class="hide">Winter 2026 · Issue 12</span><span class="logo">LONG<span>WAVE</span></span><span class="hide">Radio, weather and the sea</span></header>
+<main class="page" id="main-content">
  <div class="head">
   <div><div class="kick">The Shipping Forecast, examined</div><h1>Thirty<span class="o">&#8209;</span>one<br>seas.</h1></div>
   <div><p class="stand">Four times a day, a calm voice reads the names of the waters around Britain. Most listeners will never see Dogger or Fisher. They tune in anyway.</p><div class="by">Words by Agnes Penrose · Chart by the Longwave desk · 9 min read</div></div>
@@ -84,8 +89,8 @@ footer{border-top:3px solid var(--ink);padding:16px 48px;display:flex;justify-co
    <p class="small">An invented forecast for illustration. For real conditions, use the Met Office.</p>
   </aside>
  </div>
-</div>
-<footer><span>Longwave is a design study. The magazine and writer are fictional; the history is real.</span><span>Sea area order follows the broadcast.</span></footer>
+</main>
+<footer><span>Longwave is a design study. The magazine and writer are fictional; the history is real.</span><span>Sea area order follows the broadcast.</span><a class="back-link" href="../">Return to Elusion Works demos</a></footer>
 <script>
 // [name, lon, lat] broadcast order
 const AREAS=[["Viking",2.5,61],["North Utsire",4,59.9],["South Utsire",4.2,58.6],["Forties",1,57.6],["Cromarty",-2.3,58.1],["Forth",-1,56.6],["Tyne",-.3,55.2],["Dogger",2.6,55.1],["Fisher",5.4,56.6],["German Bight",6.8,54.6],["Humber",2.3,53.6],["Thames",2.6,52],["Dover",1.4,50.9],["Wight",-.9,50.4],["Portland",-3.3,49.4],["Plymouth",-6.2,49.9],["Biscay",-5.5,45.8],["Trafalgar",-10.5,37.5],["FitzRoy",-11.5,45],["Sole",-11,48.8],["Lundy",-5.6,51.4],["Fastnet",-8.8,50.8],["Irish Sea",-5.1,53.6],["Shannon",-12.8,52.4],["Rockall",-15,57.4],["Malin",-8.4,55.7],["Hebrides",-9.7,57.6],["Bailey",-15.5,60],["Fair Isle",-2.3,59.6],["Faeroes",-6.5,62],["Southeast Iceland",-14.5,63.4]];
